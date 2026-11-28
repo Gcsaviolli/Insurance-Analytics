@@ -1,6 +1,7 @@
 # Local raw data and warehouse artifacts (never commit)
 data/raw/
 data/warehouse/
+audit/dfs_publicadas/**/*.pdf
 *.zip
 *.duckdb
 *.duckdb.wal

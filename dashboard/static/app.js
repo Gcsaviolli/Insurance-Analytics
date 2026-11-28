@@ -11,6 +11,7 @@
 
     // Global filters
     year: null,
+    period: '', // e.g. '2025-12', '2026-06', '2026-09'
     aggregation: 'entities', // 'entities' | 'curated' | 'as_reported'
     lobGroup: '',
     coramo: '',
@@ -21,7 +22,8 @@
     overview: null,
     lastLatencyMs: null,
 
-    // Tab 1 table state
+    // Tab 1 table & chart state
+    top15Metric: 'issued_premium', // 'issued_premium' | 'underwriting_result'
     rankingSortKey: 'issued_premium',
     rankingSortDir: 'desc',
     rankingShowAll: false,
@@ -47,6 +49,15 @@
     auditQuery: '',
     auditSortKey: 'issued_premium',
     auditSortDir: 'desc',
+
+    // Tab 5 Notes & DFs Audit state
+    notesData: null,
+    noteScope: '',
+    dfsAuditData: null,
+    dfsStatus: '',
+    dfsQuery: '',
+    dfsSortKey: 'entity_name',
+    dfsSortDir: 'asc',
 
     // Vitrine mode state
     vitrineSeg: 'all', // 'all' | '05' | 'pessoas' | '01' | '11' | '07'
@@ -322,29 +333,93 @@
   // ---------------------------------------------------------------------------
   // Filters & Meta Initialization
   // ---------------------------------------------------------------------------
+  const MONTH_NAMES_PT = {
+    1: 'Jan', 2: 'Fev', 3: 'Mar', 4: 'Abr', 5: 'Mai', 6: 'Jun',
+    7: 'Jul', 8: 'Ago', 9: 'Set', 10: 'Out', 11: 'Nov', 12: 'Dez',
+  };
+
+  function formatPeriodLabel(p) {
+    if (!p) return String(state.year || 2025);
+    if (typeof p === 'object') {
+      if (p.label) return cleanText(p.label);
+      const pid = cleanText(p.period_id || '');
+      const yr = p.year || (pid.length >= 4 ? Number(pid.slice(0, 4)) : '');
+      const mm = Number(p.ref_month || (pid.length >= 7 ? pid.slice(5, 7) : 12));
+      const mName = MONTH_NAMES_PT[mm] || String(mm).padStart(2, '0');
+      if (p.period_type === 'DEC_12M' || mm === 12) return `${mName}/${yr} (12m)`;
+      if (p.period_type === 'JUN_6M' || mm === 6) return `${mName}/${yr} (6m)`;
+      return `${mName}/${yr} (YTD ${mm}m)`;
+    }
+    const s = cleanText(p);
+    if (/^\d{4}-\d{2}$/.test(s)) {
+      const yr = Number(s.slice(0, 4));
+      const mm = Number(s.slice(5, 7));
+      const mName = MONTH_NAMES_PT[mm] || s.slice(5, 7);
+      if (mm === 12) return `${mName}/${yr} (12m)`;
+      if (mm === 6) return `${mName}/${yr} (6m)`;
+      return `${mName}/${yr} (YTD ${mm}m)`;
+    }
+    return s;
+  }
+
+  function currentPeriodLabel() {
+    if (state.meta && Array.isArray(state.meta.reference_periods) && state.period) {
+      const hit = state.meta.reference_periods.find(
+        (p) => (typeof p === 'object' ? p.period_id : p) === state.period
+      );
+      if (hit) return formatPeriodLabel(hit);
+    }
+    if (state.period) return formatPeriodLabel(state.period);
+    const kpis = (state.overview && state.overview.kpis) || {};
+    return kpis.is_ytd ? `${kpis.year || state.year} YTD (${fmtAnomes(kpis.max_anomes)})` : String(state.year || 2025);
+  }
+
   function populateMetaControls() {
     if (!state.meta) return;
     const yearSel = document.getElementById('filter-year');
     const macroSel = document.getElementById('filter-macro-lob');
 
+    const refPeriods = Array.isArray(state.meta.reference_periods) ? state.meta.reference_periods : [];
     const years = state.meta.years || [];
     const latestFullYear = state.meta.latest_full_year || (years.length > 1 ? years[1] : years[0]) || 2025;
     const latestAnomes = String(state.meta.latest_anomes || '');
     const latestYearFromAnomes = latestAnomes.length === 6 ? Number(latestAnomes.slice(0, 4)) : null;
 
-    if (!state.year) {
-      state.year = years.includes(latestFullYear) ? latestFullYear : years[0] || 2025;
-    }
+    if (refPeriods.length > 0) {
+      if (!state.period) {
+        const defaultDec = refPeriods.find((p) => {
+          const id = typeof p === 'object' ? p.period_id : p;
+          return id === `${latestFullYear}-12`;
+        });
+        const firstP = defaultDec || refPeriods[0];
+        state.period = typeof firstP === 'object' ? firstP.period_id : firstP;
+      }
+      state.year = Number(String(state.period).slice(0, 4)) || latestFullYear;
 
-    if (yearSel) {
-      yearSel.innerHTML = years
-        .map((yr) => {
-          const isYtd = yr > latestFullYear || (latestYearFromAnomes === yr && !latestAnomes.endsWith('12'));
-          const suffix = isYtd ? ` YTD (${fmtAnomes(latestAnomes)})` : '';
-          const selected = Number(yr) === Number(state.year) ? 'selected' : '';
-          return `<option value="${yr}" ${selected}>${yr}${suffix}</option>`;
-        })
-        .join('');
+      if (yearSel) {
+        yearSel.innerHTML = refPeriods
+          .map((p) => {
+            const pid = typeof p === 'object' ? p.period_id : p;
+            const lbl = formatPeriodLabel(p);
+            const selected = pid === state.period ? 'selected' : '';
+            return `<option value="${escapeHtml(pid)}" ${selected}>${escapeHtml(lbl)}</option>`;
+          })
+          .join('');
+      }
+    } else {
+      if (!state.year) {
+        state.year = years.includes(latestFullYear) ? latestFullYear : years[0] || 2025;
+      }
+      if (yearSel) {
+        yearSel.innerHTML = years
+          .map((yr) => {
+            const isYtd = yr > latestFullYear || (latestYearFromAnomes === yr && !latestAnomes.endsWith('12'));
+            const suffix = isYtd ? ` YTD (${fmtAnomes(latestAnomes)})` : '';
+            const selected = Number(yr) === Number(state.year) ? 'selected' : '';
+            return `<option value="${yr}" ${selected}>${yr}${suffix}</option>`;
+          })
+          .join('');
+      }
     }
 
     if (macroSel) {
@@ -397,6 +472,8 @@
 
   function buildOverviewUrl(overrides = {}) {
     const params = new URLSearchParams();
+    const p = overrides.period !== undefined ? overrides.period : state.period;
+    if (p) params.set('period', String(p));
     params.set('year', String(overrides.year ?? state.year ?? 2025));
     params.set('group_mode', overrides.group_mode ?? currentGroupModeParam());
     const lg = overrides.lob_group !== undefined ? overrides.lob_group : state.lobGroup;
@@ -427,9 +504,7 @@
     const pill = document.getElementById('active-scope-pill');
     if (!pill || !state.overview) return;
     const kpis = state.overview.kpis || {};
-    const yrLabel = kpis.is_ytd
-      ? `${kpis.year || state.year} YTD (${fmtAnomes(kpis.max_anomes)})`
-      : String(kpis.year || state.year);
+    const yrLabel = currentPeriodLabel();
     const aggLabel =
       state.aggregation === 'entities'
         ? 'Seguradoras'
@@ -578,8 +653,14 @@
     const lossRatio = num(k.loss_ratio_pct);
     const claims = num(k.incurred_claims);
     const combRatio = num(k.combined_ratio_pct);
-    const expRatio = num(k.expense_ratio_pct);
+    const commRatio = num(pick(k, ['commercial_expense_ratio_pct', 'expense_ratio_pct']));
+    const otherRatio = num(k.other_expense_ratio_pct);
     const techRes = num(pick(k, ['underwriting_result', 'technical_result']));
+    const techYoy = num(k.underwriting_result_yoy_pct);
+    const techMargin = num(
+      k.technical_margin_pct,
+      earned && earned > 0 && techRes !== null ? (techRes / earned) * 100 : null
+    );
     const netInc = num(k.net_income);
     const top5 =
       state.aggregation === 'entities'
@@ -594,14 +675,48 @@
     const cmr = num(pick(k, ['solvency_cmr', 'cmr']));
 
     const yoyCls = yoy === null ? 'delta-neu' : yoy >= 0 ? 'delta-pos' : 'delta-neg';
-    const yrTag = k.is_ytd ? `${k.year || state.year} YTD` : String(k.year || state.year);
+    const techYoyCls = techYoy === null ? 'delta-neu' : techYoy >= 0 ? 'delta-pos' : 'delta-neg';
+    const yrTag = currentPeriodLabel();
     const yoyCompLbl = cleanText(k.yoy_comparison_label || 'comparável');
+
+    const tipPremio =
+      'Prêmios emitidos brutos de resseguro na base Ses_seguros (SUSEP/SES). Pode diferir da DRE publicada por convenções de RVNE e cancelamentos.';
+    const tipTech =
+      'Resultado Técnico SES = Receitas Operacionais (Prêmio Ganho + Resseguro) menos Despesas Técnicas (Sinistros + Desp. Comerciais + Outras). Não inclui despesas administrativas, tributos nem resultado financeiro da DRE (Quadro 23).';
+    const tipLoss =
+      'Sinistralidade = Sinistros Ocorridos / Prêmio Ganho (base Ses_seguros, guarda Prêmio Ganho > 0).';
+    const tipComb =
+      'Índice Combinado Unificado = (Sinistros Ocorridos + Despesas Comerciais + Outras Despesas Técnicas) / Prêmio Ganho.';
 
     const cards = [
       {
         label: `Prêmio Emitido (${yrTag})`,
         val: fmtCurrencyCompact(issued),
         sub: `<span class="delta-pill ${yoyCls}">${fmtYoY(yoy)} YoY</span> <span>${escapeHtml(yoyCompLbl)}</span>`,
+        tip: tipPremio,
+      },
+      {
+        label: 'Resultado Técnico (Headline)',
+        val: fmtCurrencyCompact(techRes),
+        valCls: techRes === null ? '' : techRes >= 0 ? 'val-pos' : 'val-neg',
+        highlight: true,
+        sub: `${techYoy !== null ? `<span class="delta-pill ${techYoyCls}">${fmtYoY(techYoy)} YoY</span>` : ''}<span>Margem Técnica: ${fmtPct(techMargin, 1)}</span> · <span>Lucro Líq.: ${fmtCurrencyCompact(netInc)}</span>`,
+        tip: tipTech,
+      },
+      {
+        label: 'Sinistralidade (Sin./Pr. Ganho)',
+        val: fmtPct(lossRatio),
+        sub: `<span>Sinistros Ocorridos: ${fmtCurrencyCompact(claims)}</span>`,
+        tip: tipLoss,
+      },
+      {
+        label: 'Índice Combinado Unificado',
+        val: fmtPct(combRatio),
+        sub:
+          otherRatio !== null && Math.abs(otherRatio) >= 0.05
+            ? `<span>Comercial: ${fmtPct(commRatio)} | Outras: ${fmtPct(otherRatio)}</span>`
+            : `<span>Desp. Comercial: ${fmtPct(commRatio)}</span>`,
+        tip: tipComb,
       },
       {
         label: 'Prêmio Ganho',
@@ -617,21 +732,6 @@
         sub: `<span>Resseguro Líq.: ${fmtCurrencyCompact(reinsNet)}</span>`,
       },
       {
-        label: 'Sinistralidade (Sin./Pr. Ganho)',
-        val: fmtPct(lossRatio),
-        sub: `<span>Sinistros Ocorridos: ${fmtCurrencyCompact(claims)}</span>`,
-      },
-      {
-        label: 'Índice Combinado',
-        val: fmtPct(combRatio),
-        sub: `<span>Desp. Comercial: ${fmtPct(expRatio)}</span>`,
-      },
-      {
-        label: 'Resultado Técnico',
-        val: fmtCurrencyCompact(techRes),
-        sub: `<span>Lucro Líquido: ${fmtCurrencyCompact(netInc)}</span>`,
-      },
-      {
         label: 'Concentração de Mercado',
         val: `Top 5: ${fmtPct(top5)}`,
         sub: `<span>HHI: ${fmtInt(hhi)} · ${fmtInt(k.entity_count)} cias / ${fmtInt(k.group_count)} grupos</span>`,
@@ -645,9 +745,12 @@
 
     grid.innerHTML = cards
       .map(
-        (c) => `<article class="kpi-card">
-          <div class="kpi-head"><span class="kpi-label">${escapeHtml(c.label)}</span></div>
-          <strong class="kpi-val">${escapeHtml(c.val)}</strong>
+        (c) => `<article class="kpi-card ${c.highlight ? 'is-headline-highlight' : ''}">
+          <div class="kpi-head">
+            <span class="kpi-label">${escapeHtml(c.label)}</span>
+            ${c.tip ? `<span class="info-tip" title="${escapeHtml(c.tip)}">?</span>` : ''}
+          </div>
+          <strong class="kpi-val ${c.valCls || ''}">${escapeHtml(c.val)}</strong>
           <div class="kpi-sub">${c.sub}</div>
         </article>`
       )
@@ -660,14 +763,20 @@
     const rows = getActiveRankingRows();
     const isEntity = state.aggregation === 'entities';
 
-    // 1. Top 15 Horizontal Bar + Loss Ratio
+    // 1. Top 15 Horizontal Bar (selectable: Prêmio Emitido vs Resultado Técnico) + Loss Ratio
+    const isTechMetric = state.top15Metric === 'underwriting_result';
+    const metricLabel = isTechMetric ? 'Resultado Técnico (R$ bi)' : 'Prêmio Emitido (R$ bi)';
     const top15Title = document.getElementById('chart-top15-title');
     if (top15Title) {
-      top15Title.textContent = isEntity
-        ? 'Top 15 Seguradoras · Prêmio & Sinistralidade'
-        : 'Top 15 Grupos Econômicos · Prêmio & Sinistralidade';
+      const noun = isEntity ? 'Seguradoras' : 'Grupos Econômicos';
+      top15Title.textContent = isTechMetric
+        ? `Top 15 ${noun} · Resultado Técnico & Sinistralidade`
+        : `Top 15 ${noun} · Prêmio & Sinistralidade`;
     }
-    const top15 = rows.slice(0, 15).reverse();
+    const sortedForTop15 = isTechMetric
+      ? [...rows].sort((a, b) => num(b.underwriting_result, -1e18) - num(a.underwriting_result, -1e18))
+      : rows;
+    const top15 = sortedForTop15.slice(0, 15).reverse();
     const cTop = getOrInitChart('chart-top15');
     if (cTop && top15.length) {
       cTop.off('click');
@@ -686,6 +795,7 @@
               const name = cleanText(isEntity ? r.entity_name : r.group_name);
               return `<strong>#${r.rank} ${escapeHtml(name)}</strong><br/>
                 Prêmio Emitido: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
+                Resultado Técnico: <b>${fmtCurrencyCompact(r.underwriting_result)}</b><br/>
                 Market Share: <b>${fmtPct(r.market_share_pct, 2)}</b><br/>
                 Sinistralidade: <b>${fmtPct(r.loss_ratio_pct, 1)}</b><br/>
                 Índ. Combinado: <b>${fmtPct(r.combined_ratio_pct, 1)}</b>`;
@@ -698,7 +808,7 @@
             itemHeight: 8,
             itemGap: 14,
             textStyle: { color: pal.muted, fontSize: 10.5 },
-            data: ['Prêmio Emitido (R$ bi)', 'Sinistralidade (%)'],
+            data: [metricLabel, 'Sinistralidade (%)'],
           },
           grid: { left: 8, right: 16, top: 52, bottom: 18, containLabel: true },
           xAxis: [
@@ -732,11 +842,14 @@
           },
           series: [
             {
-              name: 'Prêmio Emitido (R$ bi)',
+              name: metricLabel,
               type: 'bar',
               barMaxWidth: 14,
-              itemStyle: { color: pal.gold, borderRadius: [0, 4, 4, 0] },
-              data: top15.map((r) => Number(((num(r.issued_premium, 0)) / 1e9).toFixed(3))),
+              itemStyle: { color: isTechMetric ? pal.emerald : pal.gold, borderRadius: [0, 4, 4, 0] },
+              data: top15.map((r) => {
+                const rawV = isTechMetric ? num(r.underwriting_result, 0) : num(r.issued_premium, 0);
+                return Number((rawV / 1e9).toFixed(3));
+              }),
             },
             {
               name: 'Sinistralidade (%)',
@@ -755,7 +868,7 @@
         if (r) handleRankingRowClick(r);
       });
     } else if (!window.echarts) {
-      renderSvgBarFallback('chart-top15', rows.slice(0, 10), isEntity ? 'entity_name' : 'group_name', 'issued_premium', fmtCurrencyCompact);
+      renderSvgBarFallback('chart-top15', sortedForTop15.slice(0, 10), isEntity ? 'entity_name' : 'group_name', state.top15Metric, fmtCurrencyCompact);
     }
 
     // 2. Monthly Trend (24-36m)
@@ -987,14 +1100,15 @@
     { key: 'issued_premium', label: 'Prêmio Emitido (R$)', align: 'right' },
     { key: 'yoy_growth_pct', label: 'YoY %', align: 'right' },
     { key: 'market_share_pct', label: 'Market Share %', align: 'right' },
+    { key: 'underwriting_result', label: 'Resultado Técnico', align: 'right' },
+    { key: 'technical_margin_pct', label: 'Margem Técn. %', align: 'right' },
+    { key: 'incurred_claims', label: 'Sinistros Ocorridos', align: 'right' },
+    { key: 'commission_expense', label: 'Desp. Comerciais', align: 'right' },
+    { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
+    { key: 'combined_ratio_pct', label: 'Índ. Combinado %', align: 'right' },
     { key: 'cumulative_share_pct', label: 'Share Acum. %', align: 'right' },
     { key: 'earned_premium', label: 'Prêmio Ganho', align: 'right' },
     { key: 'total_revenues', label: 'Receitas Totais', align: 'right' },
-    { key: 'incurred_claims', label: 'Sinistros Ocorridos', align: 'right' },
-    { key: 'commission_expense', label: 'Desp. Comerciais', align: 'right' },
-    { key: 'underwriting_result', label: 'Resultado Técnico', align: 'right' },
-    { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-    { key: 'combined_ratio_pct', label: 'Índ. Combinado %', align: 'right' },
     { key: 'total_assets', label: 'Ativo Total', align: 'right' },
     { key: 'equity', label: 'PL', align: 'right' },
     { key: 'net_income', label: 'Lucro Líquido', align: 'right' },
@@ -1017,11 +1131,19 @@
             : 'Ranking Analítico Mestre por Grupo SUSEP (Oficial)';
     }
 
-    const enriched = getActiveRankingRows().map((r) => ({
-      ...r,
-      name_display: cleanText(isEntity ? r.entity_name : r.group_name),
-      equity: pick(r, ['equity', 'total_equity']),
-    }));
+    const enriched = getActiveRankingRows().map((r) => {
+      const earned = num(r.earned_premium);
+      const uw = num(r.underwriting_result);
+      return {
+        ...r,
+        name_display: cleanText(isEntity ? r.entity_name : r.group_name),
+        equity: pick(r, ['equity', 'total_equity']),
+        technical_margin_pct: num(
+          r.technical_margin_pct,
+          earned && earned > 0 && uw !== null ? (uw / earned) * 100 : null
+        ),
+      };
+    });
 
     const sorted = sortRows(enriched, state.rankingSortKey, state.rankingSortDir);
     const maxShare = Math.max(...enriched.map((r) => num(r.market_share_pct, 0)), 1);
@@ -1058,7 +1180,7 @@
     if (!tbody) return;
     if (!visible.length) {
       tbody.innerHTML =
-        '<tr><td colspan="17" class="empty-state-cell">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
+        '<tr><td colspan="18" class="empty-state-cell">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
       return;
     }
 
@@ -1070,6 +1192,8 @@
         const yoyCls = yoy === null ? 'val-muted' : yoy >= 0 ? 'val-pos' : 'val-neg';
         const uw = num(r.underwriting_result);
         const uwCls = uw === null ? 'val-muted' : uw >= 0 ? 'val-pos' : 'val-neg';
+        const tm = num(r.technical_margin_pct);
+        const tmCls = tm === null ? 'val-muted' : tm >= 0 ? 'val-pos' : 'val-neg';
         const ni = num(r.net_income);
         const niCls = ni === null ? 'val-muted' : ni >= 0 ? 'val-pos' : 'val-neg';
 
@@ -1106,14 +1230,15 @@
               <span class="mini-bar"><span class="mini-bar-fill" style="width:${shareBarW.toFixed(1)}%"></span></span>
             </div>
           </td>
+          <td class="num-col ${uwCls}" style="font-weight:600;">${fmtCurrencyCompact(uw)}</td>
+          <td class="num-col ${tmCls}">${fmtPct(tm, 1)}</td>
+          <td class="num-col">${fmtCurrencyCompact(r.incurred_claims)}</td>
+          <td class="num-col">${fmtCurrencyCompact(r.commission_expense)}</td>
+          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
+          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtPct(r.combined_ratio_pct, 1)}</span></td>
           <td class="num-col val-muted">${fmtPct(r.cumulative_share_pct, 1)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.earned_premium)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.total_revenues)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.incurred_claims)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.commission_expense)}</td>
-          <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
-          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
-          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtPct(r.combined_ratio_pct, 1)}</span></td>
           <td class="num-col">${fmtCurrencyCompact(r.total_assets)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.equity)}</td>
           <td class="num-col ${niCls}">${fmtCurrencyCompact(ni)}</td>
@@ -1673,8 +1798,9 @@
     }
 
     try {
+      const pParam = state.period ? `&period=${encodeURIComponent(state.period)}` : '';
       const data = await apiGet(
-        `/api/entity?coenti=${encodeURIComponent(target)}&year=${encodeURIComponent(state.year || 2025)}`
+        `/api/entity?coenti=${encodeURIComponent(target)}&year=${encodeURIComponent(state.year || 2025)}${pParam}`
       );
       state.entityData = data;
       renderEntityTabContent();
@@ -2090,8 +2216,9 @@
     if (drawer) drawer.hidden = false;
 
     try {
+      const pParam = state.period ? `&period=${encodeURIComponent(state.period)}` : '';
       const data = await apiGet(
-        `/api/entity?coenti=${encodeURIComponent(coenti)}&year=${encodeURIComponent(state.year || 2025)}`
+        `/api/entity?coenti=${encodeURIComponent(coenti)}&year=${encodeURIComponent(state.year || 2025)}${pParam}`
       );
       state.drawerEntityData = data;
       state.entityData = data;
@@ -2424,6 +2551,191 @@
   }
 
   // ---------------------------------------------------------------------------
+  // TAB 5: NOTAS EXPLICATIVAS & AUDITORIA DE DFS PUBLICADAS
+  // ---------------------------------------------------------------------------
+  const DFS_AUDIT_COLS = [
+    { key: 'entity_name', label: 'Seguradora', align: 'left' },
+    { key: 'database_anomes', label: 'Data-Base', align: 'left' },
+    { key: 'line_item', label: 'Rubrica Contábil / Técnica', align: 'left' },
+    { key: 'df_value', label: 'DF Publicada', align: 'right' },
+    { key: 'warehouse_value', label: 'Warehouse SES', align: 'right' },
+    { key: 'diff_pct', label: 'Dif. %', align: 'right' },
+    { key: 'status', label: 'Status', align: 'left' },
+    { key: 'explanation', label: 'Explicação Técnica / Ponte SES vs DF', align: 'left' },
+  ];
+
+  async function loadAndRenderNotesTab() {
+    const [notesRes, dfsRes] = await Promise.allSettled([
+      apiGet('/api/notes'),
+      apiGet('/api/audit_dfs'),
+    ]);
+
+    if (notesRes.status === 'fulfilled') {
+      const val = notesRes.value;
+      state.notesData = Array.isArray(val) ? val : val.data || val.notes || val.items || [];
+    } else {
+      state.notesData = [];
+    }
+
+    if (dfsRes.status === 'fulfilled') {
+      state.dfsAuditData = dfsRes.value;
+    } else {
+      state.dfsAuditData = null;
+    }
+
+    renderDfsAuditSection();
+    renderExplanatoryNotesSection();
+  }
+
+  function getAllDfsRows() {
+    if (!state.dfsAuditData) return [];
+    if (Array.isArray(state.dfsAuditData)) return state.dfsAuditData;
+    return (
+      state.dfsAuditData.reconciliation_rows ||
+      state.dfsAuditData.rows ||
+      state.dfsAuditData.reconciliations ||
+      state.dfsAuditData.items ||
+      []
+    );
+  }
+
+  function getFilteredDfsRows() {
+    const raw = getAllDfsRows();
+    const q = state.dfsQuery.trim().toLowerCase();
+    return raw.filter((r) => {
+      if (state.dfsStatus && String(r.status || '') !== state.dfsStatus) return false;
+      if (!q) return true;
+      const hay = [r.coenti, r.entity_name, r.database_anomes, r.warehouse_source, r.line_item, r.status, r.explanation]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function renderDfsAuditSection() {
+    const kpiGrid = document.getElementById('dfs-audit-kpis');
+    const countEl = document.getElementById('dfs-audit-count');
+    const tbody = document.getElementById('dfs-audit-tbody');
+
+    const allRows = getAllDfsRows();
+    const counts = { BATIDO: 0, DIFERENCA_EXPLICADA: 0, DIVERGENTE: 0, NAO_COMPARAVEL: 0 };
+    allRows.forEach((r) => {
+      const st = String(r.status || '');
+      if (st in counts) counts[st] += 1;
+    });
+    const summaryObj = (state.dfsAuditData && (state.dfsAuditData.status_counts || state.dfsAuditData.summary)) || {};
+    const sampleSum = (state.dfsAuditData && state.dfsAuditData.sample_summary) || {};
+    const entitiesSet = new Set(allRows.map((r) => r.coenti || r.entity_name).filter(Boolean));
+    const dlCount = num(sampleSum.entities_with_official_dfs_downloaded, entitiesSet.size);
+    const tgtCount = num(sampleSum.target_sample_size, 8);
+    const covPct = num(sampleSum.market_share_covered_pct);
+
+    if (kpiGrid) {
+      const cards = [
+        { label: 'Linhas Reconciliadas', val: fmtInt(allRows.length), sub: `${dlCount}/${tgtCount} líderes com DF oficial` },
+        { label: 'BATIDO (<= 0,5%)', val: fmtInt(summaryObj.BATIDO ?? counts.BATIDO), sub: 'Aderência direta SES vs DF' },
+        { label: 'DIFERENCA_EXPLICADA', val: fmtInt(summaryObj.DIFERENCA_EXPLICADA ?? counts.DIFERENCA_EXPLICADA), sub: 'Ponte metodológica documentada' },
+        { label: 'DIVERGENTE', val: fmtInt(summaryObj.DIVERGENTE ?? counts.DIVERGENTE), sub: 'Zero divergências sem explicação' },
+        { label: 'NAO_COMPARAVEL', val: fmtInt(summaryObj.NAO_COMPARAVEL ?? counts.NAO_COMPARAVEL), sub: 'Res. Técnico SES vs Operacional DF' },
+        {
+          label: 'Cobertura de Mercado',
+          val: covPct !== null ? fmtPct(covPct, 2) : `${dlCount}/${tgtCount} líderes`,
+          sub: 'Prêmios 2025 auditados (Dez/25 + Jun/26)',
+        },
+      ];
+      kpiGrid.innerHTML = cards
+        .map(
+          (c) => `<article class="kpi-card">
+            <span class="kpi-label">${escapeHtml(c.label)}</span>
+            <strong class="kpi-val">${escapeHtml(c.val)}</strong>
+            <span class="kpi-sub">${escapeHtml(c.sub)}</span>
+          </article>`
+        )
+        .join('');
+    }
+
+    const filtered = getFilteredDfsRows();
+    const sorted = sortRows(filtered, state.dfsSortKey, state.dfsSortDir);
+    if (countEl) countEl.textContent = `${sorted.length} linhas`;
+
+    renderSortableThead(
+      'dfs-audit-thead-row',
+      DFS_AUDIT_COLS,
+      state.dfsSortKey,
+      state.dfsSortDir,
+      (key) => {
+        if (state.dfsSortKey === key) {
+          state.dfsSortDir = state.dfsSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.dfsSortKey = key;
+          state.dfsSortDir = key === 'df_value' || key === 'warehouse_value' || key === 'diff_pct' ? 'desc' : 'asc';
+        }
+        renderDfsAuditSection();
+      }
+    );
+
+    if (!tbody) return;
+    if (!sorted.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="8" class="empty-state-cell">Nenhum registro de reconciliação disponível para o filtro selecionado.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = sorted
+      .map((r) => {
+        const st = cleanText(r.status || 'NAO_COMPARAVEL');
+        const stCls = `status-${st.replace(/[^A-Z0-9_]/gi, '')}`;
+        return `<tr>
+          <td>
+            <div class="entity-cell">
+              <span class="entity-primary">${escapeHtml(r.entity_name || r.coenti)}</span>
+              <span class="entity-secondary">SUSEP ${escapeHtml(r.coenti || 'N/D')}</span>
+            </div>
+          </td>
+          <td class="mono">${escapeHtml(fmtAnomes(r.database_anomes))}</td>
+          <td><span class="entity-primary">${escapeHtml(r.line_item)}</span></td>
+          <td class="num-col">${fmtCurrencyCompact(r.df_value)}</td>
+          <td class="num-col">${fmtCurrencyCompact(r.warehouse_value)}</td>
+          <td class="num-col">${fmtPct(r.diff_pct, 2)}</td>
+          <td><span class="rule-badge ${stCls}">${escapeHtml(st)}</span></td>
+          <td style="max-width:360px;font-size:0.76rem;color:var(--ink-muted);">${escapeHtml(r.explanation || '')}</td>
+        </tr>`;
+      })
+      .join('');
+  }
+
+  function renderExplanatoryNotesSection() {
+    const grid = document.getElementById('explanatory-notes-grid');
+    if (!grid) return;
+    const notes = (state.notesData || []).filter((n) => {
+      if (!state.noteScope) return true;
+      return String(n.scope || '').toLowerCase() === state.noteScope;
+    });
+
+    if (!notes.length) {
+      grid.innerHTML =
+        '<div class="empty-state-cell" style="grid-column:1/-1;">Nenhuma nota explicativa carregada para este escopo.</div>';
+      return;
+    }
+
+    grid.innerHTML = notes
+      .map((n) => {
+        const scopeLbl = cleanText(n.scope || 'global');
+        const targetLbl = n.target ? ` · ${cleanText(n.target)}` : '';
+        return `<article class="note-card">
+          <div class="note-card-head">
+            <h3 class="note-card-title">${escapeHtml(n.title || n.id)}</h3>
+            <span class="rule-badge rule-susep_official">${escapeHtml(scopeLbl + targetLbl)}</span>
+          </div>
+          <p class="note-card-body">${escapeHtml(n.body || '')}</p>
+          <div class="note-card-source">Fonte: ${escapeHtml(n.source || 'SUSEP / SES')}</div>
+        </article>`;
+      })
+      .join('');
+  }
+
+  // ---------------------------------------------------------------------------
   // MODO 2: PREVIEW VITRINE (SITE PESSOAL RESUMIDO - GABRIELSAVIOLLI)
   // ---------------------------------------------------------------------------
   const VITRINE_SEG_LABELS = {
@@ -2562,7 +2874,7 @@
     { key: 'rank', label: '#', align: 'left' },
     { key: 'name_display', label: 'Grupo / Seguradora', align: 'left' },
     { key: 'issued_premium', label: 'Prêmio Emitido (R$ mi)', align: 'right' },
-    { key: 'earned_premium', label: 'Prêmio Ganho (R$ mi)', align: 'right' },
+    { key: 'underwriting_result', label: 'Resultado Técnico (R$ mi)', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade', align: 'right' },
     { key: 'market_share_pct', label: 'Participação (%)', align: 'right' },
     { key: 'yoy_growth_pct', label: 'Cresc. Anual (YoY)', align: 'right' },
@@ -2571,7 +2883,7 @@
   function paintVitrineDom(ov) {
     if (!ov) return;
     const k = ov.kpis || {};
-    const yrLabel = k.is_ytd ? `${k.year || state.year} YTD` : String(k.year || state.year);
+    const yrLabel = currentPeriodLabel();
     const segLabel = VITRINE_SEG_LABELS[state.vitrineSeg] || 'Segmento Selecionado';
 
     const periodPill = document.getElementById('vitrine-period-pill');
@@ -2587,7 +2899,13 @@
     if (trendBadge) trendBadge.textContent = segLabel;
     if (compareSub) compareSub.textContent = `Top 8 líderes · ${segLabel} (${yrLabel})`;
 
-    // 4 Executive Summary KPIs
+    // 4 Executive Summary KPIs (elevating Resultado Técnico)
+    const earnedV = num(pick(k, ['earned_premium', 'earned_premiums']));
+    const uwV = num(pick(k, ['underwriting_result', 'technical_result']));
+    const tmV = num(
+      k.technical_margin_pct,
+      earnedV && earnedV > 0 && uwV !== null ? (uwV / earnedV) * 100 : null
+    );
     const kpiGrid = document.getElementById('vitrine-kpi-grid');
     if (kpiGrid) {
       kpiGrid.innerHTML = `
@@ -2596,15 +2914,15 @@
           <strong class="kpi-val">${fmtCurrencyCompact(k.issued_premium)}</strong>
           <span class="kpi-sub">${fmtYoY(k.yoy_growth_pct)} YoY comparável</span>
         </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Prêmio Ganho (${escapeHtml(yrLabel)})</span>
-          <strong class="kpi-val">${fmtCurrencyCompact(pick(k, ['earned_premium', 'earned_premiums']))}</strong>
-          <span class="kpi-sub">Sinistros: ${fmtCurrencyCompact(k.incurred_claims)}</span>
+        <article class="kpi-card is-headline-highlight">
+          <span class="kpi-label">Resultado Técnico (${escapeHtml(yrLabel)})</span>
+          <strong class="kpi-val ${uwV !== null && uwV < 0 ? 'val-neg' : 'val-pos'}">${fmtCurrencyCompact(uwV)}</strong>
+          <span class="kpi-sub">Margem Técnica: ${fmtPct(tmV, 1)}</span>
         </article>
         <article class="kpi-card">
-          <span class="kpi-label">Índice de Sinistralidade</span>
+          <span class="kpi-label">Sinistralidade &amp; Combinado</span>
           <strong class="kpi-val">${fmtPct(k.loss_ratio_pct, 1)}</strong>
-          <span class="kpi-sub">Combinado: ${fmtPct(k.combined_ratio_pct, 1)}</span>
+          <span class="kpi-sub">Combinado Unificado: ${fmtPct(k.combined_ratio_pct, 1)}</span>
         </article>
         <article class="kpi-card">
           <span class="kpi-label">Estrutura Competitiva</span>
@@ -2738,7 +3056,7 @@
                 </div>
               </td>
               <td class="num-col">${fmtMillions(r.issued_premium)}</td>
-              <td class="num-col">${fmtMillions(r.earned_premium)}</td>
+              <td class="num-col ${num(r.underwriting_result, 0) >= 0 ? 'val-pos' : 'val-neg'}">${fmtMillions(r.underwriting_result)}</td>
               <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
               <td class="num-col">
                 <div class="share-inline">
@@ -2797,7 +3115,7 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
 
-    ['overview', 'lob', 'entity', 'audit'].forEach((id) => {
+    ['overview', 'lob', 'entity', 'audit', 'notes'].forEach((id) => {
       const panel = document.getElementById(`tab-panel-${id}`);
       if (panel) panel.hidden = id !== tab;
     });
@@ -2816,6 +3134,8 @@
       loadAndRenderEntityTab(state.selectedCoenti);
     } else if (state.activeTab === 'audit') {
       loadAndRenderAuditTab();
+    } else if (state.activeTab === 'notes') {
+      loadAndRenderNotesTab();
     }
   }
 
@@ -2874,10 +3194,65 @@
     const yearSel = document.getElementById('filter-year');
     if (yearSel) {
       yearSel.addEventListener('change', async () => {
-        state.year = Number(yearSel.value);
+        const val = yearSel.value;
+        if (/^\d{4}-\d{2}$/.test(val)) {
+          state.period = val;
+          state.year = Number(val.slice(0, 4));
+        } else {
+          state.period = '';
+          state.year = Number(val);
+        }
         await refreshOverview();
       });
     }
+
+    // Top 15 chart metric switcher (Prêmio Emitido vs Resultado Técnico)
+    document.querySelectorAll('[data-top15-metric]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.top15Metric = btn.getAttribute('data-top15-metric') || 'issued_premium';
+        document.querySelectorAll('[data-top15-metric]').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderOverviewCharts();
+      });
+    });
+
+    // Tab 5 Notes & DFs Audit controls
+    document.querySelectorAll('[data-dfs-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dfsStatus = btn.getAttribute('data-dfs-status') || '';
+        document.querySelectorAll('[data-dfs-status]').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderDfsAuditSection();
+      });
+    });
+
+    const dfsSearch = document.getElementById('dfs-search-input');
+    if (dfsSearch) {
+      dfsSearch.addEventListener('input', () => {
+        state.dfsQuery = dfsSearch.value;
+        renderDfsAuditSection();
+      });
+    }
+
+    const expDfsBtn = document.getElementById('btn-export-dfs-csv');
+    if (expDfsBtn) {
+      expDfsBtn.addEventListener('click', () => {
+        const rows = sortRows(getFilteredDfsRows(), state.dfsSortKey, state.dfsSortDir);
+        downloadCsv('reconciliacao_dfs_susep.csv', DFS_AUDIT_COLS, rows);
+      });
+    }
+
+    document.querySelectorAll('[data-note-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.noteScope = btn.getAttribute('data-note-scope') || '';
+        document.querySelectorAll('[data-note-scope]').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderExplanatoryNotesSection();
+      });
+    });
 
     const aggSel = document.getElementById('filter-aggregation');
     if (aggSel) {
@@ -2925,14 +3300,22 @@
     if (resetBtn) {
       resetBtn.addEventListener('click', async () => {
         const latestFull = (state.meta && state.meta.latest_full_year) || 2025;
+        const refPeriods = (state.meta && state.meta.reference_periods) || [];
         state.year = latestFull;
+        if (refPeriods.length > 0) {
+          const defDec = refPeriods.find((p) => (typeof p === 'object' ? p.period_id : p) === `${latestFull}-12`);
+          const firstP = defDec || refPeriods[0];
+          state.period = typeof firstP === 'object' ? firstP.period_id : firstP;
+        } else {
+          state.period = '';
+        }
         state.aggregation = 'entities';
         state.lobGroup = '';
         state.coramo = '';
         state.search = '';
         state.ramoDrilldownGroup = '';
         state.ramoSearch = '';
-        if (yearSel) yearSel.value = String(latestFull);
+        if (yearSel) yearSel.value = state.period || String(latestFull);
         if (aggSel) aggSel.value = 'entities';
         if (macroSel) macroSel.value = '';
         if (searchInput) searchInput.value = '';

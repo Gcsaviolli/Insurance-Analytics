@@ -1,0 +1,122 @@
+[
+  {
+    "id": "global_source_and_dates",
+    "title": "Fonte SUSEP SES, Padrao Contabil e Convencoes de Data-Base",
+    "scope": "global",
+    "target": null,
+    "body": "Os dados do warehouse derivam do Sistema de Estatisticas da SUSEP (SES / FIP) em base BR GAAP SUSEP (Circular SUSEP n 648/2021). O CPC 50 (IFRS 17) ainda nao foi referendado pela SUSEP para demonstracoes regulatorias individuais. Convencoes de periodo: Dezembro (DEC_12M) representa o acumulado anual de 12 meses (Jan-Dez), Junho (JUN_6M) representa o acumulado semestral de 6 meses (Jan-Jun), e o YTD mais recente cobre janeiro ate o ultimo mes disponivel. O Balanco Patrimonial reflete sempre a posicao de estoque na data-base.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#1"
+  },
+  {
+    "id": "global_ses_vs_df_bridge",
+    "title": "Diferenca Estrutural e Ponte (Bridge) entre Ses_seguros e DFs Publicadas",
+    "scope": "global",
+    "target": null,
+    "body": "Na auditoria das Top 8 seguradoras (5 DFs oficiais baixadas cobrindo 35,17% do mercado de 2025), 100% das 57 linhas do Quadro 22/23 conciliaram com as DFs publicadas dentro de 0,5%. No Ses_seguros (visao por ramo), Premios Emitidos, Premios Ganhos, Sinistros e Custos de Aquisicao conciliaram 100% (20/20), enquanto Resultado de Resseguro apresentou 4 diferencas explicadas por rubricas nao alocadas por ramo. O Resultado Tecnico do Ses_seguros nao e comparavel diretamente ao Resultado Operacional da DF porque exclui Outras Rec/Desp Operacionais, Despesas Administrativas, Tributos, Resultado Financeiro e Resultado Patrimonial.",
+    "source": "exports/audit_dfs_reconciliation.json"
+  },
+  {
+    "id": "global_accounting_balance_exceptions",
+    "title": "Excecoes Historicas na Equacao Contabil (Ativo = Passivo + PL)",
+    "scope": "global",
+    "target": null,
+    "body": "A auditoria automatizada em gold.audit_accounting_balance verificou 55.663 entidade-meses desde 1999 com tolerancia de R$ 1,00: 55.096 (98,98%) fecharam exatamente e 567 registros historicos apresentaram diferenca no arquivo bruto do FIP/SES (maior desvio de R$ 637,69 milhoes em 201110 na entidade 06751). Nenhuma das entidades auditadas em Dez/2025 ou Jun/2026 apresentou descasamento contabil relevante.",
+    "source": "exports/accounting_audit_summary.json"
+  },
+  {
+    "id": "global_economic_groups",
+    "title": "Metodologia de Grupos Economicos (Oficial vs Curado)",
+    "scope": "global",
+    "target": null,
+    "body": "A visao as_reported preserva os 68 grupos oficiais do cadastro SUSEP. A visao curated resolve 771 entidades em 3 camadas: codigo oficial SUSEP, desmembramento de entidades independentes (codigos 01225 e 99999) e 35 overrides publicos verificados (com effective_from, reason e evidence) refletindo M&As como HDI/Talanx + Yelum + Allseg, Porto Seguro + Azul + Itau Auto/Res e Zurich + Zurich Santander.",
+    "source": "exports/economic_groups_audit.csv"
+  },
+  {
+    "id": "metric_issued_premium",
+    "title": "Premio Emitido (issued_premium)",
+    "scope": "metric",
+    "target": "issued_premium",
+    "body": "Soma dos premios diretos emitidos liquidos de cancelamentos e restituicoes, cosseguro aceito e variacao de RVNE reportados no Ses_seguros por ramo. Em Dez/2025 e Jun/2026, conciliou 100% com a linha de Premios Emitidos das DFs individuais auditadas.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+  },
+  {
+    "id": "metric_earned_premiums",
+    "title": "Premio Ganho (earned_premiums)",
+    "scope": "metric",
+    "target": "earned_premiums",
+    "body": "Premio emitido ajustado pela variacao das provisoes tecnicas de premios (PPNG e RVNE), representando a receita efetivamente apropriada ao periodo de cobertura do risco. Serve de denominador oficial para Sinistralidade, Despesa Comercial, Indice Combinado e Margem Tecnica.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+  },
+  {
+    "id": "metric_loss_ratio",
+    "title": "Sinistralidade (loss_ratio_pct)",
+    "scope": "metric",
+    "target": "loss_ratio_pct",
+    "body": "Calculada como incurred_claims / earned_premiums * 100 (com guarda para earned_premiums <= 0). Inclui indenizacoes avisadas, despesas com sinistros, variacao de PSL/IBNR/IBNER e recuperacoes de salvados e ressarcidos.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+  },
+  {
+    "id": "metric_commercial_expense",
+    "title": "Despesa Comercial / Custos de Aquisicao (commercial_expense_ratio_pct)",
+    "scope": "metric",
+    "target": "commercial_expense_ratio_pct",
+    "body": "Calculada como commission_expense / earned_premiums * 100. Contempla comissoes sobre premios emitidos, agenciamento, variacao do custo de aquisicao diferido (DAC) e outros custos de aquisicao.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+  },
+  {
+    "id": "metric_underwriting_result",
+    "title": "Resultado Tecnico (underwriting_result) e Margem Tecnica",
+    "scope": "metric",
+    "target": "underwriting_result",
+    "body": "Definido no Ses_seguros como earned_premiums - incurred_claims - commission_expense - other_expenses, onde other_expenses soma o resultado liquido de resseguro por ramo e o saldo tecnico de capitalizacao vinculada. A Margem Tecnica (underwriting_result / earned_premiums * 100) soma exatamente 100,0% com o Indice Combinado. Nao inclui despesas administrativas, tributos corporativos nem resultado financeiro.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+  },
+  {
+    "id": "metric_combined_ratio",
+    "title": "Indice Combinado Tecnico Unificado (combined_ratio_pct)",
+    "scope": "metric",
+    "target": "combined_ratio_pct",
+    "body": "Formula unificada em todas as tabelas Gold e no dashboard: (incurred_claims + commission_expense + other_expenses) / earned_premiums * 100. Garante a identidade exata combined_ratio_pct + technical_margin_pct = 100,0%. Difere do Indice Combinado gerencial das DFs publicadas porque o Ses_seguros nao contem despesas administrativas nem tributos corporativos alocados por ramo.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+  },
+  {
+    "id": "entity_05886_porto_seguro",
+    "title": "Porto Seguro Cia de Seguros Gerais (05886): Migracao Azul e Itau Auto/Res",
+    "scope": "entity",
+    "target": "05886",
+    "body": "Em 2025, a companhia concentrou novas emissoes e renovacoes da marca Azul e seguros residenciais da controlada Itau Auto e Residencia, impulsionando o crescimento de 31,2% em premios emitidos (R$ 22,24 bi). Em 05/01/2026 obteve autorizacao SUSEP para incorporacao societaria da Itau Auto e Residencia. Todas as 11 linhas da DF Dez/2025 conciliaram com o Quadro 22/23.",
+    "source": "audit/dfs_publicadas/05886_porto_seguro/porto_seguro_df_202512_1.pdf"
+  },
+  {
+    "id": "entity_06785_brasilseg",
+    "title": "Brasilseg (06785): Lei 14.905/2024 e Dividendos 2025",
+    "scope": "entity",
+    "target": "06785",
+    "body": "Em 1S25, a companhia aplicou retroativamente a Lei n 14.905/2024 (SELIC deduzida do IPCA para atualizacao de provisoes de sinistros a liquidar e contingencias), impactando positivamente as despesas financeiras de 2025. Distribuiu R$ 4,93 bi em dividendos no exercicio. Todas as 11 linhas da DF Dez/2025 conciliaram com o Quadro 22/23.",
+    "source": "audit/dfs_publicadas/06785_brasilseg/brasilseg_df_202512.pdf"
+  },
+  {
+    "id": "entity_06190_tokio_marine",
+    "title": "Tokio Marine (06190): BR GAAP SUSEP vs IFRS 17 e Aumento de Capital",
+    "scope": "entity",
+    "target": "06190",
+    "body": "A Nota Explicativa 2 confirma que as DFs individuais seguem BR GAAP SUSEP (CPC 50 / IFRS 17 nao referendado). Em 31/03/2025 houve aumento de capital de R$ 831,4 milhoes via reservas de lucros. Todas as 11 linhas da DF Dez/2025 conciliaram com o Quadro 22/23.",
+    "source": "audit/dfs_publicadas/06190_tokio_marine/tokio_marine_df_202512.pdf"
+  },
+  {
+    "id": "entity_05312_bradesco_autore",
+    "title": "Bradesco Auto/RE (05312): Reducao de Capital Social em 2025",
+    "scope": "entity",
+    "target": "05312",
+    "body": "Apos aprovacao SUSEP (Portaria CGRAJ/SUSEP n 2.561 de 09/06/2025), a companhia realizou reducao de capital social de R$ 150 milhoes sem cancelamento de acoes para ajuste de capital excedente. Todas as 11 linhas da DF Dez/2025 conciliaram com o Quadro 22/23.",
+    "source": "audit/dfs_publicadas/05312_bradesco_autore/bradesco_autore_df_202512.pdf"
+  },
+  {
+    "id": "entity_06238_mapfre",
+    "title": "Mapfre Seguros Gerais (06238): Auditoria Intermediaria 1S26 (Jun/2026)",
+    "scope": "entity",
+    "target": "06238",
+    "body": "As DFs intermediarias de 30/06/2026 (auditadas pela KPMG em 26/08/2026 em BR GAAP SUSEP) e o balanco comparativo de 31/12/2025 conciliaram integralmente com o Quadro 22 e o Quadro 23 do SES, validando tambem a visao semestral JUN_6M do warehouse.",
+    "source": "audit/dfs_publicadas/06238_mapfre_seguros_gerais/mapfre_seguros_gerais_df_202606.pdf"
+  }
+]

@@ -23,6 +23,7 @@ class GoldModelsSummary:
     gold_insurance_operations: int
     gold_lob_monthly: int
     gold_lob_yearly: int
+    gold_lob_reference_periods: int
 
 
 def _sql_str(val: str) -> str:
@@ -448,6 +449,7 @@ def build_gold_models(
                 SELECT
                     *,
                     (reinsurance_revenue - reinsurance_expense) AS reinsurance_net_result,
+                    ((reinsurance_expense - reinsurance_revenue) + (incurred_claims_cap - claims_recovery_cap)) AS other_expenses,
                     (earned_premiums + reinsurance_revenue + claims_recovery_cap) AS total_revenues,
                     (incurred_claims + commission_expense + reinsurance_expense + incurred_claims_cap) AS total_expenses,
                     SUM(issued_premium) OVER (PARTITION BY reference_month) AS market_issued_total,
@@ -480,6 +482,7 @@ def build_gold_models(
                 reinsurance_expense,
                 reinsurance_revenue,
                 reinsurance_net_result,
+                other_expenses,
                 rvne,
                 total_revenues,
                 total_expenses,
@@ -491,12 +494,25 @@ def build_gold_models(
                 CASE
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
+                END AS commercial_expense_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
+                    ELSE NULL
                 END AS expense_ratio_pct,
                 CASE
+                    WHEN earned_premiums > 0 THEN (other_expenses / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS other_expense_ratio_pct,
+                CASE
                     WHEN earned_premiums > 0
-                    THEN ((incurred_claims + commission_expense) / earned_premiums) * 100.0
+                    THEN ((incurred_claims + commission_expense + other_expenses) / earned_premiums) * 100.0
                     ELSE NULL
                 END AS combined_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0
+                    THEN ((total_revenues - total_expenses) / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS technical_margin_pct,
                 CASE
                     WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
                     ELSE NULL
@@ -551,6 +567,7 @@ def build_gold_models(
                     SUM(m.reinsurance_expense) AS reinsurance_expense,
                     SUM(m.reinsurance_revenue) AS reinsurance_revenue,
                     SUM(m.reinsurance_net_result) AS reinsurance_net_result,
+                    SUM(m.other_expenses) AS other_expenses,
                     SUM(m.rvne) AS rvne,
                     SUM(m.total_revenues) AS total_revenues,
                     SUM(m.total_expenses) AS total_expenses,
@@ -603,6 +620,7 @@ def build_gold_models(
                 reinsurance_expense,
                 reinsurance_revenue,
                 reinsurance_net_result,
+                other_expenses,
                 rvne,
                 total_revenues,
                 total_expenses,
@@ -614,12 +632,24 @@ def build_gold_models(
                 CASE
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
+                END AS commercial_expense_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
+                    ELSE NULL
                 END AS expense_ratio_pct,
                 CASE
+                    WHEN earned_premiums > 0 THEN (other_expenses / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS other_expense_ratio_pct,
+                CASE
                     WHEN earned_premiums > 0
-                    THEN ((incurred_claims + commission_expense) / earned_premiums) * 100.0
+                    THEN ((incurred_claims + commission_expense + other_expenses) / earned_premiums) * 100.0
                     ELSE NULL
                 END AS combined_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (underwriting_result / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS technical_margin_pct,
                 CASE
                     WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
                     ELSE NULL
@@ -637,6 +667,194 @@ def build_gold_models(
             """
         )
 
+        # 8. Gold Model 7: LoB Reference Periods (December 12m, June 6m of every year + Latest YTD)
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.gold_lob_reference_periods AS
+            WITH year_bounds AS (
+                SELECT
+                    reference_year AS year,
+                    MAX(RIGHT(reference_month, 2)) AS max_month,
+                    MAX(CASE WHEN RIGHT(reference_month, 2) = '12' THEN 1 ELSE 0 END) AS has_dec,
+                    MAX(CASE WHEN RIGHT(reference_month, 2) = '06' THEN 1 ELSE 0 END) AS has_jun
+                FROM gold.gold_lob_monthly
+                GROUP BY reference_year
+            ),
+            latest_year AS (
+                SELECT MAX(year) AS max_year FROM year_bounds
+            ),
+            period_defs AS (
+                -- December (12m Jan-Dec) for every year with December data
+                SELECT
+                    year || '-12' AS period_id,
+                    'DEC_12M' AS period_type,
+                    year,
+                    '12' AS ref_month,
+                    year || '12' AS ref_anomes,
+                    year || '01' AS start_anomes,
+                    year || '12' AS end_anomes
+                FROM year_bounds
+                WHERE has_dec = 1
+
+                UNION ALL
+
+                -- June (6m Jan-Jun) for every year with June data
+                SELECT
+                    year || '-06' AS period_id,
+                    'JUN_6M' AS period_type,
+                    year,
+                    '06' AS ref_month,
+                    year || '06' AS ref_anomes,
+                    year || '01' AS start_anomes,
+                    year || '06' AS end_anomes
+                FROM year_bounds
+                WHERE has_jun = 1
+
+                UNION ALL
+
+                -- Latest YTD if the latest year has data beyond June and before December (e.g. 2026-09)
+                SELECT
+                    yb.year || '-' || yb.max_month AS period_id,
+                    'LATEST_YTD' AS period_type,
+                    yb.year,
+                    yb.max_month AS ref_month,
+                    yb.year || yb.max_month AS ref_anomes,
+                    yb.year || '01' AS start_anomes,
+                    yb.year || yb.max_month AS end_anomes
+                FROM year_bounds yb
+                JOIN latest_year ly ON yb.year = ly.max_year
+                WHERE yb.max_month NOT IN ('06', '12')
+            ),
+            agg AS (
+                SELECT
+                    p.period_id,
+                    p.period_type,
+                    p.year,
+                    p.ref_month,
+                    p.ref_anomes,
+                    COUNT(DISTINCT m.reference_month) AS months_included,
+                    m.coenti,
+                    m.coramo,
+                    m.line_of_business_name,
+                    m.lob_group_code,
+                    m.lob_group_name,
+                    SUM(m.issued_premium) AS issued_premium,
+                    SUM(m.direct_premiums) AS direct_premiums,
+                    SUM(m.insurance_premiums) AS insurance_premiums,
+                    SUM(m.issued_premium_cap) AS issued_premium_cap,
+                    SUM(m.retained_premiums) AS retained_premiums,
+                    SUM(m.earned_premiums) AS earned_premiums,
+                    SUM(m.incurred_claims) AS incurred_claims,
+                    SUM(m.incurred_claims_cap) AS incurred_claims_cap,
+                    SUM(m.claims_recovery_cap) AS claims_recovery_cap,
+                    SUM(m.commission_expense) AS commission_expense,
+                    SUM(m.reinsurance_expense) AS reinsurance_expense,
+                    SUM(m.reinsurance_revenue) AS reinsurance_revenue,
+                    SUM(m.reinsurance_net_result) AS reinsurance_net_result,
+                    SUM(m.other_expenses) AS other_expenses,
+                    SUM(m.rvne) AS rvne,
+                    SUM(m.total_revenues) AS total_revenues,
+                    SUM(m.total_expenses) AS total_expenses,
+                    SUM(m.underwriting_result) AS underwriting_result
+                FROM period_defs p
+                JOIN gold.gold_lob_monthly m
+                    ON m.reference_month BETWEEN p.start_anomes AND p.end_anomes
+                GROUP BY
+                    p.period_id,
+                    p.period_type,
+                    p.year,
+                    p.ref_month,
+                    p.ref_anomes,
+                    m.coenti,
+                    m.coramo,
+                    m.line_of_business_name,
+                    m.lob_group_code,
+                    m.lob_group_name
+            ),
+            with_shares AS (
+                SELECT
+                    *,
+                    SUM(issued_premium) OVER (PARTITION BY period_id) AS market_issued_total,
+                    SUM(issued_premium) OVER (PARTITION BY period_id, coramo) AS lob_issued_total,
+                    SUM(issued_premium) OVER (PARTITION BY period_id, lob_group_code) AS lob_group_issued_total
+                FROM agg
+            )
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                period_id,
+                period_type,
+                year,
+                ref_month,
+                ref_anomes,
+                months_included,
+                coenti,
+                coramo,
+                line_of_business_name,
+                lob_group_code,
+                lob_group_name,
+                issued_premium,
+                direct_premiums,
+                insurance_premiums,
+                issued_premium_cap,
+                retained_premiums,
+                earned_premiums,
+                incurred_claims,
+                incurred_claims_cap,
+                claims_recovery_cap,
+                commission_expense,
+                reinsurance_expense,
+                reinsurance_revenue,
+                reinsurance_net_result,
+                other_expenses,
+                rvne,
+                total_revenues,
+                total_expenses,
+                underwriting_result,
+                CASE
+                    WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS loss_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS commercial_expense_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS expense_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (other_expenses / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS other_expense_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0
+                    THEN ((incurred_claims + commission_expense + other_expenses) / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS combined_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (underwriting_result / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS technical_margin_pct,
+                CASE
+                    WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_total_pct,
+                CASE
+                    WHEN lob_issued_total > 0 THEN (issued_premium / lob_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_lob_pct,
+                CASE
+                    WHEN lob_group_issued_total > 0 THEN (issued_premium / lob_group_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_lob_group_pct
+            FROM with_shares
+            ORDER BY ref_anomes DESC, issued_premium DESC, coenti, coramo
+            """
+        )
+
         # Expose convenience views in main schema for downstream consumers (groups-engine, notebooks, SQL)
         materialized_tables = [
             "dim_accounts",
@@ -648,6 +866,7 @@ def build_gold_models(
             "gold_insurance_operations",
             "gold_lob_monthly",
             "gold_lob_yearly",
+            "gold_lob_reference_periods",
         ]
         for tbl in materialized_tables:
             con.execute(f"CREATE OR REPLACE VIEW main.{tbl} AS SELECT * FROM gold.{tbl}")

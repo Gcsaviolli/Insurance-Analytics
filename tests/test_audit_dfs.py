@@ -1,0 +1,102 @@
+import csv
+import json
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+VALID_STATUSES = {"BATIDO", "DIFERENCA_EXPLICADA", "DIVERGENTE", "NAO_COMPARAVEL"}
+VALID_SCOPES = {"global", "metric", "entity", "lob"}
+
+
+def test_dfs_extracted_csv_schema_and_sources():
+    path = REPO_ROOT / "audit" / "dfs_extracted.csv"
+    assert path.exists(), "audit/dfs_extracted.csv must exist"
+    with path.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    expected_cols = {
+        "coenti",
+        "entity_name",
+        "database_anomes",
+        "line_item",
+        "value_brl",
+        "page_ref",
+        "source_file",
+        "extraction_notes",
+    }
+    assert len(rows) >= 50, "Expected at least 50 extracted DF rows"
+    assert set(rows[0].keys()) == expected_cols
+    for r in rows:
+        assert r["coenti"].strip()
+        assert r["database_anomes"] in {"202512", "202606", "202412"}
+        float(r["value_brl"])
+        src = REPO_ROOT / r["source_file"]
+        assert src.exists(), f"Missing source PDF: {r['source_file']}"
+
+
+def test_reconciliacao_dfs_csv_and_json_consistency():
+    csv_path = REPO_ROOT / "audit" / "reconciliacao_dfs.csv"
+    json_path = REPO_ROOT / "exports" / "audit_dfs_reconciliation.json"
+    assert csv_path.exists(), "audit/reconciliacao_dfs.csv must exist"
+    assert json_path.exists(), "exports/audit_dfs_reconciliation.json must exist"
+
+    with csv_path.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    expected_cols = {
+        "coenti",
+        "entity_name",
+        "database_anomes",
+        "warehouse_source",
+        "line_item",
+        "df_value",
+        "warehouse_value",
+        "diff_abs",
+        "diff_pct",
+        "status",
+        "explanation",
+    }
+    assert len(rows) >= 60
+    assert set(rows[0].keys()) == expected_cols
+
+    counts = {s: 0 for s in VALID_STATUSES}
+    for r in rows:
+        status = r["status"]
+        assert status in VALID_STATUSES, f"Invalid status: {status}"
+        counts[status] += 1
+        float(r["df_value"])
+        float(r["warehouse_value"])
+        float(r["diff_abs"])
+        float(r["diff_pct"])
+        if status != "BATIDO":
+            assert r["explanation"].strip(), (
+                f"Non-BATIDO row missing explanation: {r['coenti']} {r['line_item']}"
+            )
+
+    payload = json.loads(json_path.read_text(encoding="utf-8"))
+    assert payload["status_counts"] == counts
+    assert len(payload["reconciliation_rows"]) == len(rows)
+    assert len(payload["ses_vs_df_bridge"]) >= 5
+    assert payload["sample_summary"]["entities_with_official_dfs_downloaded"] >= 5
+
+
+def test_explanatory_notes_markdown_and_json():
+    md_path = REPO_ROOT / "docs_susep" / "NOTAS_EXPLICATIVAS.md"
+    json_path = REPO_ROOT / "exports" / "notas_explicativas.json"
+    assert md_path.exists(), "docs_susep/NOTAS_EXPLICATIVAS.md must exist"
+    assert json_path.exists(), "exports/notas_explicativas.json must exist"
+
+    md_text = md_path.read_text(encoding="utf-8")
+    assert len(md_text) > 1000
+    assert "\u2014" not in md_text, "NOTAS_EXPLICATIVAS.md must not contain em-dashes"
+    assert ";" not in md_text, "NOTAS_EXPLICATIVAS.md must not contain semicolons"
+
+    notes = json.loads(json_path.read_text(encoding="utf-8"))
+    assert isinstance(notes, list) and len(notes) >= 10
+    required_keys = {"id", "title", "scope", "target", "body", "source"}
+    ids = set()
+    for note in notes:
+        assert set(note.keys()) == required_keys
+        assert note["id"] not in ids
+        ids.add(note["id"])
+        assert note["scope"] in VALID_SCOPES
+        assert note["title"].strip() and note["body"].strip() and note["source"].strip()
+        assert "\u2014" not in note["body"], f"Em-dash found in note {note['id']}"
+        assert ";" not in note["body"], f"Semicolon found in note {note['id']}"

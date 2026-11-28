@@ -390,12 +390,11 @@ def _compute_lob_financials(row_sums: dict[str, float]) -> dict[str, float | Non
     tech_res = _clean_number(row_sums["technical_result"]) or 0.0
 
     loss_ratio = _safe_pct(claims, earned, decimals=2)
-    expense_ratio = _safe_pct(comm + other_exp, earned, decimals=2)
-    combined_ratio = (
-        _clean_number(loss_ratio + expense_ratio, decimals=2)
-        if loss_ratio is not None and expense_ratio is not None
-        else None
-    )
+    commercial_expense_ratio = _safe_pct(comm, earned, decimals=2)
+    other_expense_ratio = _safe_pct(other_exp, earned, decimals=2)
+    expense_ratio = commercial_expense_ratio
+    combined_ratio = _safe_pct(claims + comm + other_exp, earned, decimals=2)
+    technical_margin = _safe_pct(tech_res, earned, decimals=2)
     return {
         "issued_premium": issued,
         "earned_premium": earned,
@@ -406,8 +405,11 @@ def _compute_lob_financials(row_sums: dict[str, float]) -> dict[str, float | Non
         "total_expenses": total_exp,
         "technical_result": tech_res,
         "loss_ratio_pct": loss_ratio,
+        "commercial_expense_ratio_pct": commercial_expense_ratio,
+        "other_expense_ratio_pct": other_expense_ratio,
         "expense_ratio_pct": expense_ratio,
         "combined_ratio_pct": combined_ratio,
+        "technical_margin_pct": technical_margin,
     }
 
 

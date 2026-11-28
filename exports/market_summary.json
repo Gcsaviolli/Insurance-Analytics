@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-28T14:48:06.516989+00:00",
+    "generated_at": "2026-11-28T21:39:28.152304+00:00",
     "country_code": "BR",
     "regulator": "SUSEP",
     "currency": "BRL",
@@ -9,7 +9,7 @@
     "months_included": 120,
     "total_registered_entities": 771,
     "economic_groups_as_reported": 68,
-    "economic_groups_curated": 659
+    "economic_groups_curated": 653
   },
   "latest_month_snapshot": {
     "reference_month": "202609",

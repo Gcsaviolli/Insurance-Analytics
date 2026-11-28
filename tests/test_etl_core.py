@@ -76,6 +76,8 @@ def _create_synthetic_susep_csvs(extract_dir: Path) -> None:
         "premio_ganho;sinistro_direto;sinistro_retido;desp_com;premio_emitido2;"
         "premio_emitido_cap;despesa_resseguros;sinistro_ocorrido;receita_resseguro;"
         "sinistros_ocorridos_cap;recuperacao_sinistros_ocorridos_cap;rvne;conveniodpvat;consorciosefundos\n"
+        "202506;00001;01001;0531;500,00;500,00;450,00;400,00;200,00;180,00;80,00;500,00;0;40,00;200,00;20,00;0;0;0;0;0\n"
+        "202512;00001;01001;0531;500,00;500,00;450,00;400,00;200,00;180,00;80,00;500,00;0;40,00;200,00;20,00;0;0;0;0;0\n"
         "202601;00001;01001;0531;600,00;600,00;540,00;500,00;250,00;220,00;100,00;600,00;0;50,00;250,00;20,00;0;0;0;0;0\n"
         "202602;00001;01001;0531;1000,00;1000,00;900,00;800,00;400,00;360,00;160,00;1000,00;0;100,00;400,00;40,00;0;0;0;0;0\n"
         "202602;00002;01225;0531;400,00;400,00;360,00;0,00;100,00;90,00;80,00;400,00;0;0,00;100,00;0,00;0;0;0;0;0\n",
@@ -183,9 +185,10 @@ def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
     assert gold.gold_balance_sheet == 3
     assert gold.gold_income_statement == 2
     assert gold.gold_solvency == 2
-    assert gold.gold_insurance_operations == 3
-    assert gold.gold_lob_monthly == 3
-    assert gold.gold_lob_yearly == 2
+    assert gold.gold_insurance_operations == 5
+    assert gold.gold_lob_monthly == 5
+    assert gold.gold_lob_yearly == 3
+    assert gold.gold_lob_reference_periods == 4  # 2025-12, 2025-06, 2026-02 (x2 entities)
 
     with duckdb.connect(str(db_path), read_only=True) as con:
         # Check LatAm metadata
@@ -222,14 +225,17 @@ def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
         assert ops[1] == pytest.approx(0.2)
         assert ops[2] == "Automóvel"
 
-        # Check LoB Yearly Analytics:
-        # Entity 00001: issued=1600, earned=1300, claims=650 (50%), comm=260 (20%), combined=70%,
-        #               reins_rev=60, reins_exp=150 -> rev=1360, exp=1060, underwriting=300
-        # Entity 00002: issued=400, earned=0 -> loss_ratio_pct IS NULL (zero-denominator guard)
+        # Check LoB Yearly Analytics (unified Combined Ratio = loss + commercial + other):
+        # Entity 00001 (2026): issued=1600, earned=1300, claims=650 (50%), comm=260 (20%),
+        #               other_expenses=(150-60)=90 (6.9231%), combined=76.9231%,
+        #               rev=1360, exp=1060, underwriting=300, technical_margin=23.0769%
+        #               (combined + technical_margin == 100.0%)
+        # Entity 00002 (2026): issued=400, earned=0 -> loss_ratio_pct IS NULL (zero-denominator guard)
         # Market share total & LoB: 00001=80%, 00002=20%, sum=100%
         lob_yr = con.execute(
             "SELECT coenti, issued_premium, earned_premiums, total_revenues, total_expenses, "
-            "underwriting_result, loss_ratio_pct, expense_ratio_pct, combined_ratio_pct, "
+            "underwriting_result, loss_ratio_pct, commercial_expense_ratio_pct, "
+            "other_expense_ratio_pct, combined_ratio_pct, technical_margin_pct, "
             "market_share_total_pct, market_share_lob_pct, market_share_lob_group_pct "
             "FROM gold.gold_lob_yearly WHERE reference_year = '2026' ORDER BY coenti"
         ).fetchall()
@@ -243,16 +249,32 @@ def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
             pytest.approx(300.0),
             pytest.approx(50.0),
             pytest.approx(20.0),
-            pytest.approx(70.0),
+            pytest.approx(90.0 / 1300.0 * 100.0),
+            pytest.approx(1000.0 / 1300.0 * 100.0),
+            pytest.approx(300.0 / 1300.0 * 100.0),
             pytest.approx(80.0),
             pytest.approx(80.0),
             pytest.approx(80.0),
         )
+        assert lob_yr[0][9] + lob_yr[0][10] == pytest.approx(100.0)
         assert lob_yr[1][0] == "00002"
         assert lob_yr[1][6] is None  # zero earned_premiums guard
-        assert lob_yr[0][9] + lob_yr[1][9] == pytest.approx(100.0)
-        assert lob_yr[0][10] + lob_yr[1][10] == pytest.approx(100.0)
         assert lob_yr[0][11] + lob_yr[1][11] == pytest.approx(100.0)
+        assert lob_yr[0][12] + lob_yr[1][12] == pytest.approx(100.0)
+        assert lob_yr[0][13] + lob_yr[1][13] == pytest.approx(100.0)
+
+        # Check gold_lob_reference_periods (DEC_12M, JUN_6M, LATEST_YTD)
+        ref_periods = con.execute(
+            "SELECT period_id, period_type, year, ref_month, ref_anomes, "
+            "ROUND(SUM(issued_premium), 2), ROUND(SUM(market_share_total_pct), 4) "
+            "FROM gold.gold_lob_reference_periods "
+            "GROUP BY 1, 2, 3, 4, 5 ORDER BY ref_anomes"
+        ).fetchall()
+        assert ref_periods == [
+            ("2025-06", "JUN_6M", "2025", "06", "202506", 500.0, 100.0),
+            ("2025-12", "DEC_12M", "2025", "12", "202512", 1000.0, 100.0),
+            ("2026-02", "LATEST_YTD", "2026", "02", "202602", 2000.0, 100.0),
+        ]
 
     audit = run_accounting_validation(db_path=db_path, tolerance=1.0)
     assert audit.total_entity_months_checked == 3

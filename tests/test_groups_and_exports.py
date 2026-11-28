@@ -354,6 +354,12 @@ overrides:
     assert yr2025["market_totals"]["total_revenues"] == pytest.approx(2890.0)
     assert yr2025["market_totals"]["total_expenses"] == pytest.approx(2205.0)
     assert yr2025["market_totals"]["technical_result"] == pytest.approx(685.0)
+    assert yr2025["market_totals"]["combined_ratio_pct"] == pytest.approx(
+        ((1570.0 + 556.0 + 79.0) / 2780.0) * 100.0, rel=1e-2
+    )
+    assert yr2025["market_totals"]["technical_margin_pct"] == pytest.approx(
+        (685.0 / 2780.0) * 100.0, rel=1e-2
+    )
     assert yr2025["by_macro_lob"][0]["lob_group_name"] == "Automovel"
     assert yr2025["by_macro_lob"][0]["issued_premium"] == pytest.approx(2900.0)
     assert yr2025["by_macro_lob"][0]["top_groups_curated"][0]["group_id"] == "GRP_HDI_TALANX"
@@ -377,3 +383,24 @@ overrides:
     assert bs_check["top_mismatches"][0]["coenti"] == "02461"
     assert bs_check["top_mismatches"][0]["diff"] == pytest.approx(10.0)
     assert audit["solvency_completeness"]["below_100pct_solvency_count"] == 1
+
+
+def test_production_group_overrides_yaml_valid() -> None:
+    from etl.groups import DEFAULT_OVERRIDES_PATH, load_overrides_config
+
+    generic_codes, generic_names, overrides = load_overrides_config(DEFAULT_OVERRIDES_PATH)
+    assert "01225" in generic_codes
+    assert "99999" in generic_codes
+    assert "INDEPENDENTE" in generic_names
+    assert len(overrides) >= 25
+    seen_coentis: set[str] = set()
+    for ov in overrides:
+        coenti = str(ov.get("coenti", "")).strip()
+        assert coenti and coenti not in seen_coentis
+        seen_coentis.add(coenti)
+        assert str(ov.get("resolved_group_id", "")).strip()
+        assert str(ov.get("resolved_group_name", "")).strip()
+        assert str(ov.get("effective_from", "")).strip()
+        assert str(ov.get("reason", "")).strip()
+        assert str(ov.get("evidence", "")).strip()
+

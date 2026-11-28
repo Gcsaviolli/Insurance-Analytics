@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T14:48:06.516989+00:00",
+  "generated_at": "2026-11-28T21:39:28.152304+00:00",
   "country_code": "BR",
   "regulator": "SUSEP",
   "currency": "BRL",
@@ -125,9 +125,9 @@
     "total_entities": 771,
     "missing_cnpj_count": 539,
     "counts_by_source_rule": {
-      "independent_split": 591,
-      "manual_override": 5,
-      "susep_official": 175
+      "independent_split": 575,
+      "manual_override": 35,
+      "susep_official": 161
     }
   },
   "data_quality_flags": [

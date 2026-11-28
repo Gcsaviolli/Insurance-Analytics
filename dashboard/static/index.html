@@ -86,7 +86,7 @@
 
         <div class="filters-bar" role="region" aria-label="Filtros analíticos globais">
           <div class="filter-field">
-            <label for="filter-year" class="filter-label">Ano / Competência</label>
+            <label for="filter-year" class="filter-label">Data-Base / Período</label>
             <select id="filter-year" class="filter-select"></select>
           </div>
 
@@ -186,7 +186,17 @@
             data-tab="audit"
           >
             <span class="tab-index">04</span>
-            Auditoria de Grupos &amp; Qualidade Contábil
+            Auditoria de Grupos &amp; Contabilidade
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="notes"
+          >
+            <span class="tab-index">05</span>
+            Notas Explicativas &amp; Auditoria DFs
           </button>
         </div>
 
@@ -204,9 +214,12 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title" id="chart-top15-title">Top 15 Seguradoras · Prêmio &amp; Sinistralidade</h2>
-                <p class="panel-sub">Prêmio Emitido (R$ bi), Participação (%) e Sinistralidade (%). Clique para Raio-X.</p>
+                <p class="panel-sub">Alternar entre Prêmio Emitido e Resultado Técnico. Clique para Raio-X.</p>
               </div>
-              <span class="panel-badge" id="chart-top15-badge">Ranking Líderes</span>
+              <div class="segmented segmented-xs" role="tablist" aria-label="Métrica do gráfico Top 15">
+                <button type="button" class="seg-btn seg-btn-xs is-active" data-top15-metric="issued_premium">Prêmio</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="underwriting_result">Res. Técnico</button>
+              </div>
             </div>
             <div id="chart-top15" class="echart-box echart-tall"></div>
           </article>
@@ -512,6 +525,75 @@
               <tbody id="audit-groups-tbody"></tbody>
             </table>
           </div>
+        </section>
+      </section>
+
+      <!-- TAB 5: NOTAS EXPLICATIVAS & AUDITORIA DE DFS PUBLICADAS -->
+      <section id="tab-panel-notes" class="tab-panel" role="tabpanel" hidden>
+        <div class="kpi-grid-6" id="dfs-audit-kpis"></div>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Auditoria &amp; Reconciliação: Warehouse SES vs Demonstrações Financeiras Publicadas</h2>
+              <p class="panel-sub">
+                Confronto linha a linha (Dez/2025 e Jun/2026) entre base SUSEP/SES e DFs oficiais publicadas pelas seguradoras líderes, com ponte metodológica explícita.
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="dfs-audit-count">0 linhas</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-dfs-csv">
+                Exportar Reconciliação CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="audit-toolbar">
+            <div class="segmented" role="tablist" aria-label="Filtro por status de reconciliação">
+              <button type="button" class="seg-btn is-active" data-dfs-status="">Todos</button>
+              <button type="button" class="seg-btn" data-dfs-status="BATIDO">BATIDO</button>
+              <button type="button" class="seg-btn" data-dfs-status="DIFERENCA_EXPLICADA">DIFERENCA_EXPLICADA</button>
+              <button type="button" class="seg-btn" data-dfs-status="DIVERGENTE">DIVERGENTE</button>
+              <button type="button" class="seg-btn" data-dfs-status="NAO_COMPARAVEL">NAO_COMPARAVEL</button>
+            </div>
+            <div class="audit-search-box">
+              <input
+                type="search"
+                id="dfs-search-input"
+                class="filter-input"
+                placeholder="Filtrar seguradora, rubrica DF, data-base ou explicação..."
+              />
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="dfs-audit-table">
+              <thead>
+                <tr id="dfs-audit-thead-row"></tr>
+              </thead>
+              <tbody id="dfs-audit-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Notas Explicativas &amp; Metodologia Atuarial / Contábil (/api/notes)</h2>
+              <p class="panel-sub">
+                Convenções de data-base (Dez 12m vs Jun 6m), fórmula unificada de Índice Combinado e ponte entre Resultado Técnico SES e DRE publicada.
+              </p>
+            </div>
+            <div class="segmented" role="tablist" aria-label="Filtro de escopo das notas">
+              <button type="button" class="seg-btn is-active" data-note-scope="">Todas</button>
+              <button type="button" class="seg-btn" data-note-scope="global">Global</button>
+              <button type="button" class="seg-btn" data-note-scope="metric">Métricas</button>
+              <button type="button" class="seg-btn" data-note-scope="entity">Seguradoras</button>
+              <button type="button" class="seg-btn" data-note-scope="lob">Ramos</button>
+            </div>
+          </div>
+
+          <div class="notes-grid" id="explanatory-notes-grid"></div>
         </section>
       </section>
     </main>

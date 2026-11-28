@@ -23,7 +23,7 @@ _ROOT_DIR = str(Path(__file__).resolve().parents[1])
 if _ROOT_DIR not in sys.path:
     sys.path.insert(0, _ROOT_DIR)
 
-from etl.config import DUCKDB_PATH, PROJECT_ROOT
+from etl.config import DUCKDB_PATH, EXPORTS_DIR, PROJECT_ROOT
 
 STATIC_DIR = PROJECT_ROOT / "dashboard" / "static"
 
@@ -47,6 +47,21 @@ RULE_PRIORITY: dict[str, int] = {
     "cnpj_qsa": 2,
     "susep_official": 3,
     "independent_split": 4,
+}
+
+MONTH_ABBR_PT: dict[str, str] = {
+    "01": "Jan",
+    "02": "Fev",
+    "03": "Mar",
+    "04": "Abr",
+    "05": "Mai",
+    "06": "Jun",
+    "07": "Jul",
+    "08": "Ago",
+    "09": "Set",
+    "10": "Out",
+    "11": "Nov",
+    "12": "Dez",
 }
 
 
@@ -93,10 +108,36 @@ def _pct(numerator: float | None, denominator: float | None, decimals: int = 2) 
 
 
 def _yoy_pct(current: float | None, prior: float | None, decimals: int = 2) -> float | None:
-    """Safe YoY growth percentage `((current - prior) / prior) * 100` when prior > 0."""
+    """Safe YoY growth percentage `((current - prior) / abs(prior)) * 100` when prior > 0."""
     if current is None or prior is None or prior <= 0:
         return None
     return _num(((current - prior) / prior) * 100.0, decimals=decimals)
+
+
+def _signed_yoy_pct(current: float | None, prior: float | None, decimals: int = 2) -> float | None:
+    """Safe YoY % for signed metrics like Resultado Tecnico using `abs(prior)` denominator."""
+    if current is None or prior is None or prior == 0:
+        return None
+    return _num(((current - prior) / abs(prior)) * 100.0, decimals=decimals)
+
+
+def _unified_ratios(
+    claims: float,
+    commission: float,
+    other_expenses: float,
+    earned_premium: float,
+    underwriting_result: float,
+) -> dict[str, float | None]:
+    """Unified Combined Ratio and Technical Margin matching `gold_lob_reference_periods`."""
+    comm_ratio = _pct(commission, earned_premium)
+    return {
+        "loss_ratio_pct": _pct(claims, earned_premium),
+        "commercial_expense_ratio_pct": comm_ratio,
+        "expense_ratio_pct": comm_ratio,
+        "other_expense_ratio_pct": _pct(other_expenses, earned_premium),
+        "combined_ratio_pct": _pct(claims + commission + other_expenses, earned_premium),
+        "technical_margin_pct": _pct(underwriting_result, earned_premium),
+    }
 
 
 def _normalize_coenti(raw: str | None) -> str:
@@ -115,11 +156,35 @@ def _normalize_lob_group(raw: str | None) -> str:
     return cleaned
 
 
+def _normalize_period_id(raw: str | None) -> str:
+    if not raw:
+        return ""
+    cleaned = raw.strip()
+    if len(cleaned) == 6 and cleaned.isdigit():
+        return f"{cleaned[:4]}-{cleaned[4:]}"
+    return cleaned
+
+
+def _format_period_label(period_type: str, year: int, ref_month: str) -> str:
+    mon = MONTH_ABBR_PT.get(ref_month, ref_month)
+    if period_type == "DEC_12M":
+        return f"Dez/{year} (12m)"
+    if period_type == "JUN_6M":
+        return f"Jun/{year} (6m)"
+    months = int(ref_month) if ref_month.isdigit() else 0
+    return f"{mon}/{year} (YTD {months}m)"
+
+
 class ReadOnlyWarehouse:
     """Thread-safe read-only DuckDB query gateway (`read_only=True` exclusively)."""
 
-    def __init__(self, db_path: Path = DUCKDB_PATH) -> None:
+    def __init__(
+        self,
+        db_path: Path = DUCKDB_PATH,
+        exports_dir: Path = EXPORTS_DIR,
+    ) -> None:
         self.db_path = Path(db_path)
+        self.exports_dir = Path(exports_dir)
         if not self.db_path.exists():
             raise FileNotFoundError(f"DuckDB warehouse not found: {self.db_path}")
         self._lock = threading.Lock()
@@ -131,7 +196,8 @@ class ReadOnlyWarehouse:
         self._cache_mtime_ns: int = self._current_mtime_ns()
         self._json_cache: dict[tuple[Any, ...], bytes] = {}
         self._entity_dim_cache: dict[str, dict[str, str]] | None = None
-        self._year_acct_cache: dict[str, dict[str, tuple[float | None, ...]]] = {}
+        self._period_acct_cache: dict[tuple[str, str], dict[str, tuple[float | None, ...]]] = {}
+        self._ref_periods_cache: list[dict[str, Any]] | None = None
 
     def _current_mtime_ns(self) -> int:
         try:
@@ -146,7 +212,8 @@ class ReadOnlyWarehouse:
                 self._cache_mtime_ns = mtime_ns
                 self._json_cache.clear()
                 self._entity_dim_cache = None
-                self._year_acct_cache.clear()
+                self._period_acct_cache.clear()
+                self._ref_periods_cache = None
 
     def cached_json_bytes(self, key: tuple[Any, ...], builder: Any) -> bytes:
         """Return UTF-8 JSON bytes with automatic invalidation if DuckDB file mtime changes."""
@@ -161,13 +228,106 @@ class ReadOnlyWarehouse:
         encoded = json.dumps(clean_payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
 
         with self._cache_lock:
-            if len(self._json_cache) >= 128:
+            if len(self._json_cache) >= 256:
                 self._json_cache.clear()
             self._json_cache[key] = encoded
         return encoded
 
+    def cursor(self) -> duckdb.DuckDBPyConnection:
+        """Return an isolated thread-safe cursor backed by the read-only DuckDB connection."""
+        with self._lock:
+            if self._conn is None:
+                self._conn = duckdb.connect(str(self.db_path), read_only=True)
+            return self._conn.cursor()
+
+    def close(self) -> None:
+        """Release the underlying read-only DuckDB handle."""
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
+
+    def _get_reference_periods(self, cur: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
+        """Load all reference periods (DEC_12M, JUN_6M, LATEST_YTD) sorted newest first."""
+        self._ensure_fresh_caches()
+        with self._cache_lock:
+            if self._ref_periods_cache is not None:
+                return self._ref_periods_cache
+
+        rows = cur.execute(
+            """
+            SELECT
+                period_id,
+                period_type,
+                CAST(year AS INTEGER) AS yr,
+                ref_month,
+                CAST(ref_anomes AS INTEGER) AS ref_anomes,
+                MAX(months_included) AS months_count
+            FROM gold.gold_lob_reference_periods
+            GROUP BY 1, 2, 3, 4, 5
+            ORDER BY ref_anomes DESC, period_id DESC
+            """
+        ).fetchall()
+
+        periods: list[dict[str, Any]] = []
+        for r in rows:
+            pid = str(r[0])
+            ptype = str(r[1])
+            yr = int(r[2])
+            rmon = str(r[3]).zfill(2)
+            ranomes = int(r[4])
+            mcnt = int(r[5])
+            periods.append(
+                {
+                    "period_id": pid,
+                    "label": _format_period_label(ptype, yr, rmon),
+                    "period_type": ptype,
+                    "year": yr,
+                    "ref_month": rmon,
+                    "ref_anomes": ranomes,
+                    "months_count": mcnt,
+                    "is_ytd": ptype == "LATEST_YTD",
+                }
+            )
+        with self._cache_lock:
+            self._ref_periods_cache = periods
+        return periods
+
+    def _resolve_period(
+        self,
+        cur: duckdb.DuckDBPyConnection,
+        period: str = "",
+        year: int | None = None,
+    ) -> dict[str, Any]:
+        """Resolve `period` or backward-compatible `year` to a concrete reference period."""
+        periods = self._get_reference_periods(cur)
+        if not periods:
+            raise ValueError("No reference periods found in gold.gold_lob_reference_periods")
+
+        by_id = {p["period_id"]: p for p in periods}
+        norm_period = _normalize_period_id(period)
+        if norm_period:
+            matched = by_id.get(norm_period)
+            if matched is None:
+                raise ValueError(f"Unknown reference period: {period!r}")
+            return matched
+
+        if year is not None:
+            dec_id = f"{year}-12"
+            if dec_id in by_id:
+                return by_id[dec_id]
+            for p in periods:
+                if p["year"] == year:
+                    return p
+            raise ValueError(f"No reference period available for year {year}")
+
+        for p in periods:
+            if p["period_type"] == "DEC_12M":
+                return p
+        return periods[0]
+
     def _get_entity_dim_map(self, cur: duckdb.DuckDBPyConnection) -> dict[str, dict[str, str]]:
-        """Fast lookup of entity names and group mappings for all entities."""
+        """Fast lookup of entity names and economic group mappings for all entities."""
         self._ensure_fresh_caches()
         with self._cache_lock:
             if self._entity_dim_cache is not None:
@@ -177,10 +337,25 @@ class ReadOnlyWarehouse:
             """
             SELECT
                 COALESCE(g.coenti, e.coenti) AS coenti,
-                COALESCE(g.entity_name, e.entity_name, 'ENTIDADE ' || COALESCE(g.coenti, e.coenti)) AS entity_name,
-                COALESCE(NULLIF(g.official_cogrupo, ''), NULLIF(e.official_cogrupo, ''), '99999') AS official_cogrupo,
-                COALESCE(NULLIF(g.official_nogrupo, ''), NULLIF(e.official_nogrupo, ''), 'NAO INFORMADO') AS official_nogrupo,
-                COALESCE(NULLIF(g.resolved_group_id, ''), 'IND_' || COALESCE(g.coenti, e.coenti)) AS resolved_group_id,
+                COALESCE(
+                    g.entity_name,
+                    e.entity_name,
+                    'ENTIDADE ' || COALESCE(g.coenti, e.coenti)
+                ) AS entity_name,
+                COALESCE(
+                    NULLIF(g.official_cogrupo, ''),
+                    NULLIF(e.official_cogrupo, ''),
+                    '99999'
+                ) AS official_cogrupo,
+                COALESCE(
+                    NULLIF(g.official_nogrupo, ''),
+                    NULLIF(e.official_nogrupo, ''),
+                    'NAO INFORMADO'
+                ) AS official_nogrupo,
+                COALESCE(
+                    NULLIF(g.resolved_group_id, ''),
+                    'IND_' || COALESCE(g.coenti, e.coenti)
+                ) AS resolved_group_id,
                 COALESCE(
                     NULLIF(g.resolved_group_name, ''),
                     g.entity_name,
@@ -210,20 +385,21 @@ class ReadOnlyWarehouse:
             self._entity_dim_cache = mapping
         return mapping
 
-    def _get_year_acct_map(
+    def _get_period_acct_map(
         self,
         cur: duckdb.DuckDBPyConnection,
         year_str: str,
+        end_anomes_str: str,
     ) -> dict[str, tuple[float | None, float | None, float | None, float | None, float | None]]:
-        """Per-year latest Balance Sheet, YTD Net Income, and Solvency snapshot by `coenti`."""
+        """Latest Balance Sheet, YTD Net Income, and Solvency snapshot up to `end_anomes_str`."""
         self._ensure_fresh_caches()
+        cache_key = (year_str, end_anomes_str)
         with self._cache_lock:
-            cached = self._year_acct_cache.get(year_str)
+            cached = self._period_acct_cache.get(cache_key)
             if cached is not None:
                 return cached
 
         yr_start = f"{year_str}01"
-        yr_end = f"{year_str}12"
         bs_rows = cur.execute(
             """
             SELECT
@@ -234,7 +410,7 @@ class ReadOnlyWarehouse:
             WHERE reference_month >= ? AND reference_month <= ?
             GROUP BY coenti
             """,
-            [yr_start, yr_end],
+            [yr_start, end_anomes_str],
         ).fetchall()
         dre_rows = cur.execute(
             """
@@ -245,7 +421,7 @@ class ReadOnlyWarehouse:
             WHERE reference_month >= ? AND reference_month <= ?
             GROUP BY coenti
             """,
-            [yr_start, yr_end],
+            [yr_start, end_anomes_str],
         ).fetchall()
         solv_rows = cur.execute(
             """
@@ -257,7 +433,7 @@ class ReadOnlyWarehouse:
             WHERE reference_month >= ? AND reference_month <= ?
             GROUP BY coenti
             """,
-            [yr_start, yr_end],
+            [yr_start, end_anomes_str],
         ).fetchall()
 
         bs_map = {str(r[0]): (_num(r[1]), _num(r[2])) for r in bs_rows}
@@ -276,22 +452,10 @@ class ReadOnlyWarehouse:
             combined[c] = (assets, equity, net_inc, pla, cmr)
 
         with self._cache_lock:
-            self._year_acct_cache[year_str] = combined
+            if len(self._period_acct_cache) >= 32:
+                self._period_acct_cache.clear()
+            self._period_acct_cache[cache_key] = combined
         return combined
-
-    def cursor(self) -> duckdb.DuckDBPyConnection:
-        """Return an isolated thread-safe cursor backed by the read-only DuckDB connection."""
-        with self._lock:
-            if self._conn is None:
-                self._conn = duckdb.connect(str(self.db_path), read_only=True)
-            return self._conn.cursor()
-
-    def close(self) -> None:
-        """Release the underlying read-only DuckDB handle."""
-        with self._lock:
-            if self._conn is not None:
-                self._conn.close()
-                self._conn = None
 
     # ------------------------------------------------------------------
     # 1. GET /api/meta
@@ -299,6 +463,12 @@ class ReadOnlyWarehouse:
     def get_meta(self) -> dict[str, Any]:
         cur = self.cursor()
         try:
+            reference_periods = self._get_reference_periods(cur)
+            default_period = next(
+                (p["period_id"] for p in reference_periods if p["period_type"] == "DEC_12M"),
+                reference_periods[0]["period_id"] if reference_periods else "2025-12",
+            )
+
             year_rows = cur.execute(
                 """
                 SELECT
@@ -330,19 +500,17 @@ class ReadOnlyWarehouse:
                     SELECT
                         lob_group_code AS code,
                         SUM(issued_premium) AS prem
-                    FROM gold.gold_lob_yearly
-                    WHERE reference_year = ?
+                    FROM gold.gold_lob_reference_periods
+                    WHERE period_id = ?
                       AND lob_group_code IS NOT NULL
                     GROUP BY 1
                 )
-                SELECT
-                    c.code,
-                    c.name
+                SELECT c.code, c.name
                 FROM catalog_macros c
                 LEFT JOIN prem_ref p ON c.code = p.code
                 ORDER BY COALESCE(p.prem, -1e18) DESC, c.code ASC
                 """,
-                [str(latest_full_year)],
+                [default_period],
             ).fetchall()
             macro_lobs = [{"code": str(r[0]), "name": str(r[1])} for r in macro_rows]
 
@@ -403,6 +571,8 @@ class ReadOnlyWarehouse:
                 "years": years,
                 "latest_anomes": latest_anomes,
                 "latest_full_year": latest_full_year,
+                "default_period": default_period,
+                "reference_periods": reference_periods,
                 "macro_lobs": macro_lobs,
                 "ramos": ramos,
                 "warehouse_stats": {
@@ -421,42 +591,33 @@ class ReadOnlyWarehouse:
     # ------------------------------------------------------------------
     def get_overview(
         self,
-        year: int = 2025,
+        period: str = "",
+        year: int | None = None,
         group_mode: str = "curated",
         lob_group: str = "",
         coramo: str = "",
     ) -> dict[str, Any]:
         mode = "as_reported" if group_mode == "as_reported" else "curated"
-        year_str = str(year)
-        prior_year_str = str(year - 1)
         lob_grp = _normalize_lob_group(lob_group)
         coramo_norm = coramo.strip()
 
         cur = self.cursor()
         try:
-            # Determine YTD status and max_anomes from compact gold_lob_yearly (zone-mapped)
-            yr_info = cur.execute(
-                """
-                SELECT
-                    MAX(year_months_available) AS months_cnt,
-                    MAX(latest_month_in_year) AS max_month,
-                    BOOL_OR(is_ytd) AS is_ytd
-                FROM gold.gold_lob_yearly
-                WHERE reference_year = ?
-                """,
-                [year_str],
-            ).fetchone()
+            pinfo = self._resolve_period(cur, period=period, year=year)
+            period_id: str = pinfo["period_id"]
+            period_type: str = pinfo["period_type"]
+            period_label: str = pinfo["label"]
+            p_year: int = pinfo["year"]
+            ref_month: str = pinfo["ref_month"]
+            ref_anomes: int = pinfo["ref_anomes"]
+            ref_anomes_str = str(ref_anomes)
+            year_str = str(p_year)
+            prior_year_str = str(p_year - 1)
+            is_ytd: bool = bool(pinfo["is_ytd"])
+            months_count: int = int(pinfo["months_count"])
 
-            months_cnt = int(yr_info[0]) if yr_info and yr_info[0] else 0
-            max_month_str = str(yr_info[1]) if yr_info and yr_info[1] else f"{year_str}12"
-            max_anomes = int(max_month_str) if max_month_str.isdigit() else year * 100 + 12
-            is_ytd = bool(yr_info[2]) if (yr_info and yr_info[2] is not None) else (0 < months_cnt < 12)
-            max_month_num = max_month_str[-2:] if len(max_month_str) == 6 else "12"
+            trend_min_month = f"{p_year - 3:04d}{ref_month}"
 
-            # Zone-map friendly month bounds
-            trend_min_month = f"{year - 3:04d}{max_month_num}"
-
-            # Build reusable LoB filter SQL fragments
             lob_clauses: list[str] = []
             lob_params: list[Any] = []
             if lob_grp:
@@ -467,58 +628,69 @@ class ReadOnlyWarehouse:
                 lob_params.append(coramo_norm)
             lob_where_sql = (" AND " + " AND ".join(lob_clauses)) if lob_clauses else ""
 
-            # Single scan of prior-year data aggregated by (coenti, lob_group_code, coramo)
-            if is_ytd:
-                prior_end_month = f"{prior_year_str}{max_month_num}"
+            # Apples-to-apples prior period comparison (DEC_12M vs prior DEC_12M, JUN_6M vs prior JUN_6M, YTD vs prior YTD)
+            if period_type in ("DEC_12M", "JUN_6M"):
+                prior_period_id = f"{prior_year_str}-{ref_month}"
                 prior_rows = cur.execute(
                     """
                     SELECT
                         coenti,
                         COALESCE(lob_group_code, '00') AS lob_group_code,
                         TRIM(coramo) AS coramo,
-                        SUM(issued_premium) AS issued_premium
+                        issued_premium,
+                        underwriting_result
+                    FROM gold.gold_lob_reference_periods
+                    WHERE period_id = ?
+                    """,
+                    [prior_period_id],
+                ).fetchall()
+                yoy_label = f"{period_id} vs {prior_period_id}"
+            else:
+                prior_end_anomes = f"{prior_year_str}{ref_month}"
+                prior_rows = cur.execute(
+                    """
+                    SELECT
+                        coenti,
+                        COALESCE(lob_group_code, '00') AS lob_group_code,
+                        TRIM(coramo) AS coramo,
+                        SUM(issued_premium) AS issued_premium,
+                        SUM(underwriting_result) AS underwriting_result
                     FROM gold.gold_lob_monthly
                     WHERE reference_month >= ? AND reference_month <= ?
                     GROUP BY 1, 2, 3
                     """,
-                    [f"{prior_year_str}01", prior_end_month],
+                    [f"{prior_year_str}01", prior_end_anomes],
                 ).fetchall()
                 yoy_label = (
-                    f"{year_str}01-{max_month_str} vs {prior_year_str}01-{prior_end_month}"
+                    f"{year_str}01-{ref_anomes_str} vs {prior_year_str}01-{prior_end_anomes}"
                 )
-            else:
-                prior_rows = cur.execute(
-                    """
-                    SELECT
-                        coenti,
-                        COALESCE(lob_group_code, '00') AS lob_group_code,
-                        TRIM(coramo) AS coramo,
-                        issued_premium
-                    FROM gold.gold_lob_yearly
-                    WHERE reference_year = ?
-                    """,
-                    [prior_year_str],
-                ).fetchall()
-                yoy_label = f"{year_str} vs {prior_year_str}"
 
-            prior_macro_map: dict[str, float] = {}
-            prior_ramo_map: dict[str, float] = {}
-            prior_entity_map: dict[str, float] = {}
+            prior_macro_issued: dict[str, float] = {}
+            prior_macro_uw: dict[str, float] = {}
+            prior_ramo_issued: dict[str, float] = {}
+            prior_ramo_uw: dict[str, float] = {}
+            prior_entity_issued: dict[str, float] = {}
+            prior_entity_uw: dict[str, float] = {}
             for pr in prior_rows:
                 p_coenti = str(pr[0])
                 p_mcode = str(pr[1])
                 p_coramo = str(pr[2])
-                p_val = float(pr[3] or 0.0)
-                prior_macro_map[p_mcode] = prior_macro_map.get(p_mcode, 0.0) + p_val
-                prior_ramo_map[p_coramo] = prior_ramo_map.get(p_coramo, 0.0) + p_val
+                p_iss = float(pr[3] or 0.0)
+                p_uw = float(pr[4] or 0.0)
+                prior_macro_issued[p_mcode] = prior_macro_issued.get(p_mcode, 0.0) + p_iss
+                prior_macro_uw[p_mcode] = prior_macro_uw.get(p_mcode, 0.0) + p_uw
+                prior_ramo_issued[p_coramo] = prior_ramo_issued.get(p_coramo, 0.0) + p_iss
+                prior_ramo_uw[p_coramo] = prior_ramo_uw.get(p_coramo, 0.0) + p_uw
                 if (not lob_grp or p_mcode == lob_grp) and (
                     not coramo_norm or p_coramo == coramo_norm
                 ):
-                    prior_entity_map[p_coenti] = prior_entity_map.get(p_coenti, 0.0) + p_val
+                    prior_entity_issued[p_coenti] = prior_entity_issued.get(p_coenti, 0.0) + p_iss
+                    prior_entity_uw[p_coenti] = prior_entity_uw.get(p_coenti, 0.0) + p_uw
 
-            prior_market_issued = sum(prior_entity_map.values()) if prior_entity_map else None
+            prior_market_issued = sum(prior_entity_issued.values()) if prior_entity_issued else None
+            prior_market_uw = sum(prior_entity_uw.values()) if prior_entity_uw else None
 
-            # Monthly trend: last 36 months using zone-map pushdown `reference_month BETWEEN ...`
+            # Monthly trend: last 36 months ending <= ref_anomes_str
             trend_rows = cur.execute(
                 f"""
                 WITH recent AS (
@@ -528,6 +700,7 @@ class ReadOnlyWarehouse:
                         SUM(earned_premiums) AS earned_premium,
                         SUM(incurred_claims) AS incurred_claims,
                         SUM(commission_expense) AS commission_expense,
+                        SUM(other_expenses) AS other_expenses,
                         SUM(underwriting_result) AS underwriting_result
                     FROM gold.gold_lob_monthly
                     WHERE reference_month >= ? AND reference_month <= ? {lob_where_sql}
@@ -537,36 +710,37 @@ class ReadOnlyWarehouse:
                 )
                 SELECT * FROM recent ORDER BY anomes ASC
                 """,
-                [trend_min_month, max_month_str, *lob_params],
+                [trend_min_month, ref_anomes_str, *lob_params],
             ).fetchall()
 
             monthly_trend: list[dict[str, Any]] = []
             for r in trend_rows:
                 m_issued = _num(r[1])
-                m_earned = _num(r[2])
-                m_claims = _num(r[3])
-                m_comm = _num(r[4])
-                m_uw = _num(r[5])
+                m_earned_raw = float(r[2] or 0.0)
+                m_claims_raw = float(r[3] or 0.0)
+                m_comm_raw = float(r[4] or 0.0)
+                m_other_raw = float(r[5] or 0.0)
+                m_uw_raw = float(r[6] or 0.0)
                 monthly_trend.append(
                     {
                         "anomes": int(r[0]),
                         "issued_premium": m_issued,
-                        "earned_premium": m_earned,
-                        "incurred_claims": m_claims,
-                        "commission_expense": m_comm,
-                        "underwriting_result": m_uw,
-                        "loss_ratio_pct": _pct(m_claims, m_earned),
-                        "expense_ratio_pct": _pct(m_comm, m_earned),
-                        "combined_ratio_pct": _pct(
-                            (m_claims or 0.0) + (m_comm or 0.0)
-                            if (m_claims is not None or m_comm is not None)
-                            else None,
-                            m_earned,
+                        "earned_premium": _num(m_earned_raw),
+                        "incurred_claims": _num(m_claims_raw),
+                        "commission_expense": _num(m_comm_raw),
+                        "other_expenses": _num(m_other_raw),
+                        "underwriting_result": _num(m_uw_raw),
+                        **_unified_ratios(
+                            m_claims_raw,
+                            m_comm_raw,
+                            m_other_raw,
+                            m_earned_raw,
+                            m_uw_raw,
                         ),
                     }
                 )
 
-            # Macro-LoB breakdown across all Macro-LoBs in `year`
+            # Macro-LoB breakdown across all Macro-LoBs for `period_id`
             macro_rows = cur.execute(
                 """
                 SELECT
@@ -582,47 +756,51 @@ class ReadOnlyWarehouse:
                     SUM(reinsurance_expense) AS reinsurance_expense,
                     SUM(reinsurance_revenue) AS reinsurance_revenue,
                     SUM(reinsurance_net_result) AS reinsurance_net_result,
-                    SUM(incurred_claims_cap) AS other_expenses,
+                    SUM(other_expenses) AS other_expenses,
                     SUM(total_expenses) AS total_expenses,
                     SUM(underwriting_result) AS underwriting_result
-                FROM gold.gold_lob_yearly
-                WHERE reference_year = ?
+                FROM gold.gold_lob_reference_periods
+                WHERE period_id = ?
                 GROUP BY 1, 2
                 ORDER BY issued_premium DESC
                 """,
-                [year_str],
+                [period_id],
             ).fetchall()
 
-            unfiltered_year_issued = sum(float(r[3] or 0.0) for r in macro_rows)
+            unfiltered_period_issued = sum(float(r[3] or 0.0) for r in macro_rows)
             by_macro_lob: list[dict[str, Any]] = []
             for r in macro_rows:
                 m_code = str(r[0])
-                issued = _num(r[3]) or 0.0
-                earned = _num(r[4]) or 0.0
-                claims = _num(r[7]) or 0.0
-                comm = _num(r[8]) or 0.0
+                issued = float(r[3] or 0.0)
+                earned = float(r[4] or 0.0)
+                claims = float(r[7] or 0.0)
+                comm = float(r[8] or 0.0)
+                other_exp = float(r[12] or 0.0)
+                uw = float(r[14] or 0.0)
                 by_macro_lob.append(
                     {
                         "lob_group_code": m_code,
                         "lob_group_name": str(r[1]),
                         "entity_count": int(r[2]),
-                        "issued_premium": issued,
-                        "yoy_growth_pct": _yoy_pct(issued, prior_macro_map.get(m_code)),
-                        "market_share_pct": _pct(issued, unfiltered_year_issued, decimals=2),
-                        "earned_premium": earned,
+                        "issued_premium": _num(issued) or 0.0,
+                        "yoy_growth_pct": _yoy_pct(issued, prior_macro_issued.get(m_code)),
+                        "underwriting_result_yoy_pct": _signed_yoy_pct(
+                            uw,
+                            prior_macro_uw.get(m_code),
+                        ),
+                        "market_share_pct": _pct(issued, unfiltered_period_issued, decimals=2),
+                        "earned_premium": _num(earned) or 0.0,
                         "retained_premiums": _num(r[5]) or 0.0,
                         "total_revenues": _num(r[6]) or 0.0,
-                        "incurred_claims": claims,
-                        "commission_expense": comm,
+                        "incurred_claims": _num(claims) or 0.0,
+                        "commission_expense": _num(comm) or 0.0,
                         "reinsurance_expense": _num(r[9]) or 0.0,
                         "reinsurance_revenue": _num(r[10]) or 0.0,
                         "reinsurance_net_result": _num(r[11]) or 0.0,
-                        "other_expenses": _num(r[12]) or 0.0,
+                        "other_expenses": _num(other_exp) or 0.0,
                         "total_expenses": _num(r[13]) or 0.0,
-                        "underwriting_result": _num(r[14]) or 0.0,
-                        "loss_ratio_pct": _pct(claims, earned),
-                        "expense_ratio_pct": _pct(comm, earned),
-                        "combined_ratio_pct": _pct(claims + comm, earned),
+                        "underwriting_result": _num(uw) or 0.0,
+                        **_unified_ratios(claims, comm, other_exp, earned, uw),
                     }
                 )
 
@@ -644,25 +822,27 @@ class ReadOnlyWarehouse:
                     SUM(reinsurance_expense) AS reinsurance_expense,
                     SUM(reinsurance_revenue) AS reinsurance_revenue,
                     SUM(reinsurance_net_result) AS reinsurance_net_result,
-                    SUM(incurred_claims_cap) AS other_expenses,
+                    SUM(other_expenses) AS other_expenses,
                     SUM(total_expenses) AS total_expenses,
                     SUM(underwriting_result) AS underwriting_result
-                FROM gold.gold_lob_yearly
-                WHERE reference_year = ? {lob_where_sql}
+                FROM gold.gold_lob_reference_periods
+                WHERE period_id = ? {lob_where_sql}
                 GROUP BY 1, 2, 3, 4
                 ORDER BY issued_premium DESC
                 """,
-                [year_str, *lob_params],
+                [period_id, *lob_params],
             ).fetchall()
 
             filtered_ramo_total_issued = sum(float(r[5] or 0.0) for r in ramo_rows)
             by_ramo: list[dict[str, Any]] = []
             for r in ramo_rows:
                 c_code = str(r[0])
-                issued = _num(r[5]) or 0.0
-                earned = _num(r[6]) or 0.0
-                claims = _num(r[9]) or 0.0
-                comm = _num(r[10]) or 0.0
+                issued = float(r[5] or 0.0)
+                earned = float(r[6] or 0.0)
+                claims = float(r[9] or 0.0)
+                comm = float(r[10] or 0.0)
+                other_exp = float(r[14] or 0.0)
+                uw = float(r[16] or 0.0)
                 by_ramo.append(
                     {
                         "coramo": c_code,
@@ -670,27 +850,29 @@ class ReadOnlyWarehouse:
                         "lob_group_code": str(r[2]),
                         "lob_group_name": str(r[3]),
                         "entity_count": int(r[4]),
-                        "issued_premium": issued,
-                        "yoy_growth_pct": _yoy_pct(issued, prior_ramo_map.get(c_code)),
+                        "issued_premium": _num(issued) or 0.0,
+                        "yoy_growth_pct": _yoy_pct(issued, prior_ramo_issued.get(c_code)),
+                        "underwriting_result_yoy_pct": _signed_yoy_pct(
+                            uw,
+                            prior_ramo_uw.get(c_code),
+                        ),
                         "market_share_pct": _pct(issued, filtered_ramo_total_issued, decimals=2),
-                        "earned_premium": earned,
+                        "earned_premium": _num(earned) or 0.0,
                         "retained_premiums": _num(r[7]) or 0.0,
                         "total_revenues": _num(r[8]) or 0.0,
-                        "incurred_claims": claims,
-                        "commission_expense": comm,
+                        "incurred_claims": _num(claims) or 0.0,
+                        "commission_expense": _num(comm) or 0.0,
                         "reinsurance_expense": _num(r[11]) or 0.0,
                         "reinsurance_revenue": _num(r[12]) or 0.0,
                         "reinsurance_net_result": _num(r[13]) or 0.0,
-                        "other_expenses": _num(r[14]) or 0.0,
+                        "other_expenses": _num(other_exp) or 0.0,
                         "total_expenses": _num(r[15]) or 0.0,
-                        "underwriting_result": _num(r[16]) or 0.0,
-                        "loss_ratio_pct": _pct(claims, earned),
-                        "expense_ratio_pct": _pct(comm, earned),
-                        "combined_ratio_pct": _pct(claims + comm, earned),
+                        "underwriting_result": _num(uw) or 0.0,
+                        **_unified_ratios(claims, comm, other_exp, earned, uw),
                     }
                 )
 
-            # Entity-level LoB operational totals enriched in memory with cached dimensions & accounting
+            # Entity-level LoB totals enriched in memory with cached dimensions & period accounting
             ent_lob_rows = cur.execute(
                 f"""
                 SELECT
@@ -704,26 +886,51 @@ class ReadOnlyWarehouse:
                     SUM(reinsurance_expense) AS reinsurance_expense,
                     SUM(reinsurance_revenue) AS reinsurance_revenue,
                     SUM(reinsurance_net_result) AS reinsurance_net_result,
-                    SUM(incurred_claims_cap) AS other_expenses,
+                    SUM(other_expenses) AS other_expenses,
                     SUM(total_expenses) AS total_expenses,
                     SUM(underwriting_result) AS underwriting_result
-                FROM gold.gold_lob_yearly
-                WHERE reference_year = ? {lob_where_sql}
+                FROM gold.gold_lob_reference_periods
+                WHERE period_id = ? {lob_where_sql}
                 GROUP BY 1
                 ORDER BY issued_premium DESC, coenti ASC
                 """,
-                [year_str, *lob_params],
+                [period_id, *lob_params],
             ).fetchall()
 
             dim_map = self._get_entity_dim_map(cur)
-            acct_map = self._get_year_acct_map(cur, year_str)
+            acct_map = self._get_period_acct_map(cur, year_str, ref_anomes_str)
 
-            entity_rows: list[tuple[Any, ...]] = []
-            for lr in ent_lob_rows:
-                c = str(lr[0])
-                d_info = dim_map.get(c)
+            total_issued = sum(float(r[1] or 0.0) for r in ent_lob_rows)
+            ranking_entities: list[dict[str, Any]] = []
+            group_buckets: dict[str, dict[str, Any]] = {}
+
+            cum_share = 0.0
+            hhi_entities_sum = 0.0
+            active_coentis: set[str] = set()
+
+            tot_earned = 0.0
+            tot_retained = 0.0
+            tot_revenues = 0.0
+            tot_claims = 0.0
+            tot_comm = 0.0
+            tot_reins_exp = 0.0
+            tot_reins_rev = 0.0
+            tot_reins_net = 0.0
+            tot_other_exp = 0.0
+            tot_expenses = 0.0
+            tot_uw = 0.0
+            assets_vals: list[float] = []
+            equity_vals: list[float] = []
+            net_inc_vals: list[float] = []
+            pla_vals: list[float] = []
+            cmr_vals: list[float] = []
+
+            for idx, lr in enumerate(ent_lob_rows, start=1):
+                coenti = str(lr[0])
+                active_coentis.add(coenti)
+                d_info = dim_map.get(coenti)
                 if d_info is not None:
-                    e_name = d_info["entity_name"]
+                    ent_name = d_info["entity_name"]
                     off_gid = d_info["official_cogrupo"]
                     off_gname = d_info["official_nogrupo"]
                     res_gid = d_info["resolved_group_id"]
@@ -731,91 +938,64 @@ class ReadOnlyWarehouse:
                     s_rule = d_info["source_rule"]
                     a_reason = d_info["audit_reason"]
                 else:
-                    e_name = f"ENTIDADE {c}"
+                    ent_name = f"ENTIDADE {coenti}"
                     off_gid = "99999"
                     off_gname = "NAO INFORMADO"
-                    res_gid = f"IND_{c}"
-                    res_gname = e_name
+                    res_gid = f"IND_{coenti}"
+                    res_gname = ent_name
                     s_rule = "independent_split"
                     a_reason = ""
-                assets, equity, net_inc, pla, cmr = acct_map.get(
-                    c,
-                    (None, None, None, None, None),
-                )
-                entity_rows.append(
-                    (
-                        c,
-                        e_name,
-                        off_gid,
-                        off_gname,
-                        res_gid,
-                        res_gname,
-                        s_rule,
-                        a_reason,
-                        lr[1],
-                        lr[2],
-                        lr[3],
-                        lr[4],
-                        lr[5],
-                        lr[6],
-                        lr[7],
-                        lr[8],
-                        lr[9],
-                        lr[10],
-                        lr[11],
-                        lr[12],
-                        assets,
-                        equity,
-                        net_inc,
-                        pla,
-                        cmr,
-                    )
-                )
-
-            total_issued = sum(float(r[8] or 0.0) for r in entity_rows)
-            ranking_entities: list[dict[str, Any]] = []
-            group_buckets: dict[str, dict[str, Any]] = {}
-
-            cum_share = 0.0
-            hhi_entities_sum = 0.0
-            for idx, r in enumerate(entity_rows, start=1):
-                coenti = str(r[0])
-                ent_name = str(r[1])
-                off_gid = str(r[2])
-                off_gname = str(r[3])
-                res_gid = str(r[4])
-                res_gname = str(r[5])
-                s_rule = str(r[6])
-                a_reason = str(r[7])
 
                 grp_id = res_gid if mode == "curated" else off_gid
                 grp_name = res_gname if mode == "curated" else off_gname
 
-                issued_raw = float(r[8] or 0.0)
-                earned_raw = float(r[9] or 0.0)
-                retained_raw = float(r[10] or 0.0)
-                revenues_raw = float(r[11] or 0.0)
-                claims_raw = float(r[12] or 0.0)
-                comm_raw = float(r[13] or 0.0)
-                reins_exp_raw = float(r[14] or 0.0)
-                reins_rev_raw = float(r[15] or 0.0)
-                reins_net_raw = float(r[16] or 0.0)
-                other_exp_raw = float(r[17] or 0.0)
-                total_exp_raw = float(r[18] or 0.0)
-                uw_raw = float(r[19] or 0.0)
+                issued_raw = float(lr[1] or 0.0)
+                earned_raw = float(lr[2] or 0.0)
+                retained_raw = float(lr[3] or 0.0)
+                revenues_raw = float(lr[4] or 0.0)
+                claims_raw = float(lr[5] or 0.0)
+                comm_raw = float(lr[6] or 0.0)
+                reins_exp_raw = float(lr[7] or 0.0)
+                reins_rev_raw = float(lr[8] or 0.0)
+                reins_net_raw = float(lr[9] or 0.0)
+                other_exp_raw = float(lr[10] or 0.0)
+                total_exp_raw = float(lr[11] or 0.0)
+                uw_raw = float(lr[12] or 0.0)
 
-                assets = _num(r[20])
-                equity = _num(r[21])
-                net_inc = _num(r[22])
-                pla = _num(r[23])
-                cmr = _num(r[24])
+                tot_earned += earned_raw
+                tot_retained += retained_raw
+                tot_revenues += revenues_raw
+                tot_claims += claims_raw
+                tot_comm += comm_raw
+                tot_reins_exp += reins_exp_raw
+                tot_reins_rev += reins_rev_raw
+                tot_reins_net += reins_net_raw
+                tot_other_exp += other_exp_raw
+                tot_expenses += total_exp_raw
+                tot_uw += uw_raw
+
+                assets, equity, net_inc, pla, cmr = acct_map.get(
+                    coenti,
+                    (None, None, None, None, None),
+                )
+                if assets is not None:
+                    assets_vals.append(assets)
+                if equity is not None:
+                    equity_vals.append(equity)
+                if net_inc is not None:
+                    net_inc_vals.append(net_inc)
+                if pla is not None:
+                    pla_vals.append(pla)
+                if cmr is not None:
+                    cmr_vals.append(cmr)
 
                 share_exact = (issued_raw / total_issued) * 100.0 if total_issued > 0 else 0.0
                 if share_exact > 0:
                     hhi_entities_sum += share_exact * share_exact
                 cum_share += share_exact
 
-                prior_ent_issued = prior_entity_map.get(coenti)
+                prior_ent_issued = prior_entity_issued.get(coenti)
+                prior_ent_uw = prior_entity_uw.get(coenti)
 
                 ranking_entities.append(
                     {
@@ -828,6 +1008,7 @@ class ReadOnlyWarehouse:
                         "audit_reason": a_reason,
                         "issued_premium": _num(issued_raw) or 0.0,
                         "yoy_growth_pct": _yoy_pct(issued_raw, prior_ent_issued),
+                        "underwriting_result_yoy_pct": _signed_yoy_pct(uw_raw, prior_ent_uw),
                         "market_share_pct": _num(share_exact, 2) if total_issued > 0 else None,
                         "cumulative_share_pct": _num(min(cum_share, 100.0), 2)
                         if total_issued > 0
@@ -843,9 +1024,13 @@ class ReadOnlyWarehouse:
                         "other_expenses": _num(other_exp_raw) or 0.0,
                         "total_expenses": _num(total_exp_raw) or 0.0,
                         "underwriting_result": _num(uw_raw) or 0.0,
-                        "loss_ratio_pct": _pct(claims_raw, earned_raw),
-                        "expense_ratio_pct": _pct(comm_raw, earned_raw),
-                        "combined_ratio_pct": _pct(claims_raw + comm_raw, earned_raw),
+                        **_unified_ratios(
+                            claims_raw,
+                            comm_raw,
+                            other_exp_raw,
+                            earned_raw,
+                            uw_raw,
+                        ),
                         "total_assets": assets,
                         "equity": equity,
                         "net_income": net_inc,
@@ -855,7 +1040,6 @@ class ReadOnlyWarehouse:
                     }
                 )
 
-                # Accumulate economic group bucket
                 gb = group_buckets.setdefault(
                     grp_id,
                     {
@@ -866,6 +1050,8 @@ class ReadOnlyWarehouse:
                         "issued_premium": 0.0,
                         "prior_issued": 0.0,
                         "has_prior": False,
+                        "prior_uw": 0.0,
+                        "has_prior_uw": False,
                         "earned_premium": 0.0,
                         "retained_premiums": 0.0,
                         "total_revenues": 0.0,
@@ -895,6 +1081,9 @@ class ReadOnlyWarehouse:
                 if prior_ent_issued is not None:
                     gb["prior_issued"] += prior_ent_issued
                     gb["has_prior"] = True
+                if prior_ent_uw is not None:
+                    gb["prior_uw"] += prior_ent_uw
+                    gb["has_prior_uw"] = True
                 gb["earned_premium"] += earned_raw
                 gb["retained_premiums"] += retained_raw
                 gb["total_revenues"] += revenues_raw
@@ -922,10 +1111,9 @@ class ReadOnlyWarehouse:
                     gb["cmr"] += cmr
                     gb["has_cmr"] = True
 
-            # Also include prior-year entities belonging to the same economic group even if they had 0 in current year
-            if prior_entity_map:
-                active_coentis = {str(r[0]) for r in entity_rows}
-                for m_coenti, m_prior_val in prior_entity_map.items():
+            # Include prior-period entities belonging to an active group even if 0 in current period
+            if prior_entity_issued:
+                for m_coenti, m_prior_val in prior_entity_issued.items():
                     if m_coenti not in active_coentis:
                         d_info = dim_map.get(m_coenti)
                         if d_info is not None:
@@ -937,6 +1125,9 @@ class ReadOnlyWarehouse:
                             if m_gid in group_buckets:
                                 group_buckets[m_gid]["prior_issued"] += m_prior_val
                                 group_buckets[m_gid]["has_prior"] = True
+                                if m_coenti in prior_entity_uw:
+                                    group_buckets[m_gid]["prior_uw"] += prior_entity_uw[m_coenti]
+                                    group_buckets[m_gid]["has_prior_uw"] = True
 
             sorted_groups = sorted(
                 group_buckets.values(),
@@ -952,6 +1143,8 @@ class ReadOnlyWarehouse:
                 g_earned = gb["earned_premium"]
                 g_claims = gb["incurred_claims"]
                 g_comm = gb["commission_expense"]
+                g_other = gb["other_expenses"]
+                g_uw = gb["underwriting_result"]
                 g_pla = _num(gb["pla"]) if gb["has_pla"] else None
                 g_cmr = _num(gb["cmr"]) if gb["has_cmr"] else None
                 g_share = (g_issued / total_issued) * 100.0 if total_issued > 0 else 0.0
@@ -978,6 +1171,10 @@ class ReadOnlyWarehouse:
                             g_issued,
                             gb["prior_issued"] if gb["has_prior"] else None,
                         ),
+                        "underwriting_result_yoy_pct": _signed_yoy_pct(
+                            g_uw,
+                            gb["prior_uw"] if gb["has_prior_uw"] else None,
+                        ),
                         "market_share_pct": _num(g_share, 2) if total_issued > 0 else None,
                         "cumulative_share_pct": _num(min(cum_grp_share, 100.0), 2)
                         if total_issued > 0
@@ -990,12 +1187,10 @@ class ReadOnlyWarehouse:
                         "reinsurance_expense": _num(gb["reinsurance_expense"]) or 0.0,
                         "reinsurance_revenue": _num(gb["reinsurance_revenue"]) or 0.0,
                         "reinsurance_net_result": _num(gb["reinsurance_net_result"]) or 0.0,
-                        "other_expenses": _num(gb["other_expenses"]) or 0.0,
+                        "other_expenses": _num(g_other) or 0.0,
                         "total_expenses": _num(gb["total_expenses"]) or 0.0,
-                        "underwriting_result": _num(gb["underwriting_result"]) or 0.0,
-                        "loss_ratio_pct": _pct(g_claims, g_earned),
-                        "expense_ratio_pct": _pct(g_comm, g_earned),
-                        "combined_ratio_pct": _pct(g_claims + g_comm, g_earned),
+                        "underwriting_result": _num(g_uw) or 0.0,
+                        **_unified_ratios(g_claims, g_comm, g_other, g_earned, g_uw),
                         "total_assets": _num(gb["total_assets"]) if gb["has_assets"] else None,
                         "equity": _num(gb["equity"]) if gb["has_equity"] else None,
                         "net_income": _num(gb["net_income"]) if gb["has_net_income"] else None,
@@ -1005,38 +1200,24 @@ class ReadOnlyWarehouse:
                     }
                 )
 
-            # Market KPIs across active entities in filter
-            tot_earned = sum(float(r[9] or 0.0) for r in entity_rows)
-            tot_retained = sum(float(r[10] or 0.0) for r in entity_rows)
-            tot_revenues = sum(float(r[11] or 0.0) for r in entity_rows)
-            tot_claims = sum(float(r[12] or 0.0) for r in entity_rows)
-            tot_comm = sum(float(r[13] or 0.0) for r in entity_rows)
-            tot_reins_exp = sum(float(r[14] or 0.0) for r in entity_rows)
-            tot_reins_rev = sum(float(r[15] or 0.0) for r in entity_rows)
-            tot_reins_net = sum(float(r[16] or 0.0) for r in entity_rows)
-            tot_other_exp = sum(float(r[17] or 0.0) for r in entity_rows)
-            tot_expenses = sum(float(r[18] or 0.0) for r in entity_rows)
-            tot_uw = sum(float(r[19] or 0.0) for r in entity_rows)
-
-            assets_vals = [float(r[20]) for r in entity_rows if r[20] is not None]
-            equity_vals = [float(r[21]) for r in entity_rows if r[21] is not None]
-            net_inc_vals = [float(r[22]) for r in entity_rows if r[22] is not None]
-            pla_vals = [float(r[23]) for r in entity_rows if r[23] is not None]
-            cmr_vals = [float(r[24]) for r in entity_rows if r[24] is not None]
-
             tot_assets = _num(sum(assets_vals)) if assets_vals else None
             tot_equity = _num(sum(equity_vals)) if equity_vals else None
             tot_net_income = _num(sum(net_inc_vals)) if net_inc_vals else None
             tot_pla = _num(sum(pla_vals)) if pla_vals else None
             tot_cmr = _num(sum(cmr_vals)) if cmr_vals else None
 
-            top5_ent_issued = sum(float(r[8] or 0.0) for r in entity_rows[:5])
+            top5_ent_issued = sum(float(r[1] or 0.0) for r in ent_lob_rows[:5])
             top5_grp_issued = sum(float(g["issued_premium"] or 0.0) for g in sorted_groups[:5])
 
             kpis = {
-                "year": year,
+                "period_id": period_id,
+                "period_type": period_type,
+                "period_label": period_label,
+                "ref_anomes": ref_anomes,
+                "months_count": months_count,
+                "year": p_year,
                 "is_ytd": is_ytd,
-                "max_anomes": max_anomes,
+                "max_anomes": ref_anomes,
                 "yoy_comparison_label": yoy_label,
                 "entity_count": len(ranking_entities),
                 "group_count": len(ranking_groups),
@@ -1053,9 +1234,8 @@ class ReadOnlyWarehouse:
                 "other_expenses": _num(tot_other_exp) or 0.0,
                 "total_expenses": _num(tot_expenses) or 0.0,
                 "underwriting_result": _num(tot_uw) or 0.0,
-                "loss_ratio_pct": _pct(tot_claims, tot_earned),
-                "expense_ratio_pct": _pct(tot_comm, tot_earned),
-                "combined_ratio_pct": _pct(tot_claims + tot_comm, tot_earned),
+                "underwriting_result_yoy_pct": _signed_yoy_pct(tot_uw, prior_market_uw),
+                **_unified_ratios(tot_claims, tot_comm, tot_other_exp, tot_earned, tot_uw),
                 "hhi_entities": _num(hhi_entities_sum, 2) if total_issued > 0 else None,
                 "top5_share_pct": _pct(top5_ent_issued, total_issued),
                 "hhi_groups": _num(hhi_groups_sum, 2) if total_issued > 0 else None,
@@ -1070,7 +1250,10 @@ class ReadOnlyWarehouse:
 
             return {
                 "filters": {
-                    "year": year,
+                    "period": period_id,
+                    "period_type": period_type,
+                    "period_label": period_label,
+                    "year": p_year,
                     "group_mode": mode,
                     "lob_group": lob_grp or None,
                     "coramo": coramo_norm or None,
@@ -1088,23 +1271,35 @@ class ReadOnlyWarehouse:
     # ------------------------------------------------------------------
     # 3. GET /api/entity
     # ------------------------------------------------------------------
-    def get_entity(self, coenti: str = "", year: int = 2025) -> dict[str, Any] | None:
-        year_str = str(year)
+    def get_entity(
+        self,
+        coenti: str = "",
+        period: str = "",
+        year: int | None = None,
+    ) -> dict[str, Any] | None:
         coenti_norm = _normalize_coenti(coenti)
 
         cur = self.cursor()
         try:
+            pinfo = self._resolve_period(cur, period=period, year=year)
+            period_id: str = pinfo["period_id"]
+            period_type: str = pinfo["period_type"]
+            period_label: str = pinfo["label"]
+            p_year: int = pinfo["year"]
+            ref_anomes_str = str(pinfo["ref_anomes"])
+            year_str = str(p_year)
+
             if not coenti_norm:
                 top_row = cur.execute(
                     """
                     SELECT coenti
-                    FROM gold.gold_lob_yearly
-                    WHERE reference_year = ?
+                    FROM gold.gold_lob_reference_periods
+                    WHERE period_id = ?
                     GROUP BY 1
                     ORDER BY SUM(issued_premium) DESC
                     LIMIT 1
                     """,
-                    [year_str],
+                    [period_id],
                 ).fetchone()
                 if not top_row:
                     return None
@@ -1118,8 +1313,15 @@ class ReadOnlyWarehouse:
                     COALESCE(g.cnpj, '') AS cnpj,
                     COALESCE(g.official_cogrupo, e.official_cogrupo, '') AS official_cogrupo,
                     COALESCE(g.official_nogrupo, e.official_nogrupo, '') AS official_nogrupo,
-                    COALESCE(g.resolved_group_id, 'IND_' || COALESCE(g.coenti, e.coenti)) AS resolved_group_id,
-                    COALESCE(g.resolved_group_name, g.entity_name, e.entity_name) AS resolved_group_name,
+                    COALESCE(
+                        g.resolved_group_id,
+                        'IND_' || COALESCE(g.coenti, e.coenti)
+                    ) AS resolved_group_id,
+                    COALESCE(
+                        g.resolved_group_name,
+                        g.entity_name,
+                        e.entity_name
+                    ) AS resolved_group_name,
                     COALESCE(g.source_rule, 'independent_split') AS source_rule,
                     COALESCE(g.reason, '') AS reason,
                     COALESCE(g.evidence, '') AS evidence,
@@ -1151,9 +1353,7 @@ class ReadOnlyWarehouse:
                 "effective_to": prof_row[11],
             }
 
-            # Accounting & Solvency snapshot for latest month in `year`
             yr_start_month = f"{year_str}01"
-            yr_end_month = f"{year_str}12"
             bs_row = cur.execute(
                 """
                 SELECT
@@ -1172,7 +1372,7 @@ class ReadOnlyWarehouse:
                 ORDER BY b.reference_month DESC
                 LIMIT 1
                 """,
-                [coenti_norm, yr_start_month, yr_end_month],
+                [coenti_norm, yr_start_month, ref_anomes_str],
             ).fetchone()
 
             dre_row = cur.execute(
@@ -1188,7 +1388,7 @@ class ReadOnlyWarehouse:
                 ORDER BY reference_month DESC
                 LIMIT 1
                 """,
-                [coenti_norm, yr_start_month, yr_end_month],
+                [coenti_norm, yr_start_month, ref_anomes_str],
             ).fetchone()
 
             solv_row = cur.execute(
@@ -1204,7 +1404,7 @@ class ReadOnlyWarehouse:
                 ORDER BY reference_month DESC
                 LIMIT 1
                 """,
-                [coenti_norm, yr_start_month, yr_end_month],
+                [coenti_norm, yr_start_month, ref_anomes_str],
             ).fetchone()
 
             acct_months = [
@@ -1238,7 +1438,6 @@ class ReadOnlyWarehouse:
                 "solvency_ratio_pct": _pct(pla_val, cmr_val),
             }
 
-            # Portfolio LoB breakdown for this insurer in `year`
             lob_rows = cur.execute(
                 """
                 SELECT
@@ -1254,23 +1453,26 @@ class ReadOnlyWarehouse:
                     incurred_claims,
                     commission_expense,
                     reinsurance_net_result,
-                    incurred_claims_cap AS other_expenses,
+                    other_expenses,
                     total_expenses,
                     underwriting_result,
                     loss_ratio_pct,
-                    expense_ratio_pct,
-                    combined_ratio_pct
-                FROM gold.gold_lob_yearly
-                WHERE coenti = ? AND reference_year = ?
+                    commercial_expense_ratio_pct,
+                    other_expense_ratio_pct,
+                    combined_ratio_pct,
+                    technical_margin_pct
+                FROM gold.gold_lob_reference_periods
+                WHERE coenti = ? AND period_id = ?
                 ORDER BY issued_premium DESC, coramo ASC
                 """,
-                [coenti_norm, year_str],
+                [coenti_norm, period_id],
             ).fetchall()
 
             entity_total_issued = sum(float(r[4] or 0.0) for r in lob_rows)
             lob_breakdown: list[dict[str, Any]] = []
             for r in lob_rows:
                 issued = _num(r[4]) or 0.0
+                comm_pct = _num(r[16], 2)
                 lob_breakdown.append(
                     {
                         "coramo": str(r[0]),
@@ -1290,13 +1492,14 @@ class ReadOnlyWarehouse:
                         "total_expenses": _num(r[13]) or 0.0,
                         "underwriting_result": _num(r[14]) or 0.0,
                         "loss_ratio_pct": _num(r[15], 2),
-                        "expense_ratio_pct": _num(r[16], 2),
-                        "combined_ratio_pct": _num(r[17], 2),
+                        "commercial_expense_ratio_pct": comm_pct,
+                        "expense_ratio_pct": comm_pct,
+                        "other_expense_ratio_pct": _num(r[17], 2),
+                        "combined_ratio_pct": _num(r[18], 2),
+                        "technical_margin_pct": _num(r[19], 2),
                     }
                 )
 
-            # Monthly history (last 24 months up to selected year end)
-            max_hist_month = f"{year_str}12"
             hist_rows = cur.execute(
                 """
                 WITH m_lob AS (
@@ -1306,6 +1509,7 @@ class ReadOnlyWarehouse:
                         SUM(earned_premiums) AS earned_premium,
                         SUM(incurred_claims) AS incurred_claims,
                         SUM(commission_expense) AS commission_expense,
+                        SUM(other_expenses) AS other_expenses,
                         SUM(underwriting_result) AS underwriting_result
                     FROM gold.gold_lob_monthly
                     WHERE coenti = ? AND reference_month <= ?
@@ -1340,6 +1544,7 @@ class ReadOnlyWarehouse:
                     l.earned_premium,
                     l.incurred_claims,
                     l.commission_expense,
+                    l.other_expenses,
                     l.underwriting_result,
                     b.total_equity,
                     s.pla,
@@ -1352,39 +1557,53 @@ class ReadOnlyWarehouse:
                 """,
                 [
                     coenti_norm,
-                    max_hist_month,
+                    ref_anomes_str,
                     coenti_norm,
-                    max_hist_month,
+                    ref_anomes_str,
                     coenti_norm,
-                    max_hist_month,
+                    ref_anomes_str,
                 ],
             ).fetchall()
 
             monthly_history: list[dict[str, Any]] = []
             for r in hist_rows:
                 h_issued = _num(r[1])
-                h_earned = _num(r[2])
-                h_claims = _num(r[3])
-                h_comm = _num(r[4])
-                h_uw = _num(r[5])
-                h_eq = _num(r[6])
-                h_pla = _num(r[7])
-                h_cmr = _num(r[8])
+                h_earned_raw = float(r[2] or 0.0) if r[2] is not None else 0.0
+                h_claims_raw = float(r[3] or 0.0) if r[3] is not None else 0.0
+                h_comm_raw = float(r[4] or 0.0) if r[4] is not None else 0.0
+                h_other_raw = float(r[5] or 0.0) if r[5] is not None else 0.0
+                h_uw_raw = float(r[6] or 0.0) if r[6] is not None else 0.0
+                h_eq = _num(r[7])
+                h_pla = _num(r[8])
+                h_cmr = _num(r[9])
+                ratios = (
+                    _unified_ratios(
+                        h_claims_raw,
+                        h_comm_raw,
+                        h_other_raw,
+                        h_earned_raw,
+                        h_uw_raw,
+                    )
+                    if r[2] is not None
+                    else {
+                        "loss_ratio_pct": None,
+                        "commercial_expense_ratio_pct": None,
+                        "expense_ratio_pct": None,
+                        "other_expense_ratio_pct": None,
+                        "combined_ratio_pct": None,
+                        "technical_margin_pct": None,
+                    }
+                )
                 monthly_history.append(
                     {
                         "anomes": int(r[0]),
                         "issued_premium": h_issued,
-                        "earned_premium": h_earned,
-                        "incurred_claims": h_claims,
-                        "commission_expense": h_comm,
-                        "underwriting_result": h_uw,
-                        "loss_ratio_pct": _pct(h_claims, h_earned),
-                        "combined_ratio_pct": _pct(
-                            (h_claims or 0.0) + (h_comm or 0.0)
-                            if (h_claims is not None or h_comm is not None)
-                            else None,
-                            h_earned,
-                        ),
+                        "earned_premium": _num(r[2]),
+                        "incurred_claims": _num(r[3]),
+                        "commission_expense": _num(r[4]),
+                        "other_expenses": _num(r[5]),
+                        "underwriting_result": _num(r[6]),
+                        **ratios,
                         "equity": h_eq,
                         "pla": h_pla,
                         "cmr": h_cmr,
@@ -1393,7 +1612,10 @@ class ReadOnlyWarehouse:
                 )
 
             return {
-                "year": year,
+                "period_id": period_id,
+                "period_type": period_type,
+                "period_label": period_label,
+                "year": p_year,
                 "profile": profile,
                 "accounting": accounting,
                 "lob_breakdown": lob_breakdown,
@@ -1488,8 +1710,12 @@ class ReadOnlyWarehouse:
                 WITH prem AS (
                     SELECT
                         coenti,
-                        SUM(CASE WHEN reference_year = '2025' THEN issued_premium ELSE 0.0 END) AS prem_2025,
-                        SUM(CASE WHEN reference_year = '2026' THEN issued_premium ELSE 0.0 END) AS prem_2026
+                        SUM(
+                            CASE WHEN reference_year = '2025' THEN issued_premium ELSE 0.0 END
+                        ) AS prem_2025,
+                        SUM(
+                            CASE WHEN reference_year = '2026' THEN issued_premium ELSE 0.0 END
+                        ) AS prem_2026
                     FROM gold.gold_lob_yearly
                     WHERE reference_year IN ('2025', '2026')
                     GROUP BY 1
@@ -1556,6 +1782,47 @@ class ReadOnlyWarehouse:
         finally:
             cur.close()
 
+    # ------------------------------------------------------------------
+    # 5. GET /api/notes & GET /api/audit_dfs (JSON artifacts from exports/)
+    # ------------------------------------------------------------------
+    def _read_export_json(
+        self,
+        filename: str,
+        fallback: dict[str, Any],
+    ) -> dict[str, Any]:
+        target = self.exports_dir / filename
+        if not target.is_file():
+            return fallback
+        raw = target.read_text(encoding="utf-8")
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            return parsed
+        return {"data": parsed}
+
+    def get_notes(self) -> dict[str, Any]:
+        return self._read_export_json(
+            "notas_explicativas.json",
+            {
+                "status": "pending",
+                "title": "Notas Explicativas Metodologicas",
+                "sections": [],
+                "notes": [],
+                "message": "Arquivo exports/notas_explicativas.json ainda nao foi gerado.",
+            },
+        )
+
+    def get_audit_dfs(self) -> dict[str, Any]:
+        return self._read_export_json(
+            "audit_dfs_reconciliation.json",
+            {
+                "status": "pending",
+                "summary": {},
+                "entities": [],
+                "rows": [],
+                "message": "Arquivo exports/audit_dfs_reconciliation.json ainda nao foi gerado.",
+            },
+        )
+
 
 class InsuranceAnalyticsHTTPServer(ThreadingHTTPServer):
     """Multi-threaded HTTP server carrying a `ReadOnlyWarehouse` instance."""
@@ -1567,8 +1834,9 @@ class InsuranceAnalyticsHTTPServer(ThreadingHTTPServer):
         server_address: tuple[str, int],
         db_path: Path = DUCKDB_PATH,
         static_dir: Path = STATIC_DIR,
+        exports_dir: Path = EXPORTS_DIR,
     ) -> None:
-        self.warehouse = ReadOnlyWarehouse(db_path=db_path)
+        self.warehouse = ReadOnlyWarehouse(db_path=db_path, exports_dir=exports_dir)
         self.static_dir = Path(static_dir)
         super().__init__(server_address, DashboardRequestHandler)
 
@@ -1662,10 +1930,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             vals = qs.get(name)
             return vals[0].strip() if vals else default
 
-        def _int_param(name: str, default: int) -> int:
+        def _opt_int_param(name: str) -> int | None:
             raw = _param(name, "")
             if not raw:
-                return default
+                return None
             try:
                 return int(raw)
             except ValueError as exc:
@@ -1685,13 +1953,15 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 return
 
             if path == "/api/overview":
-                year = _int_param("year", 2025)
+                period = _param("period", "")
+                year = _opt_int_param("year")
                 group_mode = _param("group_mode", "curated")
                 lob_group = _param("lob_group", "")
                 coramo = _param("coramo", "")
                 body = self.server.warehouse.cached_json_bytes(
-                    ("overview", year, group_mode, lob_group, coramo),
+                    ("overview", period, year, group_mode, lob_group, coramo),
                     lambda: self.server.warehouse.get_overview(
+                        period=period,
                         year=year,
                         group_mode=group_mode,
                         lob_group=lob_group,
@@ -1702,21 +1972,23 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 return
 
             if path == "/api/entity":
-                year = _int_param("year", 2025)
+                period = _param("period", "")
+                year = _opt_int_param("year")
                 coenti = _param("coenti", "")
                 norm_key = _normalize_coenti(coenti)
                 if norm_key:
-                    mtime_ns = self.server.warehouse._current_mtime_ns()
+                    self.server.warehouse._ensure_fresh_caches()
+                    cache_key = ("entity", norm_key, period, year)
                     with self.server.warehouse._cache_lock:
-                        cached_ent = (
-                            self.server.warehouse._json_cache.get(("entity", norm_key, year))
-                            if mtime_ns == self.server.warehouse._cache_mtime_ns
-                            else None
-                        )
+                        cached_ent = self.server.warehouse._json_cache.get(cache_key)
                     if cached_ent is not None:
                         self._send_json_bytes(cached_ent, head_only=head_only)
                         return
-                    entity_data_check = self.server.warehouse.get_entity(coenti=norm_key, year=year)
+                    entity_data_check = self.server.warehouse.get_entity(
+                        coenti=norm_key,
+                        period=period,
+                        year=year,
+                    )
                     if entity_data_check is None:
                         self._send_json(
                             {"error": f"Entity not found: {coenti!r}"},
@@ -1725,13 +1997,17 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         )
                         return
                     body = self.server.warehouse.cached_json_bytes(
-                        ("entity", norm_key, year),
+                        cache_key,
                         lambda: entity_data_check,
                     )
                     self._send_json_bytes(body, head_only=head_only)
                     return
 
-                entity_data = self.server.warehouse.get_entity(coenti="", year=year)
+                entity_data = self.server.warehouse.get_entity(
+                    coenti="",
+                    period=period,
+                    year=year,
+                )
                 if entity_data is None:
                     self._send_json(
                         {"error": f"Entity not found: {coenti!r}"},
@@ -1752,6 +2028,14 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 self._send_json_bytes(body, head_only=head_only)
                 return
 
+            if path == "/api/notes":
+                self._send_json(self.server.warehouse.get_notes(), head_only=head_only)
+                return
+
+            if path == "/api/audit_dfs":
+                self._send_json(self.server.warehouse.get_audit_dfs(), head_only=head_only)
+                return
+
             if path.startswith("/api/"):
                 self._send_json(
                     {"error": f"Unknown API endpoint: {path}"},
@@ -1760,7 +2044,6 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 )
                 return
 
-            # Static asset routing (`/` -> `index.html`, `/static/...` or `/<asset>`)
             if path in ("", "/", "/index.html"):
                 self._serve_static_file("index.html", head_only=head_only)
                 return
@@ -1792,12 +2075,14 @@ def create_server(
     port: int = 8795,
     db_path: Path = DUCKDB_PATH,
     static_dir: Path = STATIC_DIR,
+    exports_dir: Path = EXPORTS_DIR,
 ) -> InsuranceAnalyticsHTTPServer:
     """Instantiate a configured `InsuranceAnalyticsHTTPServer` without blocking."""
     return InsuranceAnalyticsHTTPServer(
         server_address=(host, port),
         db_path=Path(db_path),
         static_dir=Path(static_dir),
+        exports_dir=Path(exports_dir),
     )
 
 
@@ -1806,9 +2091,16 @@ def run_server(
     port: int = 8795,
     db_path: Path = DUCKDB_PATH,
     static_dir: Path = STATIC_DIR,
+    exports_dir: Path = EXPORTS_DIR,
 ) -> int:
     """Start the analytical HTTP server and block until interrupted."""
-    server = create_server(host=host, port=port, db_path=db_path, static_dir=static_dir)
+    server = create_server(
+        host=host,
+        port=port,
+        db_path=db_path,
+        static_dir=static_dir,
+        exports_dir=exports_dir,
+    )
     bound_host, bound_port = server.server_address[:2]
     print(
         f"[dashboard] Insurance Analytics server listening on http://{bound_host}:{bound_port} "

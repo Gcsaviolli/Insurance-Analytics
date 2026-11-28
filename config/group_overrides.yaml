@@ -1,5 +1,5 @@
-schema_version: "1.0"
-description: "Versioned manual economic group overrides for Brazilian insurance market (public M&A and corporate control adjustments)"
+schema_version: "1.1"
+description: "Versioned manual economic group overrides for Brazilian insurance market (verified public M&As and corporate control adjustments)"
 updated_at: "2026-11-28"
 
 generic_buckets:
@@ -21,14 +21,15 @@ generic_buckets:
     - ""
 
 overrides:
+  # --- HDI / TALANX ---
   - coenti: "05185"
     cnpj: "61550141000172"
-    entity_hint: "LIBERTY SEGUROS S.A. / YELUM SEGURADORA S.A."
+    entity_hint: "YELUM SEGUROS S.A. (ex-Liberty Seguros)"
     resolved_group_id: "GRP_HDI_TALANX"
     resolved_group_name: "HDI / TALANX"
     effective_from: "2023-11-01"
     effective_to: null
-    reason: "Aquisicao da operacao brasileira da Liberty Seguros (atual Yelum Seguradora) pelo grupo Talanx/HDI aprovada pelo CADE e SUSEP."
+    reason: "Aquisicao da operacao brasileira da Liberty Seguros (atual Yelum) pelo grupo Talanx/HDI aprovada pelo CADE e SUSEP."
     evidence: "Ato de Concentracao CADE 08700.004403/2023-01 e comunicados publicos Talanx/HDI (nov/2023)."
 
   - coenti: "06572"
@@ -51,6 +52,27 @@ overrides:
     reason: "Consolidacao da HDI Global Seguros sob o grupo controlador Talanx/HDI."
     evidence: "Estrutura societaria publica Talanx AG / HDI Global SE."
 
+  - coenti: "05819"
+    cnpj: "67865360000127"
+    entity_hint: "ALLSEG SEGURADORA S.A. (ex-Sompo Consumer)"
+    resolved_group_id: "GRP_HDI_TALANX"
+    resolved_group_name: "HDI / TALANX"
+    effective_from: "2023-07-01"
+    effective_to: null
+    reason: "Aquisicao da carteira varejo/consumer da Sompo (atual Allseg Seguradora) pela HDI Seguros S.A. aprovada pelo CADE e SUSEP."
+    evidence: "Ato de Concentracao CADE 08700.004400/2022-97 e comunicados publicos HDI/Talanx (2023)."
+
+  # --- PORTO SEGURO ---
+  - coenti: "05886"
+    cnpj: "61198164000160"
+    entity_hint: "PORTO SEGURO COMPANHIA DE SEGUROS GERAIS"
+    resolved_group_id: "GRP_PORTO_SEGURO"
+    resolved_group_name: "PORTO SEGURO"
+    effective_from: "2003-01-01"
+    effective_to: null
+    reason: "Seguradora principal do grupo Porto Seguro S.A. (B3: PSSA3), unificada com Azul e Itau Auto/Residencia."
+    evidence: "Formulario de Referencia CVM / Porto Seguro S.A. (B3: PSSA3)."
+
   - coenti: "05355"
     cnpj: "33448150000111"
     entity_hint: "AZUL COMPANHIA DE SEGUROS GERAIS"
@@ -70,3 +92,291 @@ overrides:
     effective_to: null
     reason: "Operacao de seguro auto e residencia controlada pela Porto Seguro S.A. no ambito da associacao com Itau Unibanco."
     evidence: "Formulario de Referencia CVM / Porto Seguro S.A. (B3: PSSA3)."
+
+  - coenti: "06033"
+    cnpj: "58768284000140"
+    entity_hint: "PORTO SEGURO VIDA E PREVIDENCIA S/A"
+    resolved_group_id: "GRP_PORTO_SEGURO"
+    resolved_group_name: "PORTO SEGURO"
+    effective_from: "2003-01-01"
+    effective_to: null
+    reason: "Controlada de vida e previdencia da Porto Seguro S.A. (B3: PSSA3)."
+    evidence: "Formulario de Referencia CVM / Porto Seguro S.A. (B3: PSSA3)."
+
+  - coenti: "28878"
+    cnpj: "16551758000158"
+    entity_hint: "PORTO SEGURO CAPITALIZACAO S.A."
+    resolved_group_id: "GRP_PORTO_SEGURO"
+    resolved_group_name: "PORTO SEGURO"
+    effective_from: "2012-01-01"
+    effective_to: null
+    reason: "Controlada de capitalizacao da Porto Seguro S.A. (B3: PSSA3)."
+    evidence: "Formulario de Referencia CVM / Porto Seguro S.A. (B3: PSSA3)."
+
+  # --- ZURICH (incl. Zurich Santander JV controlada pela Zurich Insurance Group) ---
+  - coenti: "05495"
+    cnpj: "17197385000121"
+    entity_hint: "ZURICH MINAS BRASIL SEGUROS S.A."
+    resolved_group_id: "GRP_ZURICH"
+    resolved_group_name: "ZURICH"
+    effective_from: "2011-01-01"
+    effective_to: null
+    reason: "Seguradora de danos e pessoas do Zurich Insurance Group no Brasil."
+    evidence: "Relatorio Anual publico Zurich Insurance Group e cadastro SUSEP cogrupo 00531."
+
+  - coenti: "05070"
+    cnpj: "87376109000106"
+    entity_hint: "ZURICH SANTANDER BRASIL SEGUROS E PREVIDENCIA S.A."
+    resolved_group_id: "GRP_ZURICH"
+    resolved_group_name: "ZURICH"
+    effective_from: "2011-12-01"
+    effective_to: null
+    reason: "Joint venture Zurich Santander (51% Zurich Insurance Group / 49% Banco Santander), consolidada sob controle da Zurich."
+    evidence: "Demonstracoes Financeiras publicas Zurich Santander Brasil e Relatorio Anual Zurich Insurance Group."
+
+  - coenti: "06564"
+    cnpj: "06136920000118"
+    entity_hint: "ZURICH SANTANDER BRASIL SEGUROS S.A."
+    resolved_group_id: "GRP_ZURICH"
+    resolved_group_name: "ZURICH"
+    effective_from: "2011-12-01"
+    effective_to: null
+    reason: "Joint venture Zurich Santander (51% Zurich Insurance Group / 49% Banco Santander), consolidada sob controle da Zurich."
+    evidence: "Demonstracoes Financeiras publicas Zurich Santander Brasil e Relatorio Anual Zurich Insurance Group."
+
+  - coenti: "06157"
+    cnpj: "01206480000104"
+    entity_hint: "ZURICH BRASIL VIDA E PREVIDENCIA S.A."
+    resolved_group_id: "GRP_ZURICH"
+    resolved_group_name: "ZURICH"
+    effective_from: "2011-01-01"
+    effective_to: null
+    reason: "Controlada de vida e previdencia do Zurich Insurance Group no Brasil."
+    evidence: "Cadastro SUSEP cogrupo 00531 e Relatorio Anual Zurich Insurance Group."
+
+  - coenti: "05941"
+    cnpj: "96348677000194"
+    entity_hint: "ZURICH BRASIL COMPANHIA DE SEGUROS"
+    resolved_group_id: "GRP_ZURICH"
+    resolved_group_name: "ZURICH"
+    effective_from: "2011-01-01"
+    effective_to: null
+    reason: "Entidade seguradora controlada pelo Zurich Insurance Group no Brasil."
+    evidence: "Relatorio Anual publico Zurich Insurance Group."
+
+  - coenti: "22683"
+    cnpj: "17266009000141"
+    entity_hint: "ZURICH BRASIL CAPITALIZACAO S.A."
+    resolved_group_id: "GRP_ZURICH"
+    resolved_group_name: "ZURICH"
+    effective_from: "2012-01-01"
+    effective_to: null
+    reason: "Controlada de capitalizacao do Zurich Insurance Group no Brasil."
+    evidence: "Cadastro SUSEP cogrupo 00531."
+
+  - coenti: "32875"
+    cnpj: "14387387000195"
+    entity_hint: "ZURICH RESSEGURADORA BRASIL S.A."
+    resolved_group_id: "GRP_ZURICH"
+    resolved_group_name: "ZURICH"
+    effective_from: "2011-01-01"
+    effective_to: null
+    reason: "Resseguradora local do Zurich Insurance Group no Brasil."
+    evidence: "Cadastro SUSEP cogrupo 00531."
+
+  # --- CAIXA SEGURIDADE ---
+  - coenti: "08141"
+    cnpj: "03730204000176"
+    entity_hint: "CAIXA VIDA E PREVIDENCIA S.A."
+    resolved_group_id: "GRP_CAIXA_SEGURIDADE"
+    resolved_group_name: "CAIXA SEGURIDADE"
+    effective_from: "2021-01-01"
+    effective_to: null
+    reason: "Operacao de vida e previdencia da Caixa Seguridade (B3: CXSE3) em parceria com CNP Assurances."
+    evidence: "Formulario de Referencia CVM / Caixa Seguridade Participacoes S.A. (B3: CXSE3)."
+
+  - coenti: "05631"
+    cnpj: "34020354000110"
+    entity_hint: "CAIXA SEGURADORA S.A."
+    resolved_group_id: "GRP_CAIXA_SEGURIDADE"
+    resolved_group_name: "CAIXA SEGURIDADE"
+    effective_from: "2021-01-01"
+    effective_to: null
+    reason: "Seguradora vinculada ao ecossistema Caixa Seguridade / CNP Assurances."
+    evidence: "Formulario de Referencia CVM / Caixa Seguridade Participacoes S.A. (B3: CXSE3)."
+
+  - coenti: "03476"
+    cnpj: null
+    entity_hint: "XS3 SEGUROS S.A. (Caixa Residencial)"
+    resolved_group_id: "GRP_CAIXA_SEGURIDADE"
+    resolved_group_name: "CAIXA SEGURIDADE"
+    effective_from: "2021-01-01"
+    effective_to: null
+    reason: "Caixa Residencial (XS3 Seguros S.A.), joint venture Caixa Seguridade (75%) e Tokio Marine (25%)."
+    evidence: "Formulario de Referencia CVM / Caixa Seguridade Participacoes S.A. (B3: CXSE3)."
+
+  - coenti: "01121"
+    cnpj: "24856160000103"
+    entity_hint: "YOUSE SEGURADORA S.A."
+    resolved_group_id: "GRP_CAIXA_SEGURIDADE"
+    resolved_group_name: "CAIXA SEGURIDADE"
+    effective_from: "2016-01-01"
+    effective_to: null
+    reason: "Seguradora digital do grupo Caixa Seguradora / CNP Assurances."
+    evidence: "Cadastro SUSEP cogrupo 00230 e comunicados publicos Caixa Seguradora."
+
+  # --- ALLIANZ ---
+  - coenti: "05177"
+    cnpj: "61573796000166"
+    entity_hint: "ALLIANZ SEGUROS S.A."
+    resolved_group_id: "GRP_ALLIANZ"
+    resolved_group_name: "ALLIANZ"
+    effective_from: "2000-01-01"
+    effective_to: null
+    reason: "Subsidiaria brasileira da Allianz SE (classificada no bucket generico 01225 na SUSEP)."
+    evidence: "Relatorio Anual publico Allianz SE e Demonstracoes Financeiras Allianz Seguros S.A."
+
+  - coenti: "30074"
+    cnpj: "15517074000177"
+    entity_hint: "ALLIANZ GLOBAL CORPORATE & SPECIALTY RESSEGUROS BRASIL S.A."
+    resolved_group_id: "GRP_ALLIANZ"
+    resolved_group_name: "ALLIANZ"
+    effective_from: "2012-01-01"
+    effective_to: null
+    reason: "Resseguradora local do grupo Allianz SE no Brasil."
+    evidence: "Relatorio Anual publico Allianz SE."
+
+  # --- CHUBB ---
+  - coenti: "06513"
+    cnpj: "03502099000118"
+    entity_hint: "CHUBB SEGUROS BRASIL S.A."
+    resolved_group_id: "GRP_CHUBB"
+    resolved_group_name: "CHUBB"
+    effective_from: "2016-01-01"
+    effective_to: null
+    reason: "Subsidiaria brasileira da Chubb Limited (classificada no bucket generico 01225 na SUSEP)."
+    evidence: "Relatorio Anual publico Chubb Limited (NYSE: CB) e Demonstracoes Financeiras Chubb Seguros Brasil."
+
+  - coenti: "38253"
+    cnpj: "10808462000193"
+    entity_hint: "CHUBB RESSEGURADORA BRASIL S.A."
+    resolved_group_id: "GRP_CHUBB"
+    resolved_group_name: "CHUBB"
+    effective_from: "2016-01-01"
+    effective_to: null
+    reason: "Resseguradora local da Chubb Limited no Brasil."
+    evidence: "Cadastro SUSEP cogrupo 00221 e Relatorio Anual Chubb Limited."
+
+  # --- PRUDENTIAL ---
+  - coenti: "04367"
+    cnpj: "21986074000119"
+    entity_hint: "PRUDENTIAL DO BRASIL SEGUROS S.A."
+    resolved_group_id: "GRP_PRUDENTIAL"
+    resolved_group_name: "PRUDENTIAL"
+    effective_from: "2015-01-01"
+    effective_to: null
+    reason: "Subsidiaria da Prudential Financial no Brasil (bucket generico 01225 na SUSEP)."
+    evidence: "Demonstracoes Financeiras publicas Prudential do Brasil."
+
+  - coenti: "05282"
+    cnpj: "33061813000140"
+    entity_hint: "PRUDENTIAL DO BRASIL SEGUROS DE VIDA S.A."
+    resolved_group_id: "GRP_PRUDENTIAL"
+    resolved_group_name: "PRUDENTIAL"
+    effective_from: "2000-01-01"
+    effective_to: null
+    reason: "Seguradora de vida da Prudential Financial no Brasil (bucket generico 01225 na SUSEP)."
+    evidence: "Demonstracoes Financeiras publicas Prudential do Brasil."
+
+  # --- SWISS RE ---
+  - coenti: "05991"
+    cnpj: "72145931000199"
+    entity_hint: "SWISS RE CORPORATE SOLUTIONS BRASIL SEGUROS S.A."
+    resolved_group_id: "GRP_SWISS_RE"
+    resolved_group_name: "SWISS RE"
+    effective_from: "2011-01-01"
+    effective_to: null
+    reason: "Substitui nome legado UBF (cogrupo 01229) apos aquisicao pela Swiss Re Corporate Solutions."
+    evidence: "Relatorio Anual publico Swiss Re Ltd e Demonstracoes Financeiras Swiss Re Corporate Solutions Brasil."
+
+  - coenti: "38270"
+    cnpj: "15047380000197"
+    entity_hint: "SWISS RE BRASIL RESSEGUROS S/A"
+    resolved_group_id: "GRP_SWISS_RE"
+    resolved_group_name: "SWISS RE"
+    effective_from: "2012-01-01"
+    effective_to: null
+    reason: "Resseguradora local do grupo Swiss Re no Brasil."
+    evidence: "Relatorio Anual publico Swiss Re Ltd."
+
+  # --- SUL AMERICA / REDE D'OR ---
+  - coenti: "06220"
+    cnpj: "01704513000146"
+    entity_hint: "SUL AMERICA SEGUROS DE PESSOAS E PREVIDENCIA S.A."
+    resolved_group_id: "GRP_REDE_DOR_SULAMERICA"
+    resolved_group_name: "SUL AMERICA / REDE D'OR"
+    effective_from: "2022-12-01"
+    effective_to: null
+    reason: "Incorporacao da Sul America S.A. pela Rede D'Or Sao Luiz S.A. (B3: RDOR3) aprovada pelo CADE e SUSEP em dez/2022."
+    evidence: "Fato Relevante CVM Rede D'Or / Sul America (dez/2022) e Ato de Concentracao CADE."
+
+  # --- OUTROS GRUPOS INTERNACIONAIS EM BUCKETS GENERICOS OU COM TYPO OFICIAL ---
+  - coenti: "05720"
+    cnpj: "61383493000180"
+    entity_hint: "SOMPO SEGUROS S.A."
+    resolved_group_id: "GRP_SOMPO"
+    resolved_group_name: "SOMPO"
+    effective_from: "2016-01-01"
+    effective_to: null
+    reason: "Subsidiaria brasileira da Sompo Holdings Inc. (bucket generico 01225 na SUSEP)."
+    evidence: "Relatorio Anual publico Sompo Holdings Inc."
+
+  - coenti: "06351"
+    cnpj: "02102498000129"
+    entity_hint: "METROPOLITAN LIFE SEGUROS E PREVIDENCIA PRIVADA S.A."
+    resolved_group_id: "GRP_METLIFE"
+    resolved_group_name: "METLIFE"
+    effective_from: "2000-01-01"
+    effective_to: null
+    reason: "Subsidiaria brasileira da MetLife Inc. (bucket generico 01225 na SUSEP)."
+    evidence: "Relatorio Anual publico MetLife Inc. (NYSE: MET)."
+
+  - coenti: "05908"
+    cnpj: "33072307000157"
+    entity_hint: "GENERALI BRASIL SEGUROS S.A."
+    resolved_group_id: "GRP_GENERALI"
+    resolved_group_name: "GENERALI"
+    effective_from: "2000-01-01"
+    effective_to: null
+    reason: "Padronizacao da grafia oficial do grupo Assicurazioni Generali (cogrupo 00213 consta como GENERALLI na SUSEP)."
+    evidence: "Cadastro SUSEP cogrupo 00213 e Relatorio Anual Assicurazioni Generali S.p.A."
+
+  - coenti: "08737"
+    cnpj: null
+    entity_hint: "AIG SEGUROS BRASIL S.A."
+    resolved_group_id: "GRP_AIG"
+    resolved_group_name: "AIG"
+    effective_from: "2000-01-01"
+    effective_to: null
+    reason: "Subsidiaria brasileira da American International Group Inc. (bucket generico 99999 na SUSEP)."
+    evidence: "Relatorio Anual publico AIG (NYSE: AIG)."
+
+  - coenti: "06751"
+    cnpj: null
+    entity_hint: "SEGUROS SURA S.A."
+    resolved_group_id: "GRP_SURA"
+    resolved_group_name: "SURA"
+    effective_from: "2016-01-01"
+    effective_to: null
+    reason: "Subsidiaria brasileira da Suramericana S.A. / Grupo SURA (bucket generico 01225 na SUSEP)."
+    evidence: "Relatorio Anual publico Grupo SURA."
+
+  - coenti: "02101"
+    cnpj: "33608308000173"
+    entity_hint: "MONGERAL AEGON SEGUROS E PREVIDENCIA S.A."
+    resolved_group_id: "GRP_MAG_AEGON"
+    resolved_group_name: "MAG / MONGERAL AEGON"
+    effective_from: "2009-01-01"
+    effective_to: null
+    reason: "Joint venture Mongeral Aegon / MAG Seguros (bucket generico 01225 na SUSEP)."
+    evidence: "Demonstracoes Financeiras publicas Mongeral Aegon Seguros e Previdencia S.A."
