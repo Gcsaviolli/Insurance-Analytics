@@ -131,6 +131,19 @@ def _cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve(args: argparse.Namespace) -> int:
+    project_root = str(Path(__file__).resolve().parents[1])
+    if project_root not in sys.path:
+        sys.path.insert(0, project_root)
+    from dashboard.server import run_server
+
+    return run_server(
+        host=args.host,
+        port=args.port,
+        db_path=Path(args.db_path),
+    )
+
+
 def _cmd_all(args: argparse.Namespace) -> int:
     _cmd_download(args)
     _cmd_catalog(args)
@@ -201,6 +214,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_exp.add_argument("--exports-dir", default=str(EXPORTS_DIR))
     p_exp.add_argument("--top-n", type=int, default=50)
     p_exp.set_defaults(func=_cmd_export)
+
+    # serve
+    p_srv = sub.add_parser(
+        "serve",
+        help="Start read-only analytical API and static dashboard server",
+    )
+    p_srv.add_argument("--host", default="127.0.0.1")
+    p_srv.add_argument("--port", type=int, default=8795)
+    p_srv.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_srv.set_defaults(func=_cmd_serve)
 
     # all
     p_all = sub.add_parser("all", help="Run full end-to-end ETL pipeline")

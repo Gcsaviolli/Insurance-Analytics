@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Insurance Analytics | Terminal Analítico SUSEP & LatAm Intelligence. Demonstrações contábeis, solvência, grupos econômicos auditáveis e resultados técnicos por ramo."
+    />
+    <title>Insurance Analytics | SUSEP &amp; LatAm Intelligence</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1624' stroke='%23d4a359' stroke-width='1.5'/%3E%3Cpolygon points='16,6 26,16 16,26 6,16' fill='%23d4a359'/%3E%3C/svg%3E"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
+      onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
+    ></script>
+  </head>
+  <body>
+    <header class="command-bar" id="top-command-bar">
+      <div class="command-bar-inner">
+        <div class="command-top-row">
+          <div class="brand-block">
+            <div class="brand-mark" aria-hidden="true">
+              <span class="brand-diamond"></span>
+            </div>
+            <div class="brand-copy">
+              <div class="brand-title-row">
+                <h1 class="brand-title">Insurance Analytics | SUSEP &amp; LatAm Intelligence</h1>
+                <span class="warehouse-badge" id="warehouse-badge" title="Telemetria em tempo real do Data Warehouse DuckDB">
+                  <span class="pulse-dot" aria-hidden="true"></span>
+                  <span id="warehouse-badge-text">63,0M linhas | DuckDB &lt;20ms | Comp. 09/2026</span>
+                </span>
+              </div>
+              <p class="brand-subtitle">
+                Base Completa SES/SUSEP · Quadros 22A, 22P, 23, Solvência (PLA/CMR) e Operações por Ramo
+              </p>
+            </div>
+          </div>
+
+          <div class="command-actions">
+            <div class="mode-switcher" role="tablist" aria-label="Modo de visualização do painel">
+              <button
+                type="button"
+                role="tab"
+                class="mode-btn is-active"
+                aria-selected="true"
+                data-app-mode="analytical"
+              >
+                Modo Super Analítico (Terminal Completo)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="mode-btn"
+                aria-selected="false"
+                data-app-mode="vitrine"
+              >
+                Preview Vitrine (Site Pessoal Resumido)
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="theme-toggle-btn"
+              id="btn-theme-toggle"
+              title="Alternar tema escuro e claro institucional"
+              aria-label="Alternar tema visual"
+            >
+              <span class="theme-icon" id="theme-icon" aria-hidden="true">◐</span>
+              <span id="theme-label">Tema Claro</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filters-bar" role="region" aria-label="Filtros analíticos globais">
+          <div class="filter-field">
+            <label for="filter-year" class="filter-label">Ano / Competência</label>
+            <select id="filter-year" class="filter-select"></select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-aggregation" class="filter-label">Agrupamento</label>
+            <select id="filter-aggregation" class="filter-select">
+              <option value="entities" selected>Seguradoras (Entidade)</option>
+              <option value="curated">Grupos Econômicos (Curado)</option>
+              <option value="as_reported">Grupos SUSEP (Oficial)</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-macro-lob" class="filter-label">Macro-LoB</label>
+            <select id="filter-macro-lob" class="filter-select">
+              <option value="">Todos os Ramos</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-coramo" class="filter-label">Ramo SUSEP (coramo)</label>
+            <select id="filter-coramo" class="filter-select">
+              <option value="">Todos os Ramos SUSEP</option>
+            </select>
+          </div>
+
+          <div class="filter-field filter-search-field">
+            <label for="filter-search" class="filter-label">Busca Global</label>
+            <input
+              type="search"
+              id="filter-search"
+              class="filter-input"
+              placeholder="Buscar seguradora, código SUSEP ou grupo..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-field filter-reset-field">
+            <span class="filter-label" aria-hidden="true">&nbsp;</span>
+            <button type="button" id="btn-reset-filters" class="btn-secondary">
+              Limpar filtros
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="api-error-banner" class="error-banner" hidden>
+      <div class="error-banner-inner">
+        <strong id="api-error-title">Aviso de conexão com a API analítica</strong>
+        <span id="api-error-msg">Verificando disponibilidade em http://127.0.0.1:8795...</span>
+        <button type="button" id="btn-retry-api" class="btn-secondary btn-sm">Tentar novamente</button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODO 1: SUPER ANALITICO (TERMINAL COMPLETO)                         -->
+    <!-- =================================================================== -->
+    <main id="analytical-workspace" class="workspace-shell">
+      <nav class="analytical-tabs-bar" aria-label="Abas do terminal analítico">
+        <div class="tabs-list" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn is-active"
+            aria-selected="true"
+            data-tab="overview"
+          >
+            <span class="tab-index">01</span>
+            Visão Geral &amp; Ranking de Mercado
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="lob"
+          >
+            <span class="tab-index">02</span>
+            Resultados Analíticos por LoB
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="entity"
+          >
+            <span class="tab-index">03</span>
+            Raio-X Contábil &amp; Atuarial por Seguradora
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="audit"
+          >
+            <span class="tab-index">04</span>
+            Auditoria de Grupos &amp; Qualidade Contábil
+          </button>
+        </div>
+
+        <div class="scope-pill-wrap">
+          <span class="scope-pill" id="active-scope-pill">Carregando recorte...</span>
+        </div>
+      </nav>
+
+      <!-- TAB 1: VISAO GERAL & RANKING DE MERCADO -->
+      <section id="tab-panel-overview" class="tab-panel is-active" role="tabpanel">
+        <div class="kpi-grid-8" id="overview-kpi-grid" aria-live="polite"></div>
+
+        <div class="charts-grid-3">
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="chart-top15-title">Top 15 Seguradoras · Prêmio &amp; Sinistralidade</h2>
+                <p class="panel-sub">Prêmio Emitido (R$ bi), Participação (%) e Sinistralidade (%). Clique para Raio-X.</p>
+              </div>
+              <span class="panel-badge" id="chart-top15-badge">Ranking Líderes</span>
+            </div>
+            <div id="chart-top15" class="echart-box echart-tall"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Evolução Mensal (24 a 36 Meses)</h2>
+                <p class="panel-sub">Prêmio Emitido mensal vs Sinistralidade (%) e Índice Combinado (%)</p>
+              </div>
+              <span class="panel-badge" id="chart-trend-badge">Série Mensal</span>
+            </div>
+            <div id="chart-monthly-trend" class="echart-box echart-tall"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Matriz Competitiva (Share vs Sinistralidade)</h2>
+                <p class="panel-sub">Tamanho = Prêmio Emitido · Cor = Resultado Técnico (+/-) · Linhas de referência</p>
+              </div>
+              <span class="panel-badge" id="chart-scatter-badge">Top Players</span>
+            </div>
+            <div id="chart-competitive-matrix" class="echart-box echart-tall"></div>
+          </article>
+        </div>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title" id="master-ranking-title">Ranking Analítico Mestre de Seguradoras</h2>
+              <p class="panel-sub" id="master-ranking-sub">
+                Ordene por qualquer indicador. Clique em qualquer seguradora para abrir o Raio-X Contábil e Atuarial completo.
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="master-ranking-count">0 registros</span>
+              <button type="button" class="btn-secondary btn-sm" id="btn-toggle-ranking-limit">
+                Mostrar Todos
+              </button>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-ranking-csv">
+                Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="master-ranking-table">
+              <thead>
+                <tr id="master-ranking-thead-row"></tr>
+              </thead>
+              <tbody id="master-ranking-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 2: RESULTADOS ANALITICOS POR LOB -->
+      <section id="tab-panel-lob" class="tab-panel" role="tabpanel" hidden>
+        <div class="charts-grid-2">
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Cascata Técnica Agregada (Waterfall P&amp;L)</h2>
+                <p class="panel-sub" id="chart-waterfall-sub">
+                  Formação do Resultado Técnico: Receitas Operacionais menos Sinistros, Comissões e Despesas
+                </p>
+              </div>
+              <span class="panel-badge" id="chart-waterfall-badge">DRE Técnica</span>
+            </div>
+            <div id="chart-lob-waterfall" class="echart-box echart-medium"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Decomposição P&amp;L por Macro-LoB</h2>
+                <p class="panel-sub">
+                  Receitas Totais vs Sinistros Ocorridos, Despesas Comerciais, Resseguro Líquido e Resultado Técnico
+                </p>
+              </div>
+              <span class="panel-badge">Top Macro-Ramos</span>
+            </div>
+            <div id="chart-macro-lob-pnl" class="echart-box echart-medium"></div>
+          </article>
+        </div>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Tabela Analítica de Macro-Ramos SUSEP (Grupos de Ramos)</h2>
+              <p class="panel-sub">
+                Clique em um Macro-Ramo para filtrar a tabela granular de Ramos SUSEP abaixo ou ver as seguradoras líderes no segmento.
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="macro-lob-count">0 macro-ramos</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-macrolob-csv">
+                Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="macro-lob-table">
+              <thead>
+                <tr id="macro-lob-thead-row"></tr>
+              </thead>
+              <tbody id="macro-lob-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <div class="title-with-pill">
+                <h2 class="panel-title">Tabela Granular de Ramos SUSEP (coramo)</h2>
+                <span class="drilldown-pill" id="ramo-drilldown-pill" hidden>
+                  Filtro ativo: <strong id="ramo-drilldown-label"></strong>
+                  <button type="button" id="btn-clear-ramo-drilldown" class="pill-clear-btn" title="Remover filtro de Macro-Ramo">×</button>
+                </span>
+              </div>
+              <p class="panel-sub">
+                P&amp;L técnico completo e indicadores atuariais por ramo individual SUSEP. Clique em um ramo para aplicar ao filtro global.
+              </p>
+            </div>
+            <div class="table-actions">
+              <input
+                type="search"
+                id="ramo-table-search"
+                class="filter-input input-compact"
+                placeholder="Filtrar código ou nome do ramo..."
+              />
+              <span class="count-pill" id="granular-ramo-count">0 ramos ativos</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-ramo-csv">
+                Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="granular-ramo-table">
+              <thead>
+                <tr id="granular-ramo-thead-row"></tr>
+              </thead>
+              <tbody id="granular-ramo-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 3: RAIO-X CONTABIL & ATUARIAL POR SEGURADORA -->
+      <section id="tab-panel-entity" class="tab-panel" role="tabpanel" hidden>
+        <div class="entity-selector-bar panel-card">
+          <div class="entity-selector-left">
+            <span class="eyebrow">Inspeção Individual Auditável · /api/entity</span>
+            <h2 class="panel-title" id="entity-xray-headline">Selecione uma Seguradora</h2>
+            <p class="panel-sub" id="entity-xray-subline">
+              Demonstrações contábeis (Quadros 22A, 22P e 23), solvência regulatória (PLA/CMR), governança societária e carteira por ramo.
+            </p>
+          </div>
+          <div class="entity-selector-controls">
+            <div class="filter-field">
+              <label for="entity-search-filter" class="filter-label">Filtrar Lista</label>
+              <input
+                type="search"
+                id="entity-search-filter"
+                class="filter-input"
+                placeholder="Digite nome ou código coenti..."
+              />
+            </div>
+            <div class="filter-field entity-select-wrap">
+              <label for="entity-select" class="filter-label">Seguradora Ativa (coenti)</label>
+              <select id="entity-select" class="filter-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="entity-top-grid">
+          <article class="panel-card governance-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Governança &amp; Resolução de Grupo Econômico</h3>
+                <p class="panel-sub">Trilha auditável entre cadastro SUSEP oficial e grupo econômico consolidado</p>
+              </div>
+              <span id="entity-rule-badge" class="rule-badge">susep_official</span>
+            </div>
+            <div class="governance-grid" id="entity-governance-body"></div>
+          </article>
+
+          <article class="panel-card accounting-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Balanço Patrimonial (22A/22P), DRE (23) &amp; Solvência</h3>
+                <p class="panel-sub" id="entity-accounting-comp">Competência contábil mais recente no exercício</p>
+              </div>
+              <span id="entity-balance-seal" class="seal-badge seal-ok">Ativo = Passivo + PL</span>
+            </div>
+            <div class="accounting-kpi-grid" id="entity-accounting-kpis"></div>
+          </article>
+        </div>
+
+        <div class="charts-grid-2">
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Histórico Operacional Mensal (24 Meses)</h3>
+                <p class="panel-sub">Prêmio Emitido, Prêmio Ganho e Índice de Sinistralidade (%)</p>
+              </div>
+              <span class="panel-badge">Operação Técnica</span>
+            </div>
+            <div id="chart-entity-ops" class="echart-box echart-medium"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Suficiência de Solvência &amp; Patrimônio (24 Meses)</h3>
+                <p class="panel-sub">Patrimônio Líquido Ajustado (PLA) vs Capital Mínimo Requerido (CMR) e PL Contábil</p>
+              </div>
+              <span class="panel-badge">Solvência SUSEP</span>
+            </div>
+            <div id="chart-entity-solvency" class="echart-box echart-medium"></div>
+          </article>
+        </div>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h3 class="panel-title">Abertura Completa da Carteira por Ramo SUSEP</h3>
+              <p class="panel-sub">
+                Peso de cada ramo na carteira da seguradora, participação de mercado dentro do ramo e resultado técnico.
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="entity-portfolio-count">0 ramos operados</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-entity-csv">
+                Exportar Carteira CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="entity-portfolio-table">
+              <thead>
+                <tr id="entity-portfolio-thead-row"></tr>
+              </thead>
+              <tbody id="entity-portfolio-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 4: AUDITORIA DE GRUPOS ECONOMICOS & QUALIDADE CONTABIL -->
+      <section id="tab-panel-audit" class="tab-panel" role="tabpanel" hidden>
+        <div class="kpi-grid-6" id="audit-summary-kpis"></div>
+
+        <section class="panel-card quality-banner-card">
+          <div class="quality-banner-grid" id="accounting-quality-strip"></div>
+        </section>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Trilha de Auditoria de Grupos Econômicos (audit_economic_groups)</h2>
+              <p class="panel-sub">
+                Todas as 771 entidades cadastradas ordenadas por relevância econômica (Prêmio Emitido), com regra, motivo e evidência documental.
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="audit-rows-count">0 entidades</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-audit-csv">
+                Exportar Auditoria CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="audit-toolbar">
+            <div class="segmented" role="tablist" aria-label="Filtro por regra de resolução">
+              <button type="button" class="seg-btn is-active" data-audit-rule="">Todas as Regras</button>
+              <button type="button" class="seg-btn" data-audit-rule="susep_official">susep_official</button>
+              <button type="button" class="seg-btn" data-audit-rule="independent_split">independent_split</button>
+              <button type="button" class="seg-btn" data-audit-rule="manual_override">manual_override</button>
+              <button type="button" class="seg-btn" data-audit-rule="cnpj_qsa">cnpj_qsa</button>
+            </div>
+
+            <div class="audit-search-box">
+              <input
+                type="search"
+                id="audit-search-input"
+                class="filter-input"
+                placeholder="Filtrar entidade, código SUSEP, CNPJ, grupo oficial/curado ou evidência..."
+              />
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="audit-groups-table">
+              <thead>
+                <tr id="audit-groups-thead-row"></tr>
+              </thead>
+              <tbody id="audit-groups-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- MODO 2: PREVIEW VITRINE (SITE PESSOAL RESUMIDO - GABRIELSAVIOLLI)   -->
+    <!-- =================================================================== -->
+    <main id="vitrine-workspace" class="vitrine-shell" hidden>
+      <div class="vitrine-container">
+        <div class="vitrine-head">
+          <div class="vitrine-eyebrow-row">
+            <span class="eyebrow">Dados Públicos · Engenharia Financeira · Preview Site Pessoal</span>
+            <span class="vitrine-live-pill" id="vitrine-period-pill">SUSEP 2025</span>
+          </div>
+          <h2 class="vitrine-title" id="vitrine-main-title">
+            Ranking do Mercado Segurador Brasileiro (SUSEP 2025)
+          </h2>
+          <p class="vitrine-sub" id="vitrine-main-sub">
+            Visualização compacta homologada para o site pessoal, alimentada diretamente pelos endpoints analíticos do Data Warehouse SUSEP/SES. Alterne entre os principais segmentos, Grupos Econômicos Curados e Seguradoras individuais.
+          </p>
+        </div>
+
+        <div class="vitrine-controls-card">
+          <div class="vitrine-control-block">
+            <span class="control-label">Recorte Rápido de Segmento</span>
+            <div class="vitrine-pills" role="tablist" aria-label="Segmentos principais">
+              <button type="button" class="seg-btn is-active" data-vitrine-seg="all">Mercado Geral</button>
+              <button type="button" class="seg-btn" data-vitrine-seg="05">Automóvel</button>
+              <button type="button" class="seg-btn" data-vitrine-seg="pessoas">Pessoas</button>
+              <button type="button" class="seg-btn" data-vitrine-seg="01">Patrimonial</button>
+              <button type="button" class="seg-btn" data-vitrine-seg="11">Rural</button>
+              <button type="button" class="seg-btn" data-vitrine-seg="07">Riscos Financeiros</button>
+            </div>
+          </div>
+
+          <div class="vitrine-secondary-controls">
+            <div class="vitrine-control-block">
+              <span class="control-label">Visão Consolidada</span>
+              <div class="segmented">
+                <button type="button" class="seg-btn is-active" data-vitrine-view="grupos">
+                  Grupos Econômicos
+                </button>
+                <button type="button" class="seg-btn" data-vitrine-view="seguradoras">
+                  Seguradoras
+                </button>
+              </div>
+            </div>
+
+            <div class="vitrine-control-block">
+              <span class="control-label">Corte</span>
+              <div class="segmented">
+                <button type="button" class="seg-btn" data-vitrine-top="10">Top 10</button>
+                <button type="button" class="seg-btn is-active" data-vitrine-top="15">Top 15</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vitrine-kpi-grid" id="vitrine-kpi-grid" aria-live="polite"></div>
+
+        <div class="vitrine-panels-grid">
+          <section class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Dinâmica Recente do Segmento</h3>
+                <p class="panel-sub">Prêmio Emitido trimestral/recente e Índice de Sinistralidade</p>
+              </div>
+              <span class="panel-badge" id="vitrine-trend-badge">Mercado Geral</span>
+            </div>
+            <div class="vitrine-history-bars" id="vitrine-history-bars"></div>
+          </section>
+
+          <section class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Participação vs Sinistralidade (Top 8)</h3>
+                <p class="panel-sub" id="vitrine-compare-sub">Líderes do recorte selecionado</p>
+              </div>
+              <span class="panel-legend">
+                <span class="leg-dot leg-gold"></span> Share
+                <span class="leg-dot leg-cyan"></span> Sinistralidade
+              </span>
+            </div>
+            <div class="vitrine-compare-list" id="vitrine-compare-list"></div>
+          </section>
+        </div>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h3 class="panel-title" id="vitrine-table-title">Top 15 Grupos Econômicos · Mercado Geral</h3>
+              <p class="panel-sub">
+                Clique nos cabeçalhos para ordenar. Valores monetários em milhões de reais (R$ mi).
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="vitrine-row-count">Exibindo 15</span>
+              <button type="button" class="btn-secondary btn-sm" id="btn-export-vitrine-json">
+                Baixar JSON da Vitrine
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table vitrine-table">
+              <thead>
+                <tr id="vitrine-thead-row"></tr>
+              </thead>
+              <tbody id="vitrine-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="vitrine-methodology-box" id="vitrine-methodology-box"></div>
+        </section>
+
+        <footer class="vitrine-footnote">
+          <span>
+            Fonte: Sistema de Estatísticas SUSEP (SES / BaseCompleta.zip) processado via DuckDB Gold Models.
+          </span>
+          <span class="mono">Pronto para exportação estática em gabrielsaviolli</span>
+        </footer>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- DRAWER LATERAL: RAIO-X RAPIDO DE SEGURADORA / GRUPO                 -->
+    <!-- =================================================================== -->
+    <div id="entity-drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="entity-drawer"
+      class="entity-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-entity-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="eyebrow" id="drawer-eyebrow">Raio-X Individual · SUSEP</span>
+          <h2 class="drawer-title" id="drawer-entity-title">Seguradora</h2>
+          <p class="drawer-subtitle" id="drawer-entity-subtitle"></p>
+        </div>
+        <div class="drawer-header-actions">
+          <button type="button" id="btn-drawer-open-tab" class="btn-primary btn-sm">
+            Abrir na Aba Raio-X Completo
+          </button>
+          <button type="button" id="btn-drawer-close" class="drawer-close-btn" aria-label="Fechar painel lateral">
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer-body" id="drawer-body-content"></div>
+    </aside>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
