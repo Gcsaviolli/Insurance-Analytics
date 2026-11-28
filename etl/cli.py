@@ -1,0 +1,236 @@
+"""Command-line interface for the Insurance Analytics ETL pipeline."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from dataclasses import asdict
+from pathlib import Path
+
+from etl.accounting import run_accounting_validation
+from etl.catalog import generate_ses_catalog
+from etl.config import (
+    CATALOG_CSV_PATH,
+    CATALOG_MD_PATH,
+    DUCKDB_PATH,
+    EXPORTS_DIR,
+    PARQUET_DIR,
+    RAW_EXTRACT_DIR,
+    RAW_ZIP_PATH,
+    SUSEP_BASE_COMPLETA_URL,
+)
+from etl.download import download_base_completa, extract_base_completa
+from etl.ingest import ingest_bronze_layer
+from etl.models import build_gold_models
+
+
+def _cmd_download(args: argparse.Namespace) -> int:
+    manifest = download_base_completa(
+        url=args.url,
+        target_path=Path(args.output),
+        local_fallback=Path(args.local_fallback) if args.local_fallback else None,
+        force=args.force,
+    )
+    if not args.no_extract:
+        files = extract_base_completa(
+            zip_path=Path(args.output),
+            extract_dir=Path(args.extract_dir),
+            force=args.force,
+        )
+        print(f"[download] Extracted {len(files)} files into {args.extract_dir}")
+    print(json.dumps(asdict(manifest), indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_catalog(args: argparse.Namespace) -> int:
+    campos_path = Path(args.extract_dir) / "Ses_campos.csv"
+    summary = generate_ses_catalog(
+        campos_csv_path=campos_path,
+        output_csv_path=Path(args.csv_out),
+        output_md_path=Path(args.md_out),
+    )
+    print(
+        json.dumps(
+            {
+                "total_rows": summary.total_rows,
+                "counts_by_quadro": summary.counts_by_quadro,
+                "active_counts_by_quadro": summary.active_counts_by_quadro,
+                "csv_path": str(summary.csv_path),
+                "md_path": str(summary.md_path),
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+    return 0
+
+
+def _cmd_ingest(args: argparse.Namespace) -> int:
+    results = ingest_bronze_layer(
+        extract_dir=Path(args.extract_dir),
+        db_path=Path(args.db_path),
+        parquet_dir=Path(args.parquet_dir),
+        export_parquet=not args.no_parquet,
+    )
+    print(
+        json.dumps(
+            {
+                "tables_ingested": len(results),
+                "total_rows": sum(r.row_count for r in results),
+                "db_path": str(args.db_path),
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+    return 0
+
+
+def _cmd_models(args: argparse.Namespace) -> int:
+    summary = build_gold_models(
+        db_path=Path(args.db_path),
+        parquet_dir=Path(args.parquet_dir),
+        export_parquet=not args.no_parquet,
+    )
+    print(json.dumps(asdict(summary), indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    report = run_accounting_validation(
+        db_path=Path(args.db_path),
+        tolerance=args.tolerance,
+    )
+    print(json.dumps(asdict(report), indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_groups(args: argparse.Namespace) -> int:
+    from etl.groups import run_groups_pipeline
+
+    result = run_groups_pipeline(
+        db_path=Path(args.db_path),
+        enrich_cnpj=not args.no_enrich_cnpj,
+        max_api_lookups=args.max_api_lookups,
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    from etl.exports import run_exports_pipeline
+
+    result = run_exports_pipeline(
+        db_path=Path(args.db_path),
+        exports_dir=Path(args.exports_dir),
+        top_n=args.top_n,
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_all(args: argparse.Namespace) -> int:
+    _cmd_download(args)
+    _cmd_catalog(args)
+    _cmd_ingest(args)
+    _cmd_models(args)
+    _cmd_validate(args)
+    _cmd_groups(args)
+    _cmd_export(args)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Create the root CLI argument parser with all pipeline subcommands."""
+    parser = argparse.ArgumentParser(
+        prog="insurance-analytics",
+        description="SUSEP/SES Insurance Analytics ETL pipeline (DuckDB + Parquet)",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    # download
+    p_dl = sub.add_parser("download", help="Download and extract SUSEP BaseCompleta.zip")
+    p_dl.add_argument("--url", default=SUSEP_BASE_COMPLETA_URL)
+    p_dl.add_argument("--output", default=str(RAW_ZIP_PATH))
+    p_dl.add_argument("--extract-dir", default=str(RAW_EXTRACT_DIR))
+    p_dl.add_argument("--local-fallback", default=None)
+    p_dl.add_argument("--force", action="store_true")
+    p_dl.add_argument("--no-extract", action="store_true")
+    p_dl.set_defaults(func=_cmd_download)
+
+    # catalog
+    p_cat = sub.add_parser("catalog", help="Generate official account catalog from Ses_campos.csv")
+    p_cat.add_argument("--extract-dir", default=str(RAW_EXTRACT_DIR))
+    p_cat.add_argument("--csv-out", default=str(CATALOG_CSV_PATH))
+    p_cat.add_argument("--md-out", default=str(CATALOG_MD_PATH))
+    p_cat.set_defaults(func=_cmd_catalog)
+
+    # ingest
+    p_ing = sub.add_parser("ingest", help="Ingest all SUSEP CSVs into DuckDB Bronze + Parquet")
+    p_ing.add_argument("--extract-dir", default=str(RAW_EXTRACT_DIR))
+    p_ing.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_ing.add_argument("--parquet-dir", default=str(PARQUET_DIR))
+    p_ing.add_argument("--no-parquet", action="store_true")
+    p_ing.set_defaults(func=_cmd_ingest)
+
+    # models
+    p_mod = sub.add_parser("models", help="Build Gold analytical models in DuckDB + Parquet")
+    p_mod.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_mod.add_argument("--parquet-dir", default=str(PARQUET_DIR))
+    p_mod.add_argument("--no-parquet", action="store_true")
+    p_mod.set_defaults(func=_cmd_models)
+
+    # validate
+    p_val = sub.add_parser("validate", help="Run accounting identity and solvency validations")
+    p_val.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_val.add_argument("--tolerance", type=float, default=1.0)
+    p_val.set_defaults(func=_cmd_validate)
+
+    # groups
+    p_grp = sub.add_parser("groups", help="Run economic groups resolution engine")
+    p_grp.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_grp.add_argument("--no-enrich-cnpj", action="store_true")
+    p_grp.add_argument("--max-api-lookups", type=int, default=25)
+    p_grp.set_defaults(func=_cmd_groups)
+
+    # export
+    p_exp = sub.add_parser("export", help="Generate lightweight JSON exports for dashboards")
+    p_exp.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_exp.add_argument("--exports-dir", default=str(EXPORTS_DIR))
+    p_exp.add_argument("--top-n", type=int, default=50)
+    p_exp.set_defaults(func=_cmd_export)
+
+    # all
+    p_all = sub.add_parser("all", help="Run full end-to-end ETL pipeline")
+    p_all.add_argument("--url", default=SUSEP_BASE_COMPLETA_URL)
+    p_all.add_argument("--output", default=str(RAW_ZIP_PATH))
+    p_all.add_argument("--extract-dir", default=str(RAW_EXTRACT_DIR))
+    p_all.add_argument("--local-fallback", default=None)
+    p_all.add_argument("--force", action="store_true")
+    p_all.add_argument("--no-extract", action="store_true")
+    p_all.add_argument("--csv-out", default=str(CATALOG_CSV_PATH))
+    p_all.add_argument("--md-out", default=str(CATALOG_MD_PATH))
+    p_all.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_all.add_argument("--parquet-dir", default=str(PARQUET_DIR))
+    p_all.add_argument("--no-parquet", action="store_true")
+    p_all.add_argument("--tolerance", type=float, default=1.0)
+    p_all.add_argument("--no-enrich-cnpj", action="store_true")
+    p_all.add_argument("--max-api-lookups", type=int, default=25)
+    p_all.add_argument("--exports-dir", default=str(EXPORTS_DIR))
+    p_all.add_argument("--top-n", type=int, default=50)
+    p_all.set_defaults(func=_cmd_all)
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """CLI entry point."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

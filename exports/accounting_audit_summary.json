@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-11-28T14:48:06.516989+00:00",
+  "country_code": "BR",
+  "regulator": "SUSEP",
+  "currency": "BRL",
+  "balance_sheet_equation_check": {
+    "source_table": "gold.audit_accounting_balance",
+    "total_entity_months_checked": 55663,
+    "balanced_count": 55096,
+    "mismatch_count": 567,
+    "pass_rate_pct": 98.98,
+    "max_abs_diff": 637687214.73,
+    "tolerance": 1.0,
+    "top_mismatches": [
+      {
+        "reference_month": "201110",
+        "coenti": "06751",
+        "diff": 637687214.73
+      },
+      {
+        "reference_month": "202404",
+        "coenti": "31551",
+        "diff": 369234125.12
+      },
+      {
+        "reference_month": "201109",
+        "coenti": "05908",
+        "diff": 292568977.88
+      },
+      {
+        "reference_month": "201106",
+        "coenti": "05908",
+        "diff": 279148760.78
+      },
+      {
+        "reference_month": "201202",
+        "coenti": "05444",
+        "diff": -212026370.05
+      },
+      {
+        "reference_month": "202406",
+        "coenti": "05886",
+        "diff": -110700574.32
+      },
+      {
+        "reference_month": "202407",
+        "coenti": "05886",
+        "diff": -94888885.95
+      },
+      {
+        "reference_month": "202308",
+        "coenti": "20141",
+        "diff": -63064524.54
+      },
+      {
+        "reference_month": "202310",
+        "coenti": "20141",
+        "diff": -63064524.54
+      },
+      {
+        "reference_month": "202408",
+        "coenti": "05886",
+        "diff": -55332397.74
+      },
+      {
+        "reference_month": "202405",
+        "coenti": "05886",
+        "diff": -52683784.52
+      },
+      {
+        "reference_month": "202001",
+        "coenti": "05495",
+        "diff": 40147681.77
+      },
+      {
+        "reference_month": "201202",
+        "coenti": "06858",
+        "diff": 33947562.04
+      },
+      {
+        "reference_month": "202602",
+        "coenti": "37729",
+        "diff": -31638000.0
+      },
+      {
+        "reference_month": "201905",
+        "coenti": "32875",
+        "diff": 28482691.0
+      },
+      {
+        "reference_month": "201704",
+        "coenti": "05720",
+        "diff": 24885411.16
+      },
+      {
+        "reference_month": "202404",
+        "coenti": "02101",
+        "diff": 22658611.35
+      },
+      {
+        "reference_month": "202601",
+        "coenti": "24872",
+        "diff": 20000000.0
+      },
+      {
+        "reference_month": "202506",
+        "coenti": "06033",
+        "diff": -19412490.67
+      },
+      {
+        "reference_month": "201701",
+        "coenti": "06513",
+        "diff": 18178947.34
+      }
+    ]
+  },
+  "solvency_completeness": {
+    "source_table": "gold.gold_solvency",
+    "total_records": 58192,
+    "missing_pla_count": 0,
+    "missing_cmr_count": 0,
+    "below_100pct_solvency_count": 340
+  },
+  "economic_groups_resolution": {
+    "total_entities": 771,
+    "missing_cnpj_count": 539,
+    "counts_by_source_rule": {
+      "independent_split": 591,
+      "manual_override": 5,
+      "susep_official": 175
+    }
+  },
+  "data_quality_flags": [
+    {
+      "code": "BALANCE_SHEET_MISMATCH",
+      "severity": "warning",
+      "count": 567,
+      "message": "567 registros apresentaram diferenca superior a R$ 1,00 em Ativo = Passivo + PL."
+    },
+    {
+      "code": "SOLVENCY_BELOW_100_PCT",
+      "severity": "info",
+      "count": 340,
+      "message": "Registros historicos com PLA inferior ao CMR (indice < 100%)."
+    }
+  ]
+}

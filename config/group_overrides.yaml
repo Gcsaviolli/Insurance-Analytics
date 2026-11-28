@@ -1,0 +1,72 @@
+schema_version: "1.0"
+description: "Versioned manual economic group overrides for Brazilian insurance market (public M&A and corporate control adjustments)"
+updated_at: "2026-11-28"
+
+generic_buckets:
+  codes:
+    - "01225"
+    - "1225"
+    - "99999"
+    - "00000"
+    - ""
+  names:
+    - "INDEPENDENTES"
+    - "INDEPENDENTE"
+    - "OUTROS"
+    - "OUTROS GRUPOS"
+    - "SEM GRUPO"
+    - "NAO INFORMADO"
+    - "NÃO INFORMADO"
+    - "NAO CLASSIFICADO"
+    - ""
+
+overrides:
+  - coenti: "05185"
+    cnpj: "61550141000172"
+    entity_hint: "LIBERTY SEGUROS S.A. / YELUM SEGURADORA S.A."
+    resolved_group_id: "GRP_HDI_TALANX"
+    resolved_group_name: "HDI / TALANX"
+    effective_from: "2023-11-01"
+    effective_to: null
+    reason: "Aquisicao da operacao brasileira da Liberty Seguros (atual Yelum Seguradora) pelo grupo Talanx/HDI aprovada pelo CADE e SUSEP."
+    evidence: "Ato de Concentracao CADE 08700.004403/2023-01 e comunicados publicos Talanx/HDI (nov/2023)."
+
+  - coenti: "06572"
+    cnpj: "29980158000157"
+    entity_hint: "HDI SEGUROS S.A."
+    resolved_group_id: "GRP_HDI_TALANX"
+    resolved_group_name: "HDI / TALANX"
+    effective_from: "2023-11-01"
+    effective_to: null
+    reason: "Consolidacao das operacoes brasileiras da HDI Seguros sob o grupo controlador Talanx/HDI."
+    evidence: "Estrutura societaria publica Talanx AG / HDI International AG."
+
+  - coenti: "01571"
+    cnpj: "18096627000153"
+    entity_hint: "HDI GLOBAL SEGUROS S.A."
+    resolved_group_id: "GRP_HDI_TALANX"
+    resolved_group_name: "HDI / TALANX"
+    effective_from: "2023-11-01"
+    effective_to: null
+    reason: "Consolidacao da HDI Global Seguros sob o grupo controlador Talanx/HDI."
+    evidence: "Estrutura societaria publica Talanx AG / HDI Global SE."
+
+  - coenti: "05355"
+    cnpj: "33448150000111"
+    entity_hint: "AZUL COMPANHIA DE SEGUROS GERAIS"
+    resolved_group_id: "GRP_PORTO_SEGURO"
+    resolved_group_name: "PORTO SEGURO"
+    effective_from: "2003-01-01"
+    effective_to: null
+    reason: "Controlada integral da Porto Seguro S.A. (B3: PSSA3), consolidada no grupo economico Porto."
+    evidence: "Formulario de Referencia CVM / Porto Seguro S.A. (B3: PSSA3)."
+
+  - coenti: "03182"
+    cnpj: "08816067000100"
+    entity_hint: "ITAU SEGUROS DE AUTO E RESIDENCIA S.A."
+    resolved_group_id: "GRP_PORTO_SEGURO"
+    resolved_group_name: "PORTO SEGURO"
+    effective_from: "2009-11-01"
+    effective_to: null
+    reason: "Operacao de seguro auto e residencia controlada pela Porto Seguro S.A. no ambito da associacao com Itau Unibanco."
+    evidence: "Formulario de Referencia CVM / Porto Seguro S.A. (B3: PSSA3)."

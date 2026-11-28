@@ -1,0 +1,665 @@
+"""Gold analytical models (v1) for Insurance Analytics (Brazil SUSEP/SES, LatAm-extensible)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import duckdb
+
+from etl.config import DEFAULT_MARKET, DUCKDB_PATH, PARQUET_DIR, MarketMetadata
+
+
+@dataclass
+class GoldModelsSummary:
+    """Row counts for all materialized Gold analytical tables."""
+
+    dim_accounts: int
+    dim_entities: int
+    dim_lines_of_business: int
+    gold_balance_sheet: int
+    gold_income_statement: int
+    gold_solvency: int
+    gold_insurance_operations: int
+    gold_lob_monthly: int
+    gold_lob_yearly: int
+
+
+def _sql_str(val: str) -> str:
+    return "'" + val.replace("'", "''") + "'"
+
+
+def build_gold_models(
+    db_path: Path = DUCKDB_PATH,
+    parquet_dir: Path = PARQUET_DIR,
+    export_parquet: bool = True,
+    market: MarketMetadata = DEFAULT_MARKET,
+) -> GoldModelsSummary:
+    """Build all Gold dimensions, analytical tables, views, and Parquet exports."""
+    db_path = Path(db_path)
+    parquet_dir = Path(parquet_dir)
+    if not db_path.exists():
+        raise FileNotFoundError(f"DuckDB warehouse not found: {db_path}")
+
+    parquet_gold_dir = parquet_dir / "gold"
+    if export_parquet:
+        parquet_gold_dir.mkdir(parents=True, exist_ok=True)
+
+    cc = _sql_str(market.country_code)
+    reg = _sql_str(market.regulator)
+    cur = _sql_str(market.currency)
+    std = _sql_str(market.reporting_standard)
+
+    with duckdb.connect(str(db_path)) as con:
+        con.execute("CREATE SCHEMA IF NOT EXISTS gold")
+
+        # 1. Dimensions
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.dim_accounts AS
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {std} AS reporting_standard,
+                TRIM(nuquad) AS quadro,
+                TRIM(nuitem) AS account_id,
+                TRIM(noitem) AS account_name,
+                LENGTH(RTRIM(noitem)) - LENGTH(TRIM(noitem)) AS indent_level,
+                COALESCE(NULLIF(TRIM(mercado), ''), 'TODOS') AS mercado,
+                TRIM(inivigencia) AS inivigencia,
+                TRIM(fimvigencia) AS fimvigencia,
+                (TRIM(fimvigencia) >= '202601') AS is_active
+            FROM bronze.ses_campos
+            """
+        )
+
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.dim_lines_of_business AS
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                TRIM(r.coramo) AS coramo,
+                TRIM(r.noramo) AS line_of_business_name,
+                LPAD(TRIM(g.gracodigo), 2, '0') AS lob_group_code,
+                TRIM(g.granome) AS lob_group_name
+            FROM bronze.ses_ramos r
+            LEFT JOIN bronze.ses_gruposramos g
+                ON LEFT(TRIM(r.coramo), 2) = LPAD(TRIM(g.gracodigo), 2, '0')
+            """
+        )
+
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.dim_entities AS
+            WITH latest_grp AS (
+                SELECT
+                    coenti,
+                    noenti,
+                    cogrupo,
+                    nogrupo,
+                    damesano,
+                    ROW_NUMBER() OVER (PARTITION BY coenti ORDER BY damesano DESC) AS rn
+                FROM bronze.ses_grupos_economicos
+            )
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                LPAD(TRIM(c.coenti), 5, '0') AS coenti,
+                COALESCE(NULLIF(TRIM(c.noenti), ''), TRIM(g.noenti)) AS entity_name,
+                COALESCE(NULLIF(TRIM(g.cogrupo), ''), NULLIF(TRIM(c.cogrupo), '')) AS official_cogrupo,
+                COALESCE(NULLIF(TRIM(g.nogrupo), ''), NULLIF(TRIM(c.nogrupo), '')) AS official_nogrupo,
+                g.damesano AS latest_group_month
+            FROM bronze.ses_cias c
+            LEFT JOIN latest_grp g
+                ON LPAD(TRIM(c.coenti), 5, '0') = LPAD(TRIM(g.coenti), 5, '0')
+                AND g.rn = 1
+            """
+        )
+
+        # 2. Gold Model 1: Balance Sheet (Quadros 22A Ativo, 22P Passivo/PL) monthly by entity
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.gold_balance_sheet AS
+            WITH agg AS (
+                SELECT
+                    damesano AS reference_month,
+                    LPAD(coenti, 5, '0') AS coenti,
+                    SUM(CASE WHEN quadro = '22A' AND cmpid = '1039' THEN valor END) AS total_assets,
+                    SUM(CASE WHEN quadro = '22P' AND cmpid = '1600' THEN valor END) AS total_liabilities_and_equity,
+                    SUM(CASE WHEN quadro = '22P' AND cmpid IN ('3333', '1555') THEN valor END) AS total_equity,
+                    SUM(
+                        CASE
+                            WHEN quadro = '22P' AND cmpid IN (
+                                '3228', '3251', '3268', '3291', '3306',
+                                '3319', '6100', '6125', '13740', '13745'
+                            ) THEN valor
+                            ELSE 0.0
+                        END
+                    ) AS technical_provisions
+                FROM bronze.ses_balanco
+                WHERE quadro IN ('22A', '22P')
+                  AND damesano >= '199901'
+                  AND cmpid IN (
+                      '1039', '1600', '3333', '1555',
+                      '3228', '3251', '3268', '3291', '3306',
+                      '3319', '6100', '6125', '13740', '13745'
+                  )
+                GROUP BY damesano, LPAD(coenti, 5, '0')
+            )
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                reference_month,
+                coenti,
+                total_assets,
+                total_liabilities_and_equity,
+                total_equity,
+                CASE
+                    WHEN total_liabilities_and_equity IS NOT NULL
+                    THEN total_liabilities_and_equity - COALESCE(total_equity, 0.0)
+                    ELSE NULL
+                END AS total_liabilities,
+                technical_provisions,
+                CASE
+                    WHEN total_assets IS NOT NULL AND total_liabilities_and_equity IS NOT NULL
+                    THEN total_assets - total_liabilities_and_equity
+                    ELSE NULL
+                END AS balance_diff,
+                CASE
+                    WHEN total_assets IS NOT NULL AND total_liabilities_and_equity IS NOT NULL
+                    THEN ABS(total_assets - total_liabilities_and_equity) <= 1.0
+                    ELSE NULL
+                END AS is_balanced
+            FROM agg
+            WHERE total_assets IS NOT NULL OR total_liabilities_and_equity IS NOT NULL
+            ORDER BY reference_month, coenti
+            """
+        )
+
+        # Line-level analytical view for Balance Sheet (Quadros 22A & 22P)
+        con.execute(
+            f"""
+            CREATE OR REPLACE VIEW gold.fact_balance_sheet_lines AS
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                b.damesano AS reference_month,
+                LPAD(b.coenti, 5, '0') AS coenti,
+                b.quadro,
+                b.cmpid AS account_id,
+                a.account_name,
+                a.indent_level,
+                b.valor AS amount
+            FROM bronze.ses_balanco b
+            LEFT JOIN gold.dim_accounts a
+                ON b.quadro = a.quadro
+                AND b.cmpid = a.account_id
+                AND b.damesano BETWEEN a.inivigencia AND a.fimvigencia
+            WHERE b.quadro IN ('22A', '22P')
+            """
+        )
+
+        # 3. Gold Model 2: Income Statement / DRE (Quadro 23) monthly & YTD by entity
+        # Note: SUSEP Quadro 23 values are published as cumulative Year-to-Date (YTD).
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.gold_income_statement AS
+            WITH ytd AS (
+                SELECT
+                    damesano AS reference_month,
+                    LEFT(damesano, 4) AS ref_year,
+                    RIGHT(damesano, 2) AS ref_month_num,
+                    LPAD(coenti, 5, '0') AS coenti,
+                    SUM(CASE WHEN cmpid IN ('518', '6579') THEN valor END) AS net_income_ytd,
+                    SUM(CASE WHEN cmpid IN ('4027', '6565', '527') THEN valor END) AS earned_premiums_ytd,
+                    SUM(CASE WHEN cmpid IN ('6331', '6573', '555') THEN valor END) AS operating_result_ytd,
+                    SUM(CASE WHEN cmpid IN ('6322', '6571', '541') THEN valor END) AS financial_result_ytd
+                FROM bronze.ses_balanco
+                WHERE quadro = '23'
+                  AND damesano >= '199901'
+                  AND cmpid IN ('518', '6579', '4027', '6565', '527', '6331', '6573', '555', '6322', '6571', '541')
+                GROUP BY damesano, LEFT(damesano, 4), RIGHT(damesano, 2), LPAD(coenti, 5, '0')
+            )
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                reference_month,
+                coenti,
+                CASE
+                    WHEN ref_month_num = '01' THEN net_income_ytd
+                    ELSE net_income_ytd - COALESCE(
+                        LAG(net_income_ytd) OVER (PARTITION BY coenti, ref_year ORDER BY reference_month),
+                        0.0
+                    )
+                END AS net_income_monthly,
+                net_income_ytd,
+                CASE
+                    WHEN ref_month_num = '01' THEN earned_premiums_ytd
+                    ELSE earned_premiums_ytd - COALESCE(
+                        LAG(earned_premiums_ytd) OVER (PARTITION BY coenti, ref_year ORDER BY reference_month),
+                        0.0
+                    )
+                END AS earned_premiums_monthly,
+                earned_premiums_ytd,
+                CASE
+                    WHEN ref_month_num = '01' THEN operating_result_ytd
+                    ELSE operating_result_ytd - COALESCE(
+                        LAG(operating_result_ytd) OVER (PARTITION BY coenti, ref_year ORDER BY reference_month),
+                        0.0
+                    )
+                END AS operating_result_monthly,
+                operating_result_ytd,
+                CASE
+                    WHEN ref_month_num = '01' THEN financial_result_ytd
+                    ELSE financial_result_ytd - COALESCE(
+                        LAG(financial_result_ytd) OVER (PARTITION BY coenti, ref_year ORDER BY reference_month),
+                        0.0
+                    )
+                END AS financial_result_monthly,
+                financial_result_ytd
+            FROM ytd
+            WHERE net_income_ytd IS NOT NULL
+               OR earned_premiums_ytd IS NOT NULL
+               OR operating_result_ytd IS NOT NULL
+            ORDER BY reference_month, coenti
+            """
+        )
+
+        # Line-level analytical view for Income Statement (Quadro 23) with monthly & YTD
+        con.execute(
+            f"""
+            CREATE OR REPLACE VIEW gold.fact_income_statement_lines AS
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                b.damesano AS reference_month,
+                LPAD(b.coenti, 5, '0') AS coenti,
+                b.cmpid AS account_id,
+                a.account_name,
+                a.indent_level,
+                b.valor AS ytd_amount,
+                CASE
+                    WHEN RIGHT(b.damesano, 2) = '01' THEN b.valor
+                    ELSE b.valor - COALESCE(
+                        LAG(b.valor) OVER (
+                            PARTITION BY LPAD(b.coenti, 5, '0'), b.cmpid, LEFT(b.damesano, 4)
+                            ORDER BY b.damesano
+                        ),
+                        0.0
+                    )
+                END AS monthly_amount
+            FROM bronze.ses_balanco b
+            LEFT JOIN gold.dim_accounts a
+                ON a.quadro = '23'
+                AND b.cmpid = a.account_id
+                AND b.damesano BETWEEN a.inivigencia AND a.fimvigencia
+            WHERE b.quadro = '23'
+            """
+        )
+
+        # 4. Gold Model 3: Solvency (Ses_pl_margem: PLA, CMR, Solvency Ratio)
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.gold_solvency AS
+            WITH base AS (
+                SELECT
+                    damesano AS reference_month,
+                    LPAD(coenti, 5, '0') AS coenti,
+                    pl,
+                    ajustescontabeis AS accounting_adjustments,
+                    plajustado AS pla_legacy,
+                    ajusteseconomicos AS economic_adjustments,
+                    novopla AS novo_pla,
+                    CASE
+                        WHEN damesano >= '201501' AND novopla IS NOT NULL AND novopla <> 0 THEN novopla
+                        WHEN novopla IS NOT NULL AND novopla <> 0 THEN novopla
+                        ELSE plajustado
+                    END AS pla,
+                    margem AS margin_legacy,
+                    cmr
+                FROM bronze.ses_pl_margem
+            )
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                reference_month,
+                coenti,
+                pl,
+                accounting_adjustments,
+                pla_legacy,
+                economic_adjustments,
+                novo_pla,
+                pla,
+                margin_legacy,
+                cmr,
+                CASE WHEN cmr > 0 THEN pla / cmr ELSE NULL END AS solvency_ratio,
+                CASE WHEN pla IS NOT NULL AND cmr IS NOT NULL THEN pla - cmr ELSE NULL END AS solvency_surplus,
+                CASE WHEN cmr > 0 AND pla IS NOT NULL THEN (pla >= cmr) ELSE NULL END AS is_compliant
+            FROM base
+            ORDER BY reference_month, coenti
+            """
+        )
+
+        # 5. Gold Model 4: Insurance Operations by Line of Business (SES_Seguros)
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.gold_insurance_operations AS
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                s.damesano AS reference_month,
+                LPAD(s.coenti, 5, '0') AS coenti,
+                LPAD(s.cogrupo, 5, '0') AS cogrupo,
+                s.coramo,
+                lob.line_of_business_name,
+                lob.lob_group_code,
+                lob.lob_group_name,
+                s.premio_direto AS direct_premiums,
+                s.premio_de_seguros AS insurance_premiums,
+                s.premio_retido AS retained_premiums,
+                s.premio_ganho AS earned_premiums,
+                s.sinistro_direto AS direct_claims,
+                s.sinistro_retido AS retained_claims,
+                s.sinistro_ocorrido AS incurred_claims,
+                s.desp_com AS commission_expense,
+                s.despesa_resseguros AS reinsurance_expense,
+                s.receita_resseguro AS reinsurance_revenue,
+                CASE
+                    WHEN s.premio_ganho > 0 THEN s.sinistro_ocorrido / s.premio_ganho
+                    ELSE NULL
+                END AS loss_ratio,
+                CASE
+                    WHEN s.premio_ganho > 0 THEN s.desp_com / s.premio_ganho
+                    ELSE NULL
+                END AS commission_ratio
+            FROM bronze.ses_seguros s
+            LEFT JOIN gold.dim_lines_of_business lob
+                ON TRIM(s.coramo) = lob.coramo
+            ORDER BY s.damesano, LPAD(s.coenti, 5, '0'), s.coramo
+            """
+        )
+
+        # 6. Gold Model 5: LoB Monthly Analytics (Entity x Month x Ramo / Macro-Ramo)
+        # Official SUSEP definitions from Documentacao_das_tabelas.rtf (Ses_seguros.csv):
+        # - premio_emitido2 (post-201312): Premios Emitidos bruto de resseguro
+        # - premio_ganho: Premio Ganho bruto de resseguro
+        # - sinistro_ocorrido: Sinistros Ocorridos bruto de resseguro
+        # - desp_com: Despesa Comercial (aquisicao/comissoes)
+        # - receita_resseguro / despesa_resseguros: recuperacoes e cessoes/ajustes de resseguro
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.gold_lob_monthly AS
+            WITH base AS (
+                SELECT
+                    s.damesano AS reference_month,
+                    LEFT(s.damesano, 4) AS reference_year,
+                    LPAD(s.coenti, 5, '0') AS coenti,
+                    TRIM(s.coramo) AS coramo,
+                    lob.line_of_business_name,
+                    lob.lob_group_code,
+                    lob.lob_group_name,
+                    SUM(
+                        CASE
+                            WHEN s.damesano >= '201312'
+                            THEN COALESCE(s.premio_emitido2, s.premio_de_seguros, s.premio_direto, 0.0)
+                            ELSE COALESCE(NULLIF(s.premio_de_seguros, 0.0), s.premio_direto, 0.0)
+                        END
+                    ) AS issued_premium,
+                    SUM(COALESCE(s.premio_direto, 0.0)) AS direct_premiums,
+                    SUM(COALESCE(s.premio_de_seguros, 0.0)) AS insurance_premiums,
+                    SUM(COALESCE(s.premio_emitido_cap, 0.0)) AS issued_premium_cap,
+                    SUM(COALESCE(s.premio_retido, 0.0)) AS retained_premiums,
+                    SUM(COALESCE(s.premio_ganho, 0.0)) AS earned_premiums,
+                    SUM(COALESCE(s.sinistro_ocorrido, 0.0)) AS incurred_claims,
+                    SUM(COALESCE(s.sinistros_ocorridos_cap, 0.0)) AS incurred_claims_cap,
+                    SUM(COALESCE(s.recuperacao_sinistros_ocorridos_cap, 0.0)) AS claims_recovery_cap,
+                    SUM(COALESCE(s.desp_com, 0.0)) AS commission_expense,
+                    SUM(COALESCE(s.despesa_resseguros, 0.0)) AS reinsurance_expense,
+                    SUM(COALESCE(s.receita_resseguro, 0.0)) AS reinsurance_revenue,
+                    SUM(COALESCE(s.rvne, 0.0)) AS rvne
+                FROM bronze.ses_seguros s
+                LEFT JOIN gold.dim_lines_of_business lob
+                    ON TRIM(s.coramo) = lob.coramo
+                GROUP BY
+                    s.damesano,
+                    LEFT(s.damesano, 4),
+                    LPAD(s.coenti, 5, '0'),
+                    TRIM(s.coramo),
+                    lob.line_of_business_name,
+                    lob.lob_group_code,
+                    lob.lob_group_name
+            ),
+            enriched AS (
+                SELECT
+                    *,
+                    (reinsurance_revenue - reinsurance_expense) AS reinsurance_net_result,
+                    (earned_premiums + reinsurance_revenue + claims_recovery_cap) AS total_revenues,
+                    (incurred_claims + commission_expense + reinsurance_expense + incurred_claims_cap) AS total_expenses,
+                    SUM(issued_premium) OVER (PARTITION BY reference_month) AS market_issued_total,
+                    SUM(issued_premium) OVER (PARTITION BY reference_month, coramo) AS lob_issued_total,
+                    SUM(issued_premium) OVER (PARTITION BY reference_month, lob_group_code) AS lob_group_issued_total
+                FROM base
+            )
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                reference_month,
+                reference_year,
+                coenti,
+                coramo,
+                line_of_business_name,
+                lob_group_code,
+                lob_group_name,
+                issued_premium,
+                direct_premiums,
+                insurance_premiums,
+                issued_premium_cap,
+                retained_premiums,
+                earned_premiums,
+                incurred_claims,
+                incurred_claims_cap,
+                claims_recovery_cap,
+                commission_expense,
+                reinsurance_expense,
+                reinsurance_revenue,
+                reinsurance_net_result,
+                rvne,
+                total_revenues,
+                total_expenses,
+                (total_revenues - total_expenses) AS underwriting_result,
+                CASE
+                    WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS loss_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS expense_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0
+                    THEN ((incurred_claims + commission_expense) / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS combined_ratio_pct,
+                CASE
+                    WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_total_pct,
+                CASE
+                    WHEN lob_issued_total > 0 THEN (issued_premium / lob_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_lob_pct,
+                CASE
+                    WHEN lob_group_issued_total > 0 THEN (issued_premium / lob_group_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_lob_group_pct
+            FROM enriched
+            ORDER BY reference_month, coenti, coramo
+            """
+        )
+
+        # 7. Gold Model 6: LoB Yearly / YTD Analytics (Entity x Year x Ramo / Macro-Ramo)
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.gold_lob_yearly AS
+            WITH yr_meta AS (
+                SELECT
+                    reference_year,
+                    COUNT(DISTINCT reference_month) AS year_months_available,
+                    MAX(reference_month) AS latest_month_in_year
+                FROM gold.gold_lob_monthly
+                GROUP BY reference_year
+            ),
+            agg AS (
+                SELECT
+                    m.reference_year,
+                    ym.year_months_available,
+                    ym.latest_month_in_year,
+                    (ym.year_months_available < 12) AS is_ytd,
+                    m.coenti,
+                    m.coramo,
+                    m.line_of_business_name,
+                    m.lob_group_code,
+                    m.lob_group_name,
+                    COUNT(DISTINCT m.reference_month) AS entity_months_reported,
+                    SUM(m.issued_premium) AS issued_premium,
+                    SUM(m.direct_premiums) AS direct_premiums,
+                    SUM(m.insurance_premiums) AS insurance_premiums,
+                    SUM(m.issued_premium_cap) AS issued_premium_cap,
+                    SUM(m.retained_premiums) AS retained_premiums,
+                    SUM(m.earned_premiums) AS earned_premiums,
+                    SUM(m.incurred_claims) AS incurred_claims,
+                    SUM(m.incurred_claims_cap) AS incurred_claims_cap,
+                    SUM(m.claims_recovery_cap) AS claims_recovery_cap,
+                    SUM(m.commission_expense) AS commission_expense,
+                    SUM(m.reinsurance_expense) AS reinsurance_expense,
+                    SUM(m.reinsurance_revenue) AS reinsurance_revenue,
+                    SUM(m.reinsurance_net_result) AS reinsurance_net_result,
+                    SUM(m.rvne) AS rvne,
+                    SUM(m.total_revenues) AS total_revenues,
+                    SUM(m.total_expenses) AS total_expenses,
+                    SUM(m.underwriting_result) AS underwriting_result
+                FROM gold.gold_lob_monthly m
+                JOIN yr_meta ym ON m.reference_year = ym.reference_year
+                GROUP BY
+                    m.reference_year,
+                    ym.year_months_available,
+                    ym.latest_month_in_year,
+                    m.coenti,
+                    m.coramo,
+                    m.line_of_business_name,
+                    m.lob_group_code,
+                    m.lob_group_name
+            ),
+            with_shares AS (
+                SELECT
+                    *,
+                    SUM(issued_premium) OVER (PARTITION BY reference_year) AS market_issued_total,
+                    SUM(issued_premium) OVER (PARTITION BY reference_year, coramo) AS lob_issued_total,
+                    SUM(issued_premium) OVER (PARTITION BY reference_year, lob_group_code) AS lob_group_issued_total
+                FROM agg
+            )
+            SELECT
+                {cc} AS country_code,
+                {reg} AS regulator,
+                {cur} AS currency,
+                {std} AS reporting_standard,
+                reference_year,
+                year_months_available,
+                latest_month_in_year,
+                is_ytd,
+                coenti,
+                coramo,
+                line_of_business_name,
+                lob_group_code,
+                lob_group_name,
+                entity_months_reported,
+                issued_premium,
+                direct_premiums,
+                insurance_premiums,
+                issued_premium_cap,
+                retained_premiums,
+                earned_premiums,
+                incurred_claims,
+                incurred_claims_cap,
+                claims_recovery_cap,
+                commission_expense,
+                reinsurance_expense,
+                reinsurance_revenue,
+                reinsurance_net_result,
+                rvne,
+                total_revenues,
+                total_expenses,
+                underwriting_result,
+                CASE
+                    WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS loss_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS expense_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0
+                    THEN ((incurred_claims + commission_expense) / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS combined_ratio_pct,
+                CASE
+                    WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_total_pct,
+                CASE
+                    WHEN lob_issued_total > 0 THEN (issued_premium / lob_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_lob_pct,
+                CASE
+                    WHEN lob_group_issued_total > 0 THEN (issued_premium / lob_group_issued_total) * 100.0
+                    ELSE NULL
+                END AS market_share_lob_group_pct
+            FROM with_shares
+            ORDER BY reference_year, issued_premium DESC, coenti, coramo
+            """
+        )
+
+        # Expose convenience views in main schema for downstream consumers (groups-engine, notebooks, SQL)
+        materialized_tables = [
+            "dim_accounts",
+            "dim_entities",
+            "dim_lines_of_business",
+            "gold_balance_sheet",
+            "gold_income_statement",
+            "gold_solvency",
+            "gold_insurance_operations",
+            "gold_lob_monthly",
+            "gold_lob_yearly",
+        ]
+        for tbl in materialized_tables:
+            con.execute(f"CREATE OR REPLACE VIEW main.{tbl} AS SELECT * FROM gold.{tbl}")
+            if export_parquet:
+                pq_path = (parquet_gold_dir / f"{tbl}.parquet").resolve().as_posix()
+                con.execute(
+                    f"COPY gold.{tbl} TO {_sql_str(pq_path)} (FORMAT PARQUET, COMPRESSION ZSTD)"
+                )
+
+        counts = {
+            tbl: int(con.execute(f"SELECT COUNT(*) FROM gold.{tbl}").fetchone()[0])
+            for tbl in materialized_tables
+        }
+
+    return GoldModelsSummary(**counts)

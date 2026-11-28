@@ -1,0 +1,275 @@
+"""Unit and integration tests for Insurance Analytics ETL core modules."""
+
+from __future__ import annotations
+
+import csv
+import json
+import zipfile
+from pathlib import Path
+
+import duckdb
+import pytest
+
+from etl.accounting import run_accounting_validation
+from etl.catalog import generate_ses_catalog
+from etl.cli import build_parser
+from etl.download import compute_sha256, download_base_completa, extract_base_completa
+from etl.ingest import ingest_bronze_layer, normalize_table_name
+from etl.models import build_gold_models
+
+
+def _create_synthetic_susep_csvs(extract_dir: Path) -> None:
+    """Create minimal synthetic SUSEP CSVs covering all Bronze/Gold/Accounting paths."""
+    extract_dir.mkdir(parents=True, exist_ok=True)
+
+    (extract_dir / "Ses_campos.csv").write_text(
+        "nuitem;noitem;nuquad;mercado;inivigencia;fimvigencia\n"
+        "1039;     TOTAL DO ATIVO;22A;;199901;210001\n"
+        "1600;     TOTAL DO PASSIVO;22P;;199901;210001\n"
+        "3333;  PATRIMÔNIO LÍQUIDO;22P;;200301;210001\n"
+        "3228;  PROVISÕES TÉCNICAS - SEGUROS;22P;;200301;210001\n"
+        "518;(=) LUCRO LÍQUIDO / PREJUÍZO;23;;199901;210001\n"
+        "4027;PRÊMIOS GANHOS;23;;200301;210001\n"
+        "6331;(=) RESULTADO OPERACIONAL;23;;200801;210001\n"
+        "6322;(+) RESULTADO FINANCEIRO;23;;200801;210001\n"
+        "9990;CONTA ENCERRADA;22A;;200001;201012\n",
+        encoding="cp1252",
+    )
+
+    (extract_dir / "SES_Balanco.csv").write_text(
+        "coenti;damesano;cmpid;valor;seq;quadro\n"
+        # Entity 00001: balanced in 202601 & 202602, cumulative YTD in Quadro 23
+        "00001;202601;1039;1000,50;1;22A\n"
+        "00001;202601;1600;1000,50;1;22P\n"
+        "00001;202601;3333;300,50;2;22P\n"
+        "00001;202601;3228;500,00;3;22P\n"
+        "00001;202601;518;100,00;1;23\n"
+        "00001;202601;4027;400,00;2;23\n"
+        "00001;202601;6331;120,00;3;23\n"
+        "00001;202601;6322;30,00;4;23\n"
+        "00001;202602;1039;1200,00;1;22A\n"
+        "00001;202602;1600;1200,00;1;22P\n"
+        "00001;202602;3333;350,00;2;22P\n"
+        "00001;202602;518;260,00;1;23\n"
+        "00001;202602;4027;850,00;2;23\n"
+        "00001;202602;6331;300,00;3;23\n"
+        "00001;202602;6322;70,00;4;23\n"
+        # Out-of-window account and unknown account for validity check
+        "00001;202602;9990;10,00;9;22A\n"
+        "00001;202602;88888;5,00;10;22A\n"
+        # Entity 00002: deliberate mismatch of R$ 50.00
+        "00002;202602;1039;500,00;1;22A\n"
+        "00002;202602;1600;450,00;1;22P\n"
+        "00002;202602;3333;150,00;2;22P\n",
+        encoding="cp1252",
+    )
+
+    (extract_dir / "Ses_pl_margem.csv").write_text(
+        "coenti;damesano;plajustado;margem;pl;AjustesContabeis;AjustesEconomicos;NovoPla;CMR\n"
+        "00001;202602;280,00;0;350,00;-70,00;20,00;300,00;150,00\n"
+        "00002;202602;80,00;0;150,00;-70,00;0;80,00;100,00\n",
+        encoding="cp1252",
+    )
+
+    (extract_dir / "Ses_seguros.csv").write_text(
+        "damesano;coenti;cogrupo;coramo;premio_direto;premio_de_seguros;premio_retido;"
+        "premio_ganho;sinistro_direto;sinistro_retido;desp_com;premio_emitido2;"
+        "premio_emitido_cap;despesa_resseguros;sinistro_ocorrido;receita_resseguro;"
+        "sinistros_ocorridos_cap;recuperacao_sinistros_ocorridos_cap;rvne;conveniodpvat;consorciosefundos\n"
+        "202601;00001;01001;0531;600,00;600,00;540,00;500,00;250,00;220,00;100,00;600,00;0;50,00;250,00;20,00;0;0;0;0;0\n"
+        "202602;00001;01001;0531;1000,00;1000,00;900,00;800,00;400,00;360,00;160,00;1000,00;0;100,00;400,00;40,00;0;0;0;0;0\n"
+        "202602;00002;01225;0531;400,00;400,00;360,00;0,00;100,00;90,00;80,00;400,00;0;0,00;100,00;0,00;0;0;0;0;0\n",
+        encoding="cp1252",
+    )
+
+    (extract_dir / "Ses_cias.csv").write_text(
+        "Coenti;Noenti;Cogrupo;Nogrupo\n"
+        "00001     ;SEGURADORA ALFA S.A.;01001;GRUPO ALFA\n"
+        "00002     ;SEGURADORA BETA S.A.;01225;INDEPENDENTE\n",
+        encoding="cp1252",
+    )
+
+    (extract_dir / "Ses_grupos_economicos.csv").write_text(
+        "damesano;coenti;noenti;cogrupo;nogrupo\n"
+        "202602;00001;SEGURADORA ALFA S.A.;01001;GRUPO ALFA\n"
+        "202602;00002;SEGURADORA BETA S.A.;01225;INDEPENDENTE\n",
+        encoding="cp1252",
+    )
+
+    (extract_dir / "Ses_ramos.csv").write_text(
+        "coramo;noramo\n"
+        "0531      ;0531 - Automóvel - Casco\n",
+        encoding="cp1252",
+    )
+
+    (extract_dir / "ses_gruposramos.csv").write_text(
+        "GRAID;GRANOME;GRACODIGO\n"
+        "5;Automóvel;05\n",
+        encoding="cp1252",
+    )
+
+    # Headerless file (matches real SUSEP LimiteRetProxVig.csv)
+    (extract_dir / "LimiteRetProxVig.csv").write_text(
+        "00001     ;SEGURADORA ALFA S.A.;0531;2500000;202602\n",
+        encoding="cp1252",
+    )
+
+
+def test_download_local_fallback_and_extract(tmp_path: Path) -> None:
+    source_zip = tmp_path / "source.zip"
+    with zipfile.ZipFile(source_zip, "w") as zf:
+        zf.writestr("Ses_diversos.csv", "descricao;valor\nTeste;1\n")
+
+    target_zip = tmp_path / "raw" / "BaseCompleta.zip"
+    manifest_path = tmp_path / "raw" / "download_manifest.json"
+
+    manifest = download_base_completa(
+        target_path=target_zip,
+        manifest_path=manifest_path,
+        local_fallback=source_zip,
+        force=True,
+    )
+    assert manifest.local_fallback_used is True
+    assert manifest.sha256 == compute_sha256(target_zip)
+    assert json.loads(manifest_path.read_text(encoding="utf-8"))["sha256"] == manifest.sha256
+
+    extracted = extract_base_completa(zip_path=target_zip, extract_dir=tmp_path / "extracted")
+    assert len(extracted) == 1
+    assert extracted[0].name == "Ses_diversos.csv"
+
+
+def test_catalog_generation(tmp_path: Path) -> None:
+    extract_dir = tmp_path / "extracted"
+    _create_synthetic_susep_csvs(extract_dir)
+
+    csv_out = tmp_path / "docs_susep" / "catalogo_contas_ses.csv"
+    md_out = tmp_path / "docs_susep" / "catalogo_contas_ses.md"
+    summary = generate_ses_catalog(
+        campos_csv_path=extract_dir / "Ses_campos.csv",
+        output_csv_path=csv_out,
+        output_md_path=md_out,
+    )
+
+    assert summary.counts_by_quadro["22A"] == 2
+    assert summary.counts_by_quadro["22P"] == 3
+    assert summary.counts_by_quadro["23"] == 4
+    assert summary.counts_by_quadro["SOLVENCIA"] == 8
+    assert csv_out.exists()
+    assert md_out.exists()
+
+    with csv_out.open("r", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == summary.total_rows
+    assert all(r["country_code"] == "BR" and r["regulator"] == "SUSEP" for r in rows)
+
+
+def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
+    extract_dir = tmp_path / "extracted"
+    _create_synthetic_susep_csvs(extract_dir)
+    db_path = tmp_path / "warehouse" / "test.duckdb"
+    parquet_dir = tmp_path / "warehouse" / "parquet"
+
+    ingested = ingest_bronze_layer(
+        extract_dir=extract_dir,
+        db_path=db_path,
+        parquet_dir=parquet_dir,
+        export_parquet=True,
+    )
+    assert len(ingested) == 9
+    assert (parquet_dir / "bronze" / "ses_balanco.parquet").exists()
+    assert (parquet_dir / "bronze" / "limiteretproxvig.parquet").exists()
+
+    gold = build_gold_models(db_path=db_path, parquet_dir=parquet_dir, export_parquet=True)
+    assert gold.gold_balance_sheet == 3
+    assert gold.gold_income_statement == 2
+    assert gold.gold_solvency == 2
+    assert gold.gold_insurance_operations == 3
+    assert gold.gold_lob_monthly == 3
+    assert gold.gold_lob_yearly == 2
+
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        # Check LatAm metadata
+        meta = con.execute(
+            "SELECT DISTINCT country_code, regulator, currency, reporting_standard "
+            "FROM gold.gold_balance_sheet"
+        ).fetchone()
+        assert meta == ("BR", "SUSEP", "BRL", "BR_SUSEP")
+
+        # Check DRE monthly de-cumulation (Jan = 100, Feb YTD = 260 -> Feb monthly = 160)
+        dre_rows = con.execute(
+            "SELECT reference_month, net_income_monthly, net_income_ytd "
+            "FROM gold.gold_income_statement WHERE coenti = '00001' ORDER BY reference_month"
+        ).fetchall()
+        assert dre_rows == [
+            ("202601", pytest.approx(100.0), pytest.approx(100.0)),
+            ("202602", pytest.approx(160.0), pytest.approx(260.0)),
+        ]
+
+        # Check Solvency ratio (00001: 300/150 = 2.0 compliant; 00002: 80/100 = 0.8 non-compliant)
+        solv_rows = con.execute(
+            "SELECT coenti, pla, cmr, solvency_ratio, is_compliant "
+            "FROM gold.gold_solvency ORDER BY coenti"
+        ).fetchall()
+        assert solv_rows[0] == ("00001", pytest.approx(300.0), pytest.approx(150.0), pytest.approx(2.0), True)
+        assert solv_rows[1] == ("00002", pytest.approx(80.0), pytest.approx(100.0), pytest.approx(0.8), False)
+
+        # Check Insurance Operations ratios (loss_ratio = 400/800 = 0.5, commission_ratio = 160/800 = 0.2)
+        ops = con.execute(
+            "SELECT loss_ratio, commission_ratio, lob_group_name "
+            "FROM gold.gold_insurance_operations WHERE coenti = '00001' AND reference_month = '202602'"
+        ).fetchone()
+        assert ops[0] == pytest.approx(0.5)
+        assert ops[1] == pytest.approx(0.2)
+        assert ops[2] == "Automóvel"
+
+        # Check LoB Yearly Analytics:
+        # Entity 00001: issued=1600, earned=1300, claims=650 (50%), comm=260 (20%), combined=70%,
+        #               reins_rev=60, reins_exp=150 -> rev=1360, exp=1060, underwriting=300
+        # Entity 00002: issued=400, earned=0 -> loss_ratio_pct IS NULL (zero-denominator guard)
+        # Market share total & LoB: 00001=80%, 00002=20%, sum=100%
+        lob_yr = con.execute(
+            "SELECT coenti, issued_premium, earned_premiums, total_revenues, total_expenses, "
+            "underwriting_result, loss_ratio_pct, expense_ratio_pct, combined_ratio_pct, "
+            "market_share_total_pct, market_share_lob_pct, market_share_lob_group_pct "
+            "FROM gold.gold_lob_yearly WHERE reference_year = '2026' ORDER BY coenti"
+        ).fetchall()
+        assert len(lob_yr) == 2
+        assert lob_yr[0] == (
+            "00001",
+            pytest.approx(1600.0),
+            pytest.approx(1300.0),
+            pytest.approx(1360.0),
+            pytest.approx(1060.0),
+            pytest.approx(300.0),
+            pytest.approx(50.0),
+            pytest.approx(20.0),
+            pytest.approx(70.0),
+            pytest.approx(80.0),
+            pytest.approx(80.0),
+            pytest.approx(80.0),
+        )
+        assert lob_yr[1][0] == "00002"
+        assert lob_yr[1][6] is None  # zero earned_premiums guard
+        assert lob_yr[0][9] + lob_yr[1][9] == pytest.approx(100.0)
+        assert lob_yr[0][10] + lob_yr[1][10] == pytest.approx(100.0)
+        assert lob_yr[0][11] + lob_yr[1][11] == pytest.approx(100.0)
+
+    audit = run_accounting_validation(db_path=db_path, tolerance=1.0)
+    assert audit.total_entity_months_checked == 3
+    assert audit.balanced_count == 2
+    assert audit.mismatch_count == 1
+    assert audit.max_abs_diff == pytest.approx(50.0)
+    assert audit.validity_out_of_window_rows == 1
+    assert audit.validity_unknown_account_rows == 1
+    assert audit.solvency_compliant_rows == 1
+    assert audit.solvency_non_compliant_rows == 1
+
+
+def test_normalize_table_name_and_cli_subcommands() -> None:
+    assert normalize_table_name("SES_Balanco.csv") == "ses_balanco"
+    assert normalize_table_name("LimiteRetProxVig.csv") == "limiteretproxvig"
+
+    parser = build_parser()
+    for cmd in ("download", "catalog", "ingest", "models", "validate", "groups", "export", "all"):
+        ns = parser.parse_args([cmd])
+        assert ns.command == cmd

@@ -1,0 +1,6297 @@
+{
+  "metadata": {
+    "generated_at": "2026-11-28T14:48:06.516989+00:00",
+    "country_code": "BR",
+    "regulator": "SUSEP",
+    "currency": "BRL",
+    "top_n": 50,
+    "latest_annual_lob_year": "2026",
+    "reference_months": {
+      "balance_sheet": "202609",
+      "income_statement": "202609",
+      "solvency": "202609",
+      "insurance_operations": "202609"
+    }
+  },
+  "by_entity": {
+    "annual_issued_premium": [
+      {
+        "rank": 1,
+        "coenti": "05886",
+        "entity_name": "PORTO SEGURO COMPANHIA DE SEGUROS GERAIS",
+        "annual_issued_premium": 18069067556.39,
+        "market_share_pct": 11.3399,
+        "loss_ratio_pct": 51.12,
+        "annual_total_revenues": 17259546644.26,
+        "annual_total_expenses": 13047647088.35,
+        "annual_technical_result": 4211899555.91
+      },
+      {
+        "rank": 2,
+        "coenti": "06190",
+        "entity_name": "TOKIO MARINE SEGURADORA S.A.",
+        "annual_issued_premium": 11060465320.73,
+        "market_share_pct": 6.9414,
+        "loss_ratio_pct": 52.25,
+        "annual_total_revenues": 11261389571.94,
+        "annual_total_expenses": 9463488803.0,
+        "annual_technical_result": 1797900768.94
+      },
+      {
+        "rank": 3,
+        "coenti": "06785",
+        "entity_name": "BRASILSEG COMPANHIA DE SEGUROS",
+        "annual_issued_premium": 10154296121.8,
+        "market_share_pct": 6.3727,
+        "loss_ratio_pct": 21.48,
+        "annual_total_revenues": 11012338748.31,
+        "annual_total_expenses": 6433653935.69,
+        "annual_technical_result": 4578684812.62
+      },
+      {
+        "rank": 4,
+        "coenti": "05177",
+        "entity_name": "ALLIANZ SEGUROS S.A.",
+        "annual_issued_premium": 9645297125.15,
+        "market_share_pct": 6.0533,
+        "loss_ratio_pct": 63.42,
+        "annual_total_revenues": 11659929371.71,
+        "annual_total_expenses": 10583281735.9,
+        "annual_technical_result": 1076647635.81
+      },
+      {
+        "rank": 5,
+        "coenti": "06238",
+        "entity_name": "MAPFRE SEGUROS GERAIS S.A.",
+        "annual_issued_premium": 8154350086.0,
+        "market_share_pct": 5.1176,
+        "loss_ratio_pct": 45.47,
+        "annual_total_revenues": 8716212310.19,
+        "annual_total_expenses": 7651694122.83,
+        "annual_technical_result": 1064518187.36
+      },
+      {
+        "rank": 6,
+        "coenti": "05312",
+        "entity_name": "BRADESCO AUTO/RE COMPANHIA DE SEGUROS",
+        "annual_issued_premium": 7742402188.49,
+        "market_share_pct": 4.859,
+        "loss_ratio_pct": 49.02,
+        "annual_total_revenues": 7635980891.42,
+        "annual_total_expenses": 5154624430.46,
+        "annual_technical_result": 2481356460.96
+      },
+      {
+        "rank": 7,
+        "coenti": "05321",
+        "entity_name": "ITAU SEGUROS S.A.",
+        "annual_issued_premium": 7074187212.26,
+        "market_share_pct": 4.4397,
+        "loss_ratio_pct": 16.82,
+        "annual_total_revenues": 5647819176.56,
+        "annual_total_expenses": 2375855582.04,
+        "annual_technical_result": 3271963594.52
+      },
+      {
+        "rank": 8,
+        "coenti": "05495",
+        "entity_name": "ZURICH MINAS BRASIL SEGUROS S.A.",
+        "annual_issued_premium": 6462880990.44,
+        "market_share_pct": 4.056,
+        "loss_ratio_pct": 28.67,
+        "annual_total_revenues": 6293552954.45,
+        "annual_total_expenses": 5110230951.75,
+        "annual_technical_result": 1183322002.7
+      },
+      {
+        "rank": 9,
+        "coenti": "05185",
+        "entity_name": "YELUM SEGUROS S.A.",
+        "annual_issued_premium": 5915457999.01,
+        "market_share_pct": 3.7125,
+        "loss_ratio_pct": 56.59,
+        "annual_total_revenues": 5631516231.31,
+        "annual_total_expenses": 4619006908.86,
+        "annual_technical_result": 1012509322.45
+      },
+      {
+        "rank": 10,
+        "coenti": "06572",
+        "entity_name": "HDI SEGUROS S.A.",
+        "annual_issued_premium": 4371683537.7,
+        "market_share_pct": 2.7436,
+        "loss_ratio_pct": 61.82,
+        "annual_total_revenues": 4548389434.2,
+        "annual_total_expenses": 3959826690.05,
+        "annual_technical_result": 588562744.15
+      },
+      {
+        "rank": 11,
+        "coenti": "05070",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "annual_issued_premium": 3855827068.96,
+        "market_share_pct": 2.4199,
+        "loss_ratio_pct": 18.55,
+        "annual_total_revenues": 4214540527.81,
+        "annual_total_expenses": 2998229797.94,
+        "annual_technical_result": 1216310729.87
+      },
+      {
+        "rank": 12,
+        "coenti": "05142",
+        "entity_name": "ICATU SEGUROS S.A",
+        "annual_issued_premium": 3750263227.67,
+        "market_share_pct": 2.3536,
+        "loss_ratio_pct": 35.59,
+        "annual_total_revenues": 3759063751.46,
+        "annual_total_expenses": 2881207257.13,
+        "annual_technical_result": 877856494.33
+      },
+      {
+        "rank": 13,
+        "coenti": "06866",
+        "entity_name": "BRADESCO VIDA E PREVIDÊNCIA S.A.",
+        "annual_issued_premium": 3345498304.5,
+        "market_share_pct": 2.0996,
+        "loss_ratio_pct": 38.64,
+        "annual_total_revenues": 3674427436.83,
+        "annual_total_expenses": 2865271349.5,
+        "annual_technical_result": 809156087.33
+      },
+      {
+        "rank": 14,
+        "coenti": "06513",
+        "entity_name": "CHUBB SEGUROS BRASIL S.A.",
+        "annual_issued_premium": 2884566870.71,
+        "market_share_pct": 1.8103,
+        "loss_ratio_pct": 39.1,
+        "annual_total_revenues": 3474280611.45,
+        "annual_total_expenses": 2817457182.7,
+        "annual_technical_result": 656823428.75
+      },
+      {
+        "rank": 15,
+        "coenti": "03476",
+        "entity_name": "XS3 SEGUROS S.A.",
+        "annual_issued_premium": 2557462655.51,
+        "market_share_pct": 1.605,
+        "loss_ratio_pct": 19.07,
+        "annual_total_revenues": 2520899679.35,
+        "annual_total_expenses": 1112915275.21,
+        "annual_technical_result": 1407984404.14
+      },
+      {
+        "rank": 16,
+        "coenti": "08141",
+        "entity_name": "CAIXA VIDA E PREVIDÊNCIA S.A.",
+        "annual_issued_premium": 2513564832.47,
+        "market_share_pct": 1.5775,
+        "loss_ratio_pct": 19.08,
+        "annual_total_revenues": 3064259666.41,
+        "annual_total_expenses": 1496034160.3,
+        "annual_technical_result": 1568225506.11
+      },
+      {
+        "rank": 17,
+        "coenti": "06351",
+        "entity_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "annual_issued_premium": 2471046462.94,
+        "market_share_pct": 1.5508,
+        "loss_ratio_pct": 31.26,
+        "annual_total_revenues": 2016932427.88,
+        "annual_total_expenses": 1851476573.88,
+        "annual_technical_result": 165455854.0
+      },
+      {
+        "rank": 18,
+        "coenti": "05631",
+        "entity_name": "CAIXA SEGURADORA S.A.",
+        "annual_issued_premium": 2204099081.93,
+        "market_share_pct": 1.3833,
+        "loss_ratio_pct": 36.66,
+        "annual_total_revenues": 2120688769.38,
+        "annual_total_expenses": 1005690069.9,
+        "annual_technical_result": 1114998699.48
+      },
+      {
+        "rank": 19,
+        "coenti": "05720",
+        "entity_name": "SOMPO SEGUROS S.A.",
+        "annual_issued_premium": 1861474525.39,
+        "market_share_pct": 1.1682,
+        "loss_ratio_pct": 44.83,
+        "annual_total_revenues": 2203826814.82,
+        "annual_total_expenses": 1884940073.99,
+        "annual_technical_result": 318886740.83
+      },
+      {
+        "rank": 20,
+        "coenti": "03654",
+        "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "annual_issued_premium": 1794921801.95,
+        "market_share_pct": 1.1265,
+        "loss_ratio_pct": 31.09,
+        "annual_total_revenues": 1788725158.47,
+        "annual_total_expenses": 1350251989.01,
+        "annual_technical_result": 438473169.45
+      },
+      {
+        "rank": 21,
+        "coenti": "06548",
+        "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
+        "annual_issued_premium": 1740307818.73,
+        "market_share_pct": 1.0922,
+        "loss_ratio_pct": 13.53,
+        "annual_total_revenues": 1328820888.34,
+        "annual_total_expenses": 965882848.38,
+        "annual_technical_result": 362938039.96
+      },
+      {
+        "rank": 22,
+        "coenti": "04952",
+        "entity_name": "SUHAI SEGURADORA S.A.",
+        "annual_issued_premium": 1606146188.65,
+        "market_share_pct": 1.008,
+        "loss_ratio_pct": 63.27,
+        "annual_total_revenues": 1787472413.41,
+        "annual_total_expenses": 1602359263.71,
+        "annual_technical_result": 185113149.7
+      },
+      {
+        "rank": 23,
+        "coenti": "02852",
+        "entity_name": "AXA SEGUROS S.A.",
+        "annual_issued_premium": 1604775043.82,
+        "market_share_pct": 1.0071,
+        "loss_ratio_pct": 54.26,
+        "annual_total_revenues": 1953107653.27,
+        "annual_total_expenses": 1815512260.04,
+        "annual_technical_result": 137595393.23
+      },
+      {
+        "rank": 24,
+        "coenti": "03646",
+        "entity_name": "EZZE SEGUROS S.A.",
+        "annual_issued_premium": 1586660972.33,
+        "market_share_pct": 0.9958,
+        "loss_ratio_pct": 45.31,
+        "annual_total_revenues": 1772680810.96,
+        "annual_total_expenses": 1597366438.39,
+        "annual_technical_result": 175314372.57
+      },
+      {
+        "rank": 25,
+        "coenti": "06921",
+        "entity_name": "KEV SEGUROS S.A.",
+        "annual_issued_premium": 1431601310.36,
+        "market_share_pct": 0.8985,
+        "loss_ratio_pct": 12.59,
+        "annual_total_revenues": 605159486.78,
+        "annual_total_expenses": 475122119.01,
+        "annual_technical_result": 130037367.77
+      },
+      {
+        "rank": 26,
+        "coenti": "03069",
+        "entity_name": "POTTENCIAL SEGURADORA S.A.",
+        "annual_issued_premium": 1423198443.68,
+        "market_share_pct": 0.8932,
+        "loss_ratio_pct": 24.95,
+        "annual_total_revenues": 1051711191.84,
+        "annual_total_expenses": 732370451.93,
+        "annual_technical_result": 319340739.91
+      },
+      {
+        "rank": 27,
+        "coenti": "06653",
+        "entity_name": "TOO SEGUROS S.A.",
+        "annual_issued_premium": 1417243613.07,
+        "market_share_pct": 0.8894,
+        "loss_ratio_pct": 16.01,
+        "annual_total_revenues": 1646703048.85,
+        "annual_total_expenses": 934203744.35,
+        "annual_technical_result": 712499304.5
+      },
+      {
+        "rank": 28,
+        "coenti": "06564",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "annual_issued_premium": 1370289864.37,
+        "market_share_pct": 0.86,
+        "loss_ratio_pct": 15.94,
+        "annual_total_revenues": 1298715812.79,
+        "annual_total_expenses": 745339637.7,
+        "annual_technical_result": 553376175.09
+      },
+      {
+        "rank": 29,
+        "coenti": "02101",
+        "entity_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "annual_issued_premium": 1359411321.29,
+        "market_share_pct": 0.8531,
+        "loss_ratio_pct": 36.4,
+        "annual_total_revenues": 1429115672.78,
+        "annual_total_expenses": 1129041687.02,
+        "annual_technical_result": 300073985.76
+      },
+      {
+        "rank": 30,
+        "coenti": "02933",
+        "entity_name": "CARDIF DO BRASIL SEGUROS E GARANTIAS S.A.",
+        "annual_issued_premium": 1336332963.24,
+        "market_share_pct": 0.8387,
+        "loss_ratio_pct": 11.28,
+        "annual_total_revenues": 1152999403.33,
+        "annual_total_expenses": 806332649.84,
+        "annual_technical_result": 346666753.49
+      },
+      {
+        "rank": 31,
+        "coenti": "02143",
+        "entity_name": "ASSURANT SEGURADORA SA",
+        "annual_issued_premium": 1305212558.58,
+        "market_share_pct": 0.8191,
+        "loss_ratio_pct": 11.74,
+        "annual_total_revenues": 1173987267.82,
+        "annual_total_expenses": 924170279.11,
+        "annual_technical_result": 249816988.71
+      },
+      {
+        "rank": 32,
+        "coenti": "01571",
+        "entity_name": "HDI GLOBAL SEGUROS S.A",
+        "annual_issued_premium": 1292050159.87,
+        "market_share_pct": 0.8109,
+        "loss_ratio_pct": 37.12,
+        "annual_total_revenues": 1484668449.55,
+        "annual_total_expenses": 1418488347.91,
+        "annual_technical_result": 66180101.64
+      },
+      {
+        "rank": 33,
+        "coenti": "08737",
+        "entity_name": "AIG SEGUROS BRASIL S.A.",
+        "annual_issued_premium": 1213486885.14,
+        "market_share_pct": 0.7616,
+        "loss_ratio_pct": 87.64,
+        "annual_total_revenues": 2022859674.19,
+        "annual_total_expenses": 1872752009.13,
+        "annual_technical_result": 150107665.06
+      },
+      {
+        "rank": 34,
+        "coenti": "05991",
+        "entity_name": "SWISS RE CORPORATE SOLUTIONS BRASIL SEGUROS S.A.",
+        "annual_issued_premium": 1122491455.88,
+        "market_share_pct": 0.7045,
+        "loss_ratio_pct": 43.66,
+        "annual_total_revenues": 1415282848.21,
+        "annual_total_expenses": 1334959501.96,
+        "annual_technical_result": 80323346.25
+      },
+      {
+        "rank": 35,
+        "coenti": "04367",
+        "entity_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "annual_issued_premium": 1098509218.62,
+        "market_share_pct": 0.6894,
+        "loss_ratio_pct": 51.45,
+        "annual_total_revenues": 1186854411.05,
+        "annual_total_expenses": 2452595737.07,
+        "annual_technical_result": -1265741326.02
+      },
+      {
+        "rank": 36,
+        "coenti": "04669",
+        "entity_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "annual_issued_premium": 1095044392.57,
+        "market_share_pct": 0.6872,
+        "loss_ratio_pct": 56.02,
+        "annual_total_revenues": 1556031986.14,
+        "annual_total_expenses": 1334973571.48,
+        "annual_technical_result": 221058414.66
+      },
+      {
+        "rank": 37,
+        "coenti": "06751",
+        "entity_name": "SEGUROS SURA S.A.",
+        "annual_issued_premium": 1047581120.52,
+        "market_share_pct": 0.6574,
+        "loss_ratio_pct": 63.13,
+        "annual_total_revenues": 1585936445.68,
+        "annual_total_expenses": 1548888887.63,
+        "annual_technical_result": 37047558.05
+      },
+      {
+        "rank": 38,
+        "coenti": "05908",
+        "entity_name": "GENERALI BRASIL SEGUROS S.A.",
+        "annual_issued_premium": 1016261347.51,
+        "market_share_pct": 0.6378,
+        "loss_ratio_pct": 24.21,
+        "annual_total_revenues": 1356944319.53,
+        "annual_total_expenses": 1152334170.13,
+        "annual_technical_result": 204610149.4
+      },
+      {
+        "rank": 39,
+        "coenti": "01490",
+        "entity_name": "ESSOR SEGUROS S.A",
+        "annual_issued_premium": 932851055.55,
+        "market_share_pct": 0.5854,
+        "loss_ratio_pct": 46.57,
+        "annual_total_revenues": 1148933697.27,
+        "annual_total_expenses": 1064540743.62,
+        "annual_technical_result": 84392953.65
+      },
+      {
+        "rank": 40,
+        "coenti": "06211",
+        "entity_name": "ALIANÇA DO BRASIL SEGUROS S.A",
+        "annual_issued_premium": 912210398.83,
+        "market_share_pct": 0.5725,
+        "loss_ratio_pct": 38.47,
+        "annual_total_revenues": 793785899.82,
+        "annual_total_expenses": 564011150.43,
+        "annual_technical_result": 229774749.39
+      },
+      {
+        "rank": 41,
+        "coenti": "06220",
+        "entity_name": "SUL AMÉRICA SEGUROS DE PESSOAS E PREVIDÊNCIA S.A.",
+        "annual_issued_premium": 803394915.22,
+        "market_share_pct": 0.5042,
+        "loss_ratio_pct": 56.01,
+        "annual_total_revenues": 778480607.18,
+        "annual_total_expenses": 602437177.62,
+        "annual_technical_result": 176043429.56
+      },
+      {
+        "rank": 42,
+        "coenti": "04928",
+        "entity_name": "STARR INTERNATIONAL BRASIL SEGURADORA S.A.",
+        "annual_issued_premium": 780721159.66,
+        "market_share_pct": 0.49,
+        "loss_ratio_pct": 35.0,
+        "annual_total_revenues": 1090094917.85,
+        "annual_total_expenses": 1039954686.49,
+        "annual_technical_result": 50140231.36
+      },
+      {
+        "rank": 43,
+        "coenti": "02461",
+        "entity_name": "AUSTRAL SEGURADORA S.A.",
+        "annual_issued_premium": 774288779.11,
+        "market_share_pct": 0.4859,
+        "loss_ratio_pct": -20.91,
+        "annual_total_revenues": 591932442.06,
+        "annual_total_expenses": 527064063.39,
+        "annual_technical_result": 64868378.67
+      },
+      {
+        "rank": 44,
+        "coenti": "02798",
+        "entity_name": "AKAD SEGUROS S.A.",
+        "annual_issued_premium": 736066663.31,
+        "market_share_pct": 0.4619,
+        "loss_ratio_pct": 58.99,
+        "annual_total_revenues": 981050349.21,
+        "annual_total_expenses": 861661518.61,
+        "annual_technical_result": 119388830.6
+      },
+      {
+        "rank": 45,
+        "coenti": "06947",
+        "entity_name": "UNIMED SEGURADORA S.A.",
+        "annual_issued_premium": 711082216.85,
+        "market_share_pct": 0.4463,
+        "loss_ratio_pct": 46.19,
+        "annual_total_revenues": 721916969.12,
+        "annual_total_expenses": 483725791.32,
+        "annual_technical_result": 238191177.8
+      },
+      {
+        "rank": 46,
+        "coenti": "06122",
+        "entity_name": "FATOR SEGURADORA S/A",
+        "annual_issued_premium": 686415531.78,
+        "market_share_pct": 0.4308,
+        "loss_ratio_pct": 28.16,
+        "annual_total_revenues": 678213830.35,
+        "annual_total_expenses": 605916932.73,
+        "annual_technical_result": 72296897.62
+      },
+      {
+        "rank": 47,
+        "coenti": "05819",
+        "entity_name": "ALLSEG SEGURADORA S.A.",
+        "annual_issued_premium": 664948237.56,
+        "market_share_pct": 0.4173,
+        "loss_ratio_pct": 70.46,
+        "annual_total_revenues": 722691736.83,
+        "annual_total_expenses": 655578620.47,
+        "annual_technical_result": 67113116.36
+      },
+      {
+        "rank": 48,
+        "coenti": "05436",
+        "entity_name": "JUNTO SEGUROS S.A.",
+        "annual_issued_premium": 657933063.13,
+        "market_share_pct": 0.4129,
+        "loss_ratio_pct": -19.93,
+        "annual_total_revenues": 410353232.45,
+        "annual_total_expenses": 269515980.22,
+        "annual_technical_result": 140837252.23
+      },
+      {
+        "rank": 49,
+        "coenti": "05665",
+        "entity_name": "MAPFRE VIDA S.A.",
+        "annual_issued_premium": 607030150.88,
+        "market_share_pct": 0.381,
+        "loss_ratio_pct": 55.9,
+        "annual_total_revenues": 571353222.8,
+        "annual_total_expenses": 443913698.08,
+        "annual_technical_result": 127439524.72
+      },
+      {
+        "rank": 50,
+        "coenti": "05690",
+        "entity_name": "COMPANHIA EXCELSIOR DE SEGUROS",
+        "annual_issued_premium": 576934651.11,
+        "market_share_pct": 0.3621,
+        "loss_ratio_pct": 46.79,
+        "annual_total_revenues": 685633832.92,
+        "annual_total_expenses": 584889786.05,
+        "annual_technical_result": 100744046.87
+      }
+    ],
+    "premiums": [
+      {
+        "rank": 1,
+        "coenti": "05886",
+        "entity_name": "PORTO SEGURO COMPANHIA DE SEGUROS GERAIS",
+        "premiums": 2004380861.58
+      },
+      {
+        "rank": 2,
+        "coenti": "05177",
+        "entity_name": "ALLIANZ SEGUROS S.A.",
+        "premiums": 1238797255.28
+      },
+      {
+        "rank": 3,
+        "coenti": "06190",
+        "entity_name": "TOKIO MARINE SEGURADORA S.A.",
+        "premiums": 1233974464.8
+      },
+      {
+        "rank": 4,
+        "coenti": "06785",
+        "entity_name": "BRASILSEG COMPANHIA DE SEGUROS",
+        "premiums": 1130476428.23
+      },
+      {
+        "rank": 5,
+        "coenti": "05312",
+        "entity_name": "BRADESCO AUTO/RE COMPANHIA DE SEGUROS",
+        "premiums": 866041714.59
+      },
+      {
+        "rank": 6,
+        "coenti": "06238",
+        "entity_name": "MAPFRE SEGUROS GERAIS S.A.",
+        "premiums": 813059705.47
+      },
+      {
+        "rank": 7,
+        "coenti": "05321",
+        "entity_name": "ITAU SEGUROS S.A.",
+        "premiums": 803302113.36
+      },
+      {
+        "rank": 8,
+        "coenti": "05495",
+        "entity_name": "ZURICH MINAS BRASIL SEGUROS S.A.",
+        "premiums": 739891929.42
+      },
+      {
+        "rank": 9,
+        "coenti": "05185",
+        "entity_name": "YELUM SEGUROS S.A.",
+        "premiums": 630646983.39
+      },
+      {
+        "rank": 10,
+        "coenti": "06572",
+        "entity_name": "HDI SEGUROS S.A.",
+        "premiums": 526205093.11
+      },
+      {
+        "rank": 11,
+        "coenti": "05142",
+        "entity_name": "ICATU SEGUROS S.A",
+        "premiums": 438391612.21
+      },
+      {
+        "rank": 12,
+        "coenti": "05070",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "premiums": 423593249.98
+      },
+      {
+        "rank": 13,
+        "coenti": "06513",
+        "entity_name": "CHUBB SEGUROS BRASIL S.A.",
+        "premiums": 375255124.04
+      },
+      {
+        "rank": 14,
+        "coenti": "06866",
+        "entity_name": "BRADESCO VIDA E PREVIDÊNCIA S.A.",
+        "premiums": 339631335.73
+      },
+      {
+        "rank": 15,
+        "coenti": "06351",
+        "entity_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "premiums": 287596179.16
+      },
+      {
+        "rank": 16,
+        "coenti": "03476",
+        "entity_name": "XS3 SEGUROS S.A.",
+        "premiums": 280383050.35
+      },
+      {
+        "rank": 17,
+        "coenti": "05720",
+        "entity_name": "SOMPO SEGUROS S.A.",
+        "premiums": 244920082.57
+      },
+      {
+        "rank": 18,
+        "coenti": "05631",
+        "entity_name": "CAIXA SEGURADORA S.A.",
+        "premiums": 239572149.27
+      },
+      {
+        "rank": 19,
+        "coenti": "08141",
+        "entity_name": "CAIXA VIDA E PREVIDÊNCIA S.A.",
+        "premiums": 238178180.0
+      },
+      {
+        "rank": 20,
+        "coenti": "03654",
+        "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "premiums": 227993724.17
+      },
+      {
+        "rank": 21,
+        "coenti": "04952",
+        "entity_name": "SUHAI SEGURADORA S.A.",
+        "premiums": 198734046.16
+      },
+      {
+        "rank": 22,
+        "coenti": "06548",
+        "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
+        "premiums": 194765761.26
+      },
+      {
+        "rank": 23,
+        "coenti": "03646",
+        "entity_name": "EZZE SEGUROS S.A.",
+        "premiums": 192970278.82
+      },
+      {
+        "rank": 24,
+        "coenti": "02852",
+        "entity_name": "AXA SEGUROS S.A.",
+        "premiums": 189402147.62
+      },
+      {
+        "rank": 25,
+        "coenti": "06564",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "premiums": 182827440.55
+      },
+      {
+        "rank": 26,
+        "coenti": "04928",
+        "entity_name": "STARR INTERNATIONAL BRASIL SEGURADORA S.A.",
+        "premiums": 164659408.11
+      },
+      {
+        "rank": 27,
+        "coenti": "02101",
+        "entity_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "premiums": 161538783.46
+      },
+      {
+        "rank": 28,
+        "coenti": "03069",
+        "entity_name": "POTTENCIAL SEGURADORA S.A.",
+        "premiums": 160154375.71
+      },
+      {
+        "rank": 29,
+        "coenti": "06921",
+        "entity_name": "KEV SEGUROS S.A.",
+        "premiums": 154227781.46
+      },
+      {
+        "rank": 30,
+        "coenti": "06751",
+        "entity_name": "SEGUROS SURA S.A.",
+        "premiums": 149557335.83
+      },
+      {
+        "rank": 31,
+        "coenti": "02933",
+        "entity_name": "CARDIF DO BRASIL SEGUROS E GARANTIAS S.A.",
+        "premiums": 148079519.19
+      },
+      {
+        "rank": 32,
+        "coenti": "04669",
+        "entity_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "premiums": 139680953.64
+      },
+      {
+        "rank": 33,
+        "coenti": "05991",
+        "entity_name": "SWISS RE CORPORATE SOLUTIONS BRASIL SEGUROS S.A.",
+        "premiums": 138999643.13
+      },
+      {
+        "rank": 34,
+        "coenti": "06653",
+        "entity_name": "TOO SEGUROS S.A.",
+        "premiums": 136012351.35
+      },
+      {
+        "rank": 35,
+        "coenti": "02143",
+        "entity_name": "ASSURANT SEGURADORA SA",
+        "premiums": 133740272.72
+      },
+      {
+        "rank": 36,
+        "coenti": "04367",
+        "entity_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "premiums": 127891867.18
+      },
+      {
+        "rank": 37,
+        "coenti": "01490",
+        "entity_name": "ESSOR SEGUROS S.A",
+        "premiums": 122531275.04
+      },
+      {
+        "rank": 38,
+        "coenti": "08737",
+        "entity_name": "AIG SEGUROS BRASIL S.A.",
+        "premiums": 117803512.46
+      },
+      {
+        "rank": 39,
+        "coenti": "05908",
+        "entity_name": "GENERALI BRASIL SEGUROS S.A.",
+        "premiums": 115534565.67
+      },
+      {
+        "rank": 40,
+        "coenti": "06211",
+        "entity_name": "ALIANÇA DO BRASIL SEGUROS S.A",
+        "premiums": 115269085.28
+      },
+      {
+        "rank": 41,
+        "coenti": "06220",
+        "entity_name": "SUL AMÉRICA SEGUROS DE PESSOAS E PREVIDÊNCIA S.A.",
+        "premiums": 100428707.07
+      },
+      {
+        "rank": 42,
+        "coenti": "02798",
+        "entity_name": "AKAD SEGUROS S.A.",
+        "premiums": 81012582.68
+      },
+      {
+        "rank": 43,
+        "coenti": "06947",
+        "entity_name": "UNIMED SEGURADORA S.A.",
+        "premiums": 78997521.39
+      },
+      {
+        "rank": 44,
+        "coenti": "06301",
+        "entity_name": "RIO GRANDE SEGUROS E PREVIDÊNCIA S.A.",
+        "premiums": 65753472.98
+      },
+      {
+        "rank": 45,
+        "coenti": "05690",
+        "entity_name": "COMPANHIA EXCELSIOR DE SEGUROS",
+        "premiums": 65629476.36
+      },
+      {
+        "rank": 46,
+        "coenti": "02950",
+        "entity_name": "SANCOR SEGUROS DO BRASIL S.A.",
+        "premiums": 60726091.46
+      },
+      {
+        "rank": 47,
+        "coenti": "05665",
+        "entity_name": "MAPFRE VIDA S.A.",
+        "premiums": 59322514.92
+      },
+      {
+        "rank": 48,
+        "coenti": "06602",
+        "entity_name": "MITSUI SUMITOMO SEGUROS S.A.",
+        "premiums": 56328739.1
+      },
+      {
+        "rank": 49,
+        "coenti": "09938",
+        "entity_name": "SAFRA VIDA E PREVIDÊNCIA S.A.",
+        "premiums": 51482074.16
+      },
+      {
+        "rank": 50,
+        "coenti": "01414",
+        "entity_name": "BERKLEY INTERNATIONAL DO BRASIL SEGUROS S/A",
+        "premiums": 51343866.56
+      }
+    ],
+    "assets": [
+      {
+        "rank": 1,
+        "coenti": "04707",
+        "entity_name": "BRASILPREV SEGUROS E PREVIDÊNCIA S/A(dados a partir de Junho/2002)",
+        "assets": 521397151844.24
+      },
+      {
+        "rank": 2,
+        "coenti": "06866",
+        "entity_name": "BRADESCO VIDA E PREVIDÊNCIA S.A.",
+        "assets": 452397343986.73
+      },
+      {
+        "rank": 3,
+        "coenti": "05096",
+        "entity_name": "ITAÚ VIDA E PREVIDÊNCIA S/A",
+        "assets": 390169121964.68
+      },
+      {
+        "rank": 4,
+        "coenti": "08141",
+        "entity_name": "CAIXA VIDA E PREVIDÊNCIA S.A.",
+        "assets": 242287458042.42
+      },
+      {
+        "rank": 5,
+        "coenti": "05070",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "assets": 139421064074.32
+      },
+      {
+        "rank": 6,
+        "coenti": "04031",
+        "entity_name": "XP VIDA E PREVIDÊNCIA S.A.",
+        "assets": 102210053780.41
+      },
+      {
+        "rank": 7,
+        "coenti": "05142",
+        "entity_name": "ICATU SEGUROS S.A",
+        "assets": 61904295643.55
+      },
+      {
+        "rank": 8,
+        "coenti": "02682",
+        "entity_name": "BTG PACTUAL VIDA E PREVIDÊNCIA S.A.",
+        "assets": 53400498166.98
+      },
+      {
+        "rank": 9,
+        "coenti": "09938",
+        "entity_name": "SAFRA VIDA E PREVIDÊNCIA S.A.",
+        "assets": 37488344364.31
+      },
+      {
+        "rank": 10,
+        "coenti": "04367",
+        "entity_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "assets": 29934999576.3
+      },
+      {
+        "rank": 11,
+        "coenti": "05886",
+        "entity_name": "PORTO SEGURO COMPANHIA DE SEGUROS GERAIS",
+        "assets": 28550924438.01
+      },
+      {
+        "rank": 12,
+        "coenti": "05444",
+        "entity_name": "BRADESCO SEGUROS S.A",
+        "assets": 24667332663.82
+      },
+      {
+        "rank": 13,
+        "coenti": "06190",
+        "entity_name": "TOKIO MARINE SEGURADORA S.A.",
+        "assets": 23912792974.33
+      },
+      {
+        "rank": 14,
+        "coenti": "06785",
+        "entity_name": "BRASILSEG COMPANHIA DE SEGUROS",
+        "assets": 23510012229.47
+      },
+      {
+        "rank": 15,
+        "coenti": "05177",
+        "entity_name": "ALLIANZ SEGUROS S.A.",
+        "assets": 21123758313.31
+      },
+      {
+        "rank": 16,
+        "coenti": "31623",
+        "entity_name": "IRB BRASIL RESSEGUROS S/A",
+        "assets": 19525603843.26
+      },
+      {
+        "rank": 17,
+        "coenti": "06238",
+        "entity_name": "MAPFRE SEGUROS GERAIS S.A.",
+        "assets": 18154859488.68
+      },
+      {
+        "rank": 18,
+        "coenti": "05321",
+        "entity_name": "ITAU SEGUROS S.A.",
+        "assets": 16220521876.19
+      },
+      {
+        "rank": 19,
+        "coenti": "05495",
+        "entity_name": "ZURICH MINAS BRASIL SEGUROS S.A.",
+        "assets": 14556705186.47
+      },
+      {
+        "rank": 20,
+        "coenti": "20141",
+        "entity_name": "BRASILCAP CAPITALIZAÇÃO S.A.",
+        "assets": 14135069685.03
+      },
+      {
+        "rank": 21,
+        "coenti": "06572",
+        "entity_name": "HDI SEGUROS S.A.",
+        "assets": 13849546227.44
+      },
+      {
+        "rank": 22,
+        "coenti": "06220",
+        "entity_name": "SUL AMÉRICA SEGUROS DE PESSOAS E PREVIDÊNCIA S.A.",
+        "assets": 13053561865.82
+      },
+      {
+        "rank": 23,
+        "coenti": "05312",
+        "entity_name": "BRADESCO AUTO/RE COMPANHIA DE SEGUROS",
+        "assets": 12023385949.82
+      },
+      {
+        "rank": 24,
+        "coenti": "23566",
+        "entity_name": "BRADESCO CAPITALIZAÇÃO S.A.",
+        "assets": 11598295752.84
+      },
+      {
+        "rank": 25,
+        "coenti": "05631",
+        "entity_name": "CAIXA SEGURADORA S.A.",
+        "assets": 11426291146.13
+      },
+      {
+        "rank": 26,
+        "coenti": "05118",
+        "entity_name": "TRADITIO COMPANHIA DE SEGUROS",
+        "assets": 10845411990.14
+      },
+      {
+        "rank": 27,
+        "coenti": "05185",
+        "entity_name": "YELUM SEGUROS S.A.",
+        "assets": 10414477201.61
+      },
+      {
+        "rank": 28,
+        "coenti": "06513",
+        "entity_name": "CHUBB SEGUROS BRASIL S.A.",
+        "assets": 10274117503.25
+      },
+      {
+        "rank": 29,
+        "coenti": "06351",
+        "entity_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "assets": 9396899189.9
+      },
+      {
+        "rank": 30,
+        "coenti": "06301",
+        "entity_name": "RIO GRANDE SEGUROS E PREVIDÊNCIA S.A.",
+        "assets": 8110798508.7
+      },
+      {
+        "rank": 31,
+        "coenti": "02101",
+        "entity_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "assets": 7581845316.03
+      },
+      {
+        "rank": 32,
+        "coenti": "21661",
+        "entity_name": "CIA. ITAÚ DE CAPITALIZAÇÃO",
+        "assets": 7249229116.73
+      },
+      {
+        "rank": 33,
+        "coenti": "06033",
+        "entity_name": "PORTO SEGURO VIDA E PREVIDÊNCIA S/A.",
+        "assets": 7105890939.31
+      },
+      {
+        "rank": 34,
+        "coenti": "34819",
+        "entity_name": "AUSTRAL RESSEGURADORA S.A.",
+        "assets": 6805400692.72
+      },
+      {
+        "rank": 35,
+        "coenti": "06947",
+        "entity_name": "UNIMED SEGURADORA S.A.",
+        "assets": 6630913757.34
+      },
+      {
+        "rank": 36,
+        "coenti": "37729",
+        "entity_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
+        "assets": 6095668541.75
+      },
+      {
+        "rank": 37,
+        "coenti": "29319",
+        "entity_name": "SANTANDER CAPITALIZAÇÃO S.A.",
+        "assets": 5955511445.54
+      },
+      {
+        "rank": 38,
+        "coenti": "05720",
+        "entity_name": "SOMPO SEGUROS S.A.",
+        "assets": 5840652097.32
+      },
+      {
+        "rank": 39,
+        "coenti": "04669",
+        "entity_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "assets": 5468346198.51
+      },
+      {
+        "rank": 40,
+        "coenti": "33294",
+        "entity_name": "MAPFRE RE DO BRASIL COMPANHIA DE RESSEGUROS",
+        "assets": 5019690895.49
+      },
+      {
+        "rank": 41,
+        "coenti": "08737",
+        "entity_name": "AIG SEGUROS BRASIL S.A.",
+        "assets": 4822453954.03
+      },
+      {
+        "rank": 42,
+        "coenti": "06548",
+        "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
+        "assets": 4774909907.49
+      },
+      {
+        "rank": 43,
+        "coenti": "05991",
+        "entity_name": "SWISS RE CORPORATE SOLUTIONS BRASIL SEGUROS S.A.",
+        "assets": 4747852913.65
+      },
+      {
+        "rank": 44,
+        "coenti": "30074",
+        "entity_name": "ALLIANZ GLOBAL CORPORATE & SPECIALTY RESSEGUROS BRASIL S.A.",
+        "assets": 4628816396.26
+      },
+      {
+        "rank": 45,
+        "coenti": "03654",
+        "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "assets": 4587557454.07
+      },
+      {
+        "rank": 46,
+        "coenti": "03069",
+        "entity_name": "POTTENCIAL SEGURADORA S.A.",
+        "assets": 4513108261.8
+      },
+      {
+        "rank": 47,
+        "coenti": "24872",
+        "entity_name": "XS4 CAPITALIZAÇÃO S.A.",
+        "assets": 4509163517.08
+      },
+      {
+        "rank": 48,
+        "coenti": "02852",
+        "entity_name": "AXA SEGUROS S.A.",
+        "assets": 4499446572.47
+      },
+      {
+        "rank": 49,
+        "coenti": "03476",
+        "entity_name": "XS3 SEGUROS S.A.",
+        "assets": 4292372705.96
+      },
+      {
+        "rank": 50,
+        "coenti": "06653",
+        "entity_name": "TOO SEGUROS S.A.",
+        "assets": 4159972653.08
+      }
+    ],
+    "equity": [
+      {
+        "rank": 1,
+        "coenti": "05444",
+        "entity_name": "BRADESCO SEGUROS S.A",
+        "equity": 14110056557.39
+      },
+      {
+        "rank": 2,
+        "coenti": "08141",
+        "entity_name": "CAIXA VIDA E PREVIDÊNCIA S.A.",
+        "equity": 10928062489.22
+      },
+      {
+        "rank": 3,
+        "coenti": "05118",
+        "entity_name": "TRADITIO COMPANHIA DE SEGUROS",
+        "equity": 10593405762.19
+      },
+      {
+        "rank": 4,
+        "coenti": "06572",
+        "entity_name": "HDI SEGUROS S.A.",
+        "equity": 7760401732.59
+      },
+      {
+        "rank": 5,
+        "coenti": "06866",
+        "entity_name": "BRADESCO VIDA E PREVIDÊNCIA S.A.",
+        "equity": 7675920296.88
+      },
+      {
+        "rank": 6,
+        "coenti": "05886",
+        "entity_name": "PORTO SEGURO COMPANHIA DE SEGUROS GERAIS",
+        "equity": 7336997656.13
+      },
+      {
+        "rank": 7,
+        "coenti": "04367",
+        "entity_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "equity": 6642193560.32
+      },
+      {
+        "rank": 8,
+        "coenti": "04707",
+        "entity_name": "BRASILPREV SEGUROS E PREVIDÊNCIA S/A(dados a partir de Junho/2002)",
+        "equity": 5899531457.19
+      },
+      {
+        "rank": 9,
+        "coenti": "06190",
+        "entity_name": "TOKIO MARINE SEGURADORA S.A.",
+        "equity": 5737887978.19
+      },
+      {
+        "rank": 10,
+        "coenti": "05321",
+        "entity_name": "ITAU SEGUROS S.A.",
+        "equity": 5452290192.98
+      },
+      {
+        "rank": 11,
+        "coenti": "05096",
+        "entity_name": "ITAÚ VIDA E PREVIDÊNCIA S/A",
+        "equity": 5175851523.76
+      },
+      {
+        "rank": 12,
+        "coenti": "05177",
+        "entity_name": "ALLIANZ SEGUROS S.A.",
+        "equity": 5071913667.84
+      },
+      {
+        "rank": 13,
+        "coenti": "31623",
+        "entity_name": "IRB BRASIL RESSEGUROS S/A",
+        "equity": 4605385395.25
+      },
+      {
+        "rank": 14,
+        "coenti": "05070",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "equity": 4263634210.73
+      },
+      {
+        "rank": 15,
+        "coenti": "05631",
+        "entity_name": "CAIXA SEGURADORA S.A.",
+        "equity": 3750084046.83
+      },
+      {
+        "rank": 16,
+        "coenti": "06947",
+        "entity_name": "UNIMED SEGURADORA S.A.",
+        "equity": 3733056232.63
+      },
+      {
+        "rank": 17,
+        "coenti": "06238",
+        "entity_name": "MAPFRE SEGUROS GERAIS S.A.",
+        "equity": 3468674870.64
+      },
+      {
+        "rank": 18,
+        "coenti": "05495",
+        "entity_name": "ZURICH MINAS BRASIL SEGUROS S.A.",
+        "equity": 2558191796.18
+      },
+      {
+        "rank": 19,
+        "coenti": "05142",
+        "entity_name": "ICATU SEGUROS S.A",
+        "equity": 2354168054.29
+      },
+      {
+        "rank": 20,
+        "coenti": "06785",
+        "entity_name": "BRASILSEG COMPANHIA DE SEGUROS",
+        "equity": 2327449493.36
+      },
+      {
+        "rank": 21,
+        "coenti": "06513",
+        "entity_name": "CHUBB SEGUROS BRASIL S.A.",
+        "equity": 2169220254.28
+      },
+      {
+        "rank": 22,
+        "coenti": "03476",
+        "entity_name": "XS3 SEGUROS S.A.",
+        "equity": 2143790628.06
+      },
+      {
+        "rank": 23,
+        "coenti": "05312",
+        "entity_name": "BRADESCO AUTO/RE COMPANHIA DE SEGUROS",
+        "equity": 2072690337.13
+      },
+      {
+        "rank": 24,
+        "coenti": "06220",
+        "entity_name": "SUL AMÉRICA SEGUROS DE PESSOAS E PREVIDÊNCIA S.A.",
+        "equity": 1941568472.36
+      },
+      {
+        "rank": 25,
+        "coenti": "05185",
+        "entity_name": "YELUM SEGUROS S.A.",
+        "equity": 1930186712.73
+      },
+      {
+        "rank": 26,
+        "coenti": "05720",
+        "entity_name": "SOMPO SEGUROS S.A.",
+        "equity": 1854786360.22
+      },
+      {
+        "rank": 27,
+        "coenti": "06351",
+        "entity_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "equity": 1514930152.09
+      },
+      {
+        "rank": 28,
+        "coenti": "02101",
+        "entity_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "equity": 1514833848.56
+      },
+      {
+        "rank": 29,
+        "coenti": "21661",
+        "entity_name": "CIA. ITAÚ DE CAPITALIZAÇÃO",
+        "equity": 1475604876.48
+      },
+      {
+        "rank": 30,
+        "coenti": "37729",
+        "entity_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
+        "equity": 1075112594.46
+      },
+      {
+        "rank": 31,
+        "coenti": "05991",
+        "entity_name": "SWISS RE CORPORATE SOLUTIONS BRASIL SEGUROS S.A.",
+        "equity": 1007413827.04
+      },
+      {
+        "rank": 32,
+        "coenti": "02933",
+        "entity_name": "CARDIF DO BRASIL SEGUROS E GARANTIAS S.A.",
+        "equity": 994965298.49
+      },
+      {
+        "rank": 33,
+        "coenti": "20141",
+        "entity_name": "BRASILCAP CAPITALIZAÇÃO S.A.",
+        "equity": 973154775.0
+      },
+      {
+        "rank": 34,
+        "coenti": "08737",
+        "entity_name": "AIG SEGUROS BRASIL S.A.",
+        "equity": 923286850.56
+      },
+      {
+        "rank": 35,
+        "coenti": "06653",
+        "entity_name": "TOO SEGUROS S.A.",
+        "equity": 889571708.23
+      },
+      {
+        "rank": 36,
+        "coenti": "06548",
+        "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
+        "equity": 844091854.1
+      },
+      {
+        "rank": 37,
+        "coenti": "17400",
+        "entity_name": "EVIDENCE PREVIDÊNCIA S.A.",
+        "equity": 802404312.3
+      },
+      {
+        "rank": 38,
+        "coenti": "05908",
+        "entity_name": "GENERALI BRASIL SEGUROS S.A.",
+        "equity": 752644650.02
+      },
+      {
+        "rank": 39,
+        "coenti": "05665",
+        "entity_name": "MAPFRE VIDA S.A.",
+        "equity": 697748008.63
+      },
+      {
+        "rank": 40,
+        "coenti": "04669",
+        "entity_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "equity": 686350230.3
+      },
+      {
+        "rank": 41,
+        "coenti": "33294",
+        "entity_name": "MAPFRE RE DO BRASIL COMPANHIA DE RESSEGUROS",
+        "equity": 664289349.9
+      },
+      {
+        "rank": 42,
+        "coenti": "23566",
+        "entity_name": "BRADESCO CAPITALIZAÇÃO S.A.",
+        "equity": 652520978.55
+      },
+      {
+        "rank": 43,
+        "coenti": "02852",
+        "entity_name": "AXA SEGUROS S.A.",
+        "equity": 602177439.62
+      },
+      {
+        "rank": 44,
+        "coenti": "03654",
+        "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "equity": 584936466.36
+      },
+      {
+        "rank": 45,
+        "coenti": "06564",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "equity": 558573782.27
+      },
+      {
+        "rank": 46,
+        "coenti": "38270",
+        "entity_name": "SWISS RE BRASIL RESSEGUROS S/A",
+        "equity": 554741184.98
+      },
+      {
+        "rank": 47,
+        "coenti": "34819",
+        "entity_name": "AUSTRAL RESSEGURADORA S.A.",
+        "equity": 538919863.25
+      },
+      {
+        "rank": 48,
+        "coenti": "04251",
+        "entity_name": "CAPEMISA SEGURADORA DE VIDA E PREVIDÊNCIA S/A",
+        "equity": 518073217.0
+      },
+      {
+        "rank": 49,
+        "coenti": "38873",
+        "entity_name": "JUNTO RESSEGUROS S.A.",
+        "equity": 492282700.26
+      },
+      {
+        "rank": 50,
+        "coenti": "03069",
+        "entity_name": "POTTENCIAL SEGURADORA S.A.",
+        "equity": 491719920.95
+      }
+    ],
+    "net_income": [
+      {
+        "rank": 1,
+        "coenti": "05444",
+        "entity_name": "BRADESCO SEGUROS S.A",
+        "net_income": 3837097416.92
+      },
+      {
+        "rank": 2,
+        "coenti": "06785",
+        "entity_name": "BRASILSEG COMPANHIA DE SEGUROS",
+        "net_income": 3358033829.59
+      },
+      {
+        "rank": 3,
+        "coenti": "06866",
+        "entity_name": "BRADESCO VIDA E PREVIDÊNCIA S.A.",
+        "net_income": 3092465399.57
+      },
+      {
+        "rank": 4,
+        "coenti": "08141",
+        "entity_name": "CAIXA VIDA E PREVIDÊNCIA S.A.",
+        "net_income": 1986408547.39
+      },
+      {
+        "rank": 5,
+        "coenti": "05321",
+        "entity_name": "ITAU SEGUROS S.A.",
+        "net_income": 1870233702.02
+      },
+      {
+        "rank": 6,
+        "coenti": "05886",
+        "entity_name": "PORTO SEGURO COMPANHIA DE SEGUROS GERAIS",
+        "net_income": 1690432169.27
+      },
+      {
+        "rank": 7,
+        "coenti": "04367",
+        "entity_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "net_income": 1614131910.7
+      },
+      {
+        "rank": 8,
+        "coenti": "04707",
+        "entity_name": "BRASILPREV SEGUROS E PREVIDÊNCIA S/A(dados a partir de Junho/2002)",
+        "net_income": 1586320114.51
+      },
+      {
+        "rank": 9,
+        "coenti": "05118",
+        "entity_name": "TRADITIO COMPANHIA DE SEGUROS",
+        "net_income": 1557939157.51
+      },
+      {
+        "rank": 10,
+        "coenti": "05070",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "net_income": 1184531351.25
+      },
+      {
+        "rank": 11,
+        "coenti": "06190",
+        "entity_name": "TOKIO MARINE SEGURADORA S.A.",
+        "net_income": 1047000425.92
+      },
+      {
+        "rank": 12,
+        "coenti": "06572",
+        "entity_name": "HDI SEGUROS S.A.",
+        "net_income": 731786679.05
+      },
+      {
+        "rank": 13,
+        "coenti": "03476",
+        "entity_name": "XS3 SEGUROS S.A.",
+        "net_income": 717186470.55
+      },
+      {
+        "rank": 14,
+        "coenti": "05312",
+        "entity_name": "BRADESCO AUTO/RE COMPANHIA DE SEGUROS",
+        "net_income": 665496200.86
+      },
+      {
+        "rank": 15,
+        "coenti": "06947",
+        "entity_name": "UNIMED SEGURADORA S.A.",
+        "net_income": 644267133.22
+      },
+      {
+        "rank": 16,
+        "coenti": "05631",
+        "entity_name": "CAIXA SEGURADORA S.A.",
+        "net_income": 636117811.82
+      },
+      {
+        "rank": 17,
+        "coenti": "05096",
+        "entity_name": "ITAÚ VIDA E PREVIDÊNCIA S/A",
+        "net_income": 553376908.07
+      },
+      {
+        "rank": 18,
+        "coenti": "06653",
+        "entity_name": "TOO SEGUROS S.A.",
+        "net_income": 443663865.95
+      },
+      {
+        "rank": 19,
+        "coenti": "05142",
+        "entity_name": "ICATU SEGUROS S.A",
+        "net_income": 438010352.7
+      },
+      {
+        "rank": 20,
+        "coenti": "23566",
+        "entity_name": "BRADESCO CAPITALIZAÇÃO S.A.",
+        "net_income": 430749093.52
+      },
+      {
+        "rank": 21,
+        "coenti": "29319",
+        "entity_name": "SANTANDER CAPITALIZAÇÃO S.A.",
+        "net_income": 421475695.1
+      },
+      {
+        "rank": 22,
+        "coenti": "05185",
+        "entity_name": "YELUM SEGUROS S.A.",
+        "net_income": 414513951.57
+      },
+      {
+        "rank": 23,
+        "coenti": "21661",
+        "entity_name": "CIA. ITAÚ DE CAPITALIZAÇÃO",
+        "net_income": 362009491.68
+      },
+      {
+        "rank": 24,
+        "coenti": "02101",
+        "entity_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "net_income": 321086961.81
+      },
+      {
+        "rank": 25,
+        "coenti": "06564",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "net_income": 300929338.18
+      },
+      {
+        "rank": 26,
+        "coenti": "03654",
+        "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "net_income": 282882679.99
+      },
+      {
+        "rank": 27,
+        "coenti": "20141",
+        "entity_name": "BRASILCAP CAPITALIZAÇÃO S.A.",
+        "net_income": 246598385.63
+      },
+      {
+        "rank": 28,
+        "coenti": "09938",
+        "entity_name": "SAFRA VIDA E PREVIDÊNCIA S.A.",
+        "net_income": 235323799.35
+      },
+      {
+        "rank": 29,
+        "coenti": "06238",
+        "entity_name": "MAPFRE SEGUROS GERAIS S.A.",
+        "net_income": 222046581.35
+      },
+      {
+        "rank": 30,
+        "coenti": "24872",
+        "entity_name": "XS4 CAPITALIZAÇÃO S.A.",
+        "net_income": 218960381.29
+      },
+      {
+        "rank": 31,
+        "coenti": "05495",
+        "entity_name": "ZURICH MINAS BRASIL SEGUROS S.A.",
+        "net_income": 198385429.93
+      },
+      {
+        "rank": 32,
+        "coenti": "06220",
+        "entity_name": "SUL AMÉRICA SEGUROS DE PESSOAS E PREVIDÊNCIA S.A.",
+        "net_income": 180632823.89
+      },
+      {
+        "rank": 33,
+        "coenti": "33294",
+        "entity_name": "MAPFRE RE DO BRASIL COMPANHIA DE RESSEGUROS",
+        "net_income": 176016038.82
+      },
+      {
+        "rank": 34,
+        "coenti": "03069",
+        "entity_name": "POTTENCIAL SEGURADORA S.A.",
+        "net_income": 164351311.0
+      },
+      {
+        "rank": 35,
+        "coenti": "04031",
+        "entity_name": "XP VIDA E PREVIDÊNCIA S.A.",
+        "net_income": 149812597.84
+      },
+      {
+        "rank": 36,
+        "coenti": "05177",
+        "entity_name": "ALLIANZ SEGUROS S.A.",
+        "net_income": 144010166.59
+      },
+      {
+        "rank": 37,
+        "coenti": "06351",
+        "entity_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "net_income": 142579280.24
+      },
+      {
+        "rank": 38,
+        "coenti": "06548",
+        "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
+        "net_income": 121387833.47
+      },
+      {
+        "rank": 39,
+        "coenti": "06211",
+        "entity_name": "ALIANÇA DO BRASIL SEGUROS S.A",
+        "net_income": 113120324.71
+      },
+      {
+        "rank": 40,
+        "coenti": "08737",
+        "entity_name": "AIG SEGUROS BRASIL S.A.",
+        "net_income": 109456240.77
+      },
+      {
+        "rank": 41,
+        "coenti": "38253",
+        "entity_name": "CHUBB RESSEGURADORA BRASIL S.A.",
+        "net_income": 104204972.06
+      },
+      {
+        "rank": 42,
+        "coenti": "38873",
+        "entity_name": "JUNTO RESSEGUROS S.A.",
+        "net_income": 101448491.83
+      },
+      {
+        "rank": 43,
+        "coenti": "04952",
+        "entity_name": "SUHAI SEGURADORA S.A.",
+        "net_income": 99121213.99
+      },
+      {
+        "rank": 44,
+        "coenti": "02933",
+        "entity_name": "CARDIF DO BRASIL SEGUROS E GARANTIAS S.A.",
+        "net_income": 96166140.69
+      },
+      {
+        "rank": 45,
+        "coenti": "06301",
+        "entity_name": "RIO GRANDE SEGUROS E PREVIDÊNCIA S.A.",
+        "net_income": 96135625.37
+      },
+      {
+        "rank": 46,
+        "coenti": "01589",
+        "entity_name": "SANTANDER AUTO S.A.",
+        "net_income": 94425068.66
+      },
+      {
+        "rank": 47,
+        "coenti": "06513",
+        "entity_name": "CHUBB SEGUROS BRASIL S.A.",
+        "net_income": 89928072.33
+      },
+      {
+        "rank": 48,
+        "coenti": "05355",
+        "entity_name": "AZUL COMPANHIA DE SEGUROS GERAIS",
+        "net_income": 87183360.13
+      },
+      {
+        "rank": 49,
+        "coenti": "25585",
+        "entity_name": "CNP CAPITALIZAÇÃO S/A",
+        "net_income": 70502225.46
+      },
+      {
+        "rank": 50,
+        "coenti": "03263",
+        "entity_name": "PIER SEGURADORA S.A.",
+        "net_income": 69537906.02
+      }
+    ],
+    "solvency_pla": [
+      {
+        "rank": 1,
+        "coenti": "04707",
+        "entity_name": "BRASILPREV SEGUROS E PREVIDÊNCIA S/A(dados a partir de Junho/2002)",
+        "pla": 5420633256.85,
+        "cmr": 2868095934.36,
+        "solvency_ratio": 1.89
+      },
+      {
+        "rank": 2,
+        "coenti": "08141",
+        "entity_name": "CAIXA VIDA E PREVIDÊNCIA S.A.",
+        "pla": 5243672379.62,
+        "cmr": 1010579137.64,
+        "solvency_ratio": 5.1888
+      },
+      {
+        "rank": 3,
+        "coenti": "06866",
+        "entity_name": "BRADESCO VIDA E PREVIDÊNCIA S.A.",
+        "pla": 5197713227.07,
+        "cmr": 4607069006.09,
+        "solvency_ratio": 1.1282
+      },
+      {
+        "rank": 4,
+        "coenti": "06190",
+        "entity_name": "TOKIO MARINE SEGURADORA S.A.",
+        "pla": 4725204901.19,
+        "cmr": 2475955021.77,
+        "solvency_ratio": 1.9084
+      },
+      {
+        "rank": 5,
+        "coenti": "05096",
+        "entity_name": "ITAÚ VIDA E PREVIDÊNCIA S/A",
+        "pla": 4572889414.72,
+        "cmr": 2612142941.25,
+        "solvency_ratio": 1.7506
+      },
+      {
+        "rank": 6,
+        "coenti": "05886",
+        "entity_name": "PORTO SEGURO COMPANHIA DE SEGUROS GERAIS",
+        "pla": 4344457091.72,
+        "cmr": 4077839609.65,
+        "solvency_ratio": 1.0654
+      },
+      {
+        "rank": 7,
+        "coenti": "05321",
+        "entity_name": "ITAU SEGUROS S.A.",
+        "pla": 4205890403.34,
+        "cmr": 1298471243.12,
+        "solvency_ratio": 3.2391
+      },
+      {
+        "rank": 8,
+        "coenti": "04367",
+        "entity_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "pla": 4150325675.63,
+        "cmr": 1087001937.9,
+        "solvency_ratio": 3.8181
+      },
+      {
+        "rank": 9,
+        "coenti": "05631",
+        "entity_name": "CAIXA SEGURADORA S.A.",
+        "pla": 2914781779.2,
+        "cmr": 646951499.55,
+        "solvency_ratio": 4.5054
+      },
+      {
+        "rank": 10,
+        "coenti": "05070",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "pla": 2838637070.78,
+        "cmr": 1133034576.74,
+        "solvency_ratio": 2.5053
+      },
+      {
+        "rank": 11,
+        "coenti": "31623",
+        "entity_name": "IRB BRASIL RESSEGUROS S/A",
+        "pla": 2838311603.24,
+        "cmr": 852766201.37,
+        "solvency_ratio": 3.3284
+      },
+      {
+        "rank": 12,
+        "coenti": "06238",
+        "entity_name": "MAPFRE SEGUROS GERAIS S.A.",
+        "pla": 2482959539.56,
+        "cmr": 1117557378.06,
+        "solvency_ratio": 2.2218
+      },
+      {
+        "rank": 13,
+        "coenti": "05185",
+        "entity_name": "YELUM SEGUROS S.A.",
+        "pla": 2399045104.38,
+        "cmr": 1380251730.27,
+        "solvency_ratio": 1.7381
+      },
+      {
+        "rank": 14,
+        "coenti": "05177",
+        "entity_name": "ALLIANZ SEGUROS S.A.",
+        "pla": 2190367403.74,
+        "cmr": 1612742673.12,
+        "solvency_ratio": 1.3582
+      },
+      {
+        "rank": 15,
+        "coenti": "05118",
+        "entity_name": "TRADITIO COMPANHIA DE SEGUROS",
+        "pla": 2110154389.3,
+        "cmr": 195094477.82,
+        "solvency_ratio": 10.8161
+      },
+      {
+        "rank": 16,
+        "coenti": "06785",
+        "entity_name": "BRASILSEG COMPANHIA DE SEGUROS",
+        "pla": 2074785743.82,
+        "cmr": 1697033201.04,
+        "solvency_ratio": 1.2226
+      },
+      {
+        "rank": 17,
+        "coenti": "05312",
+        "entity_name": "BRADESCO AUTO/RE COMPANHIA DE SEGUROS",
+        "pla": 2030259059.81,
+        "cmr": 1770795544.75,
+        "solvency_ratio": 1.1465
+      },
+      {
+        "rank": 18,
+        "coenti": "06572",
+        "entity_name": "HDI SEGUROS S.A.",
+        "pla": 1971911873.73,
+        "cmr": 1124296619.62,
+        "solvency_ratio": 1.7539
+      },
+      {
+        "rank": 19,
+        "coenti": "06220",
+        "entity_name": "SUL AMÉRICA SEGUROS DE PESSOAS E PREVIDÊNCIA S.A.",
+        "pla": 1874230392.02,
+        "cmr": 386190997.39,
+        "solvency_ratio": 4.8531
+      },
+      {
+        "rank": 20,
+        "coenti": "05495",
+        "entity_name": "ZURICH MINAS BRASIL SEGUROS S.A.",
+        "pla": 1585463815.31,
+        "cmr": 969333501.92,
+        "solvency_ratio": 1.6356
+      },
+      {
+        "rank": 21,
+        "coenti": "05720",
+        "entity_name": "SOMPO SEGUROS S.A.",
+        "pla": 1406365384.73,
+        "cmr": 583646333.26,
+        "solvency_ratio": 2.4096
+      },
+      {
+        "rank": 22,
+        "coenti": "03476",
+        "entity_name": "XS3 SEGUROS S.A.",
+        "pla": 1287998215.2,
+        "cmr": 515360100.77,
+        "solvency_ratio": 2.4992
+      },
+      {
+        "rank": 23,
+        "coenti": "05142",
+        "entity_name": "ICATU SEGUROS S.A",
+        "pla": 1151990665.34,
+        "cmr": 941595197.63,
+        "solvency_ratio": 1.2234
+      },
+      {
+        "rank": 24,
+        "coenti": "05444",
+        "entity_name": "BRADESCO SEGUROS S.A",
+        "pla": 1039474858.72,
+        "cmr": 863280947.4,
+        "solvency_ratio": 1.2041
+      },
+      {
+        "rank": 25,
+        "coenti": "21661",
+        "entity_name": "CIA. ITAÚ DE CAPITALIZAÇÃO",
+        "pla": 1003404410.87,
+        "cmr": 105120531.49,
+        "solvency_ratio": 9.5453
+      },
+      {
+        "rank": 26,
+        "coenti": "37729",
+        "entity_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
+        "pla": 951380041.0,
+        "cmr": 416960316.35,
+        "solvency_ratio": 2.2817
+      },
+      {
+        "rank": 27,
+        "coenti": "06513",
+        "entity_name": "CHUBB SEGUROS BRASIL S.A.",
+        "pla": 944779460.02,
+        "cmr": 403965943.86,
+        "solvency_ratio": 2.3388
+      },
+      {
+        "rank": 28,
+        "coenti": "02101",
+        "entity_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "pla": 886236776.92,
+        "cmr": 504669719.33,
+        "solvency_ratio": 1.7561
+      },
+      {
+        "rank": 29,
+        "coenti": "06351",
+        "entity_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "pla": 873978827.05,
+        "cmr": 564683515.78,
+        "solvency_ratio": 1.5477
+      },
+      {
+        "rank": 30,
+        "coenti": "17400",
+        "entity_name": "EVIDENCE PREVIDÊNCIA S.A.",
+        "pla": 773398572.15,
+        "cmr": 183783980.52,
+        "solvency_ratio": 4.2082
+      },
+      {
+        "rank": 31,
+        "coenti": "03654",
+        "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "pla": 742617674.03,
+        "cmr": 362944531.49,
+        "solvency_ratio": 2.0461
+      },
+      {
+        "rank": 32,
+        "coenti": "08737",
+        "entity_name": "AIG SEGUROS BRASIL S.A.",
+        "pla": 732005786.2,
+        "cmr": 144571892.0,
+        "solvency_ratio": 5.0633
+      },
+      {
+        "rank": 33,
+        "coenti": "33294",
+        "entity_name": "MAPFRE RE DO BRASIL COMPANHIA DE RESSEGUROS",
+        "pla": 714005662.23,
+        "cmr": 222060857.49,
+        "solvency_ratio": 3.2154
+      },
+      {
+        "rank": 34,
+        "coenti": "20141",
+        "entity_name": "BRASILCAP CAPITALIZAÇÃO S.A.",
+        "pla": 699036125.34,
+        "cmr": 208675401.54,
+        "solvency_ratio": 3.3499
+      },
+      {
+        "rank": 35,
+        "coenti": "06548",
+        "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
+        "pla": 690640588.09,
+        "cmr": 504606549.19,
+        "solvency_ratio": 1.3687
+      },
+      {
+        "rank": 36,
+        "coenti": "06653",
+        "entity_name": "TOO SEGUROS S.A.",
+        "pla": 678580660.28,
+        "cmr": 261787354.77,
+        "solvency_ratio": 2.5921
+      },
+      {
+        "rank": 37,
+        "coenti": "05991",
+        "entity_name": "SWISS RE CORPORATE SOLUTIONS BRASIL SEGUROS S.A.",
+        "pla": 609474905.82,
+        "cmr": 129830316.51,
+        "solvency_ratio": 4.6944
+      },
+      {
+        "rank": 38,
+        "coenti": "06564",
+        "entity_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "pla": 600670353.29,
+        "cmr": 194772793.01,
+        "solvency_ratio": 3.084
+      },
+      {
+        "rank": 39,
+        "coenti": "38270",
+        "entity_name": "SWISS RE BRASIL RESSEGUROS S/A",
+        "pla": 581533843.38,
+        "cmr": 143608305.23,
+        "solvency_ratio": 4.0494
+      },
+      {
+        "rank": 40,
+        "coenti": "04669",
+        "entity_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "pla": 573907553.81,
+        "cmr": 348269270.34,
+        "solvency_ratio": 1.6479
+      },
+      {
+        "rank": 41,
+        "coenti": "34819",
+        "entity_name": "AUSTRAL RESSEGURADORA S.A.",
+        "pla": 548808274.88,
+        "cmr": 349095574.18,
+        "solvency_ratio": 1.5721
+      },
+      {
+        "rank": 42,
+        "coenti": "05908",
+        "entity_name": "GENERALI BRASIL SEGUROS S.A.",
+        "pla": 541856023.8,
+        "cmr": 220496549.37,
+        "solvency_ratio": 2.4574
+      },
+      {
+        "rank": 43,
+        "coenti": "05665",
+        "entity_name": "MAPFRE VIDA S.A.",
+        "pla": 531786561.53,
+        "cmr": 170510904.58,
+        "solvency_ratio": 3.1188
+      },
+      {
+        "rank": 44,
+        "coenti": "04952",
+        "entity_name": "SUHAI SEGURADORA S.A.",
+        "pla": 521257542.45,
+        "cmr": 354507440.94,
+        "solvency_ratio": 1.4704
+      },
+      {
+        "rank": 45,
+        "coenti": "38873",
+        "entity_name": "JUNTO RESSEGUROS S.A.",
+        "pla": 492115064.78,
+        "cmr": 60000000.0,
+        "solvency_ratio": 8.2019
+      },
+      {
+        "rank": 46,
+        "coenti": "03069",
+        "entity_name": "POTTENCIAL SEGURADORA S.A.",
+        "pla": 490305485.37,
+        "cmr": 286470526.72,
+        "solvency_ratio": 1.7115
+      },
+      {
+        "rank": 47,
+        "coenti": "04251",
+        "entity_name": "CAPEMISA SEGURADORA DE VIDA E PREVIDÊNCIA S/A",
+        "pla": 478746246.25,
+        "cmr": 100865578.79,
+        "solvency_ratio": 4.7464
+      },
+      {
+        "rank": 48,
+        "coenti": "06947",
+        "entity_name": "UNIMED SEGURADORA S.A.",
+        "pla": 472381167.71,
+        "cmr": 217497079.87,
+        "solvency_ratio": 2.1719
+      },
+      {
+        "rank": 49,
+        "coenti": "02933",
+        "entity_name": "CARDIF DO BRASIL SEGUROS E GARANTIAS S.A.",
+        "pla": 461905154.17,
+        "cmr": 282816648.54,
+        "solvency_ratio": 1.6332
+      },
+      {
+        "rank": 50,
+        "coenti": "09938",
+        "entity_name": "SAFRA VIDA E PREVIDÊNCIA S.A.",
+        "pla": 447820054.43,
+        "cmr": 168117967.11,
+        "solvency_ratio": 2.6637
+      }
+    ]
+  },
+  "by_group_as_reported": {
+    "annual_issued_premium": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_99999",
+        "group_name": "OUTROS GRUPOS",
+        "entity_count": 88,
+        "annual_issued_premium": 26433906446.73,
+        "market_share_pct": 16.5896,
+        "loss_ratio_pct": 32.18,
+        "annual_total_revenues": 28144657030.68,
+        "annual_total_expenses": 21711053172.01,
+        "annual_technical_result": 6433603858.67
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_01225",
+        "group_name": "INDEPENDENTE",
+        "entity_count": 47,
+        "annual_issued_premium": 26262971175.66,
+        "market_share_pct": 16.4823,
+        "loss_ratio_pct": 49.55,
+        "annual_total_revenues": 29617386192.95,
+        "annual_total_expenses": 27141967523.32,
+        "annual_technical_result": 2475418669.62
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 5,
+        "annual_issued_premium": 18218331807.26,
+        "market_share_pct": 11.4336,
+        "loss_ratio_pct": 50.92,
+        "annual_total_revenues": 17435809922.56,
+        "annual_total_expenses": 13155362451.5,
+        "annual_technical_result": 4280447471.06
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 4,
+        "annual_issued_premium": 11664477010.93,
+        "market_share_pct": 7.3205,
+        "loss_ratio_pct": 56.67,
+        "annual_total_revenues": 11787231408.93,
+        "annual_total_expenses": 10116887727.89,
+        "annual_technical_result": 1670343681.04
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "annual_issued_premium": 11087900492.99,
+        "market_share_pct": 6.9586,
+        "loss_ratio_pct": 45.67,
+        "annual_total_revenues": 11310408328.25,
+        "annual_total_expenses": 8019895779.96,
+        "annual_technical_result": 3290512548.29
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "annual_issued_premium": 11066506520.63,
+        "market_share_pct": 6.9452,
+        "loss_ratio_pct": 22.56,
+        "annual_total_revenues": 11806124648.13,
+        "annual_total_expenses": 6997665086.12,
+        "annual_technical_result": 4808459562.01
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "annual_issued_premium": 11060465320.73,
+        "market_share_pct": 6.9414,
+        "loss_ratio_pct": 52.25,
+        "annual_total_revenues": 11261389571.94,
+        "annual_total_expenses": 9463488803.0,
+        "annual_technical_result": 1797900768.94
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "annual_issued_premium": 8761380236.88,
+        "market_share_pct": 5.4985,
+        "loss_ratio_pct": 46.16,
+        "annual_total_revenues": 9291116816.76,
+        "annual_total_expenses": 8112626491.68,
+        "annual_technical_result": 1178490325.08
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "annual_issued_premium": 7500616238.42,
+        "market_share_pct": 4.7073,
+        "loss_ratio_pct": 18.25,
+        "annual_total_revenues": 6076755530.8,
+        "annual_total_expenses": 2615409806.14,
+        "annual_technical_result": 3461345724.66
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "annual_issued_premium": 6462880990.44,
+        "market_share_pct": 4.056,
+        "loss_ratio_pct": 28.67,
+        "annual_total_revenues": 6293552954.45,
+        "annual_total_expenses": 5112397681.3,
+        "annual_technical_result": 1181155273.15
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "annual_issued_premium": 4717663914.4,
+        "market_share_pct": 2.9607,
+        "loss_ratio_pct": 26.22,
+        "annual_total_revenues": 5184948435.79,
+        "annual_total_expenses": 2501724230.2,
+        "annual_technical_result": 2683224205.59
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "annual_issued_premium": 4311430348.55,
+        "market_share_pct": 2.7058,
+        "loss_ratio_pct": 33.56,
+        "annual_total_revenues": 4321311890.37,
+        "annual_total_expenses": 3191443452.17,
+        "annual_technical_result": 1129868438.2
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "annual_issued_premium": 3076636202.22,
+        "market_share_pct": 1.9309,
+        "loss_ratio_pct": 12.5,
+        "annual_total_revenues": 2524182649.88,
+        "annual_total_expenses": 1804795679.92,
+        "annual_technical_result": 719386969.96
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "annual_issued_premium": 1604775043.82,
+        "market_share_pct": 1.0071,
+        "loss_ratio_pct": 54.26,
+        "annual_total_revenues": 1953107653.27,
+        "annual_total_expenses": 1815512260.04,
+        "annual_technical_result": 137595393.23
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "annual_issued_premium": 1122491455.88,
+        "market_share_pct": 0.7045,
+        "loss_ratio_pct": 43.66,
+        "annual_total_revenues": 1415282848.21,
+        "annual_total_expenses": 1334959501.96,
+        "annual_technical_result": 80323346.25
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "annual_issued_premium": 1016261347.51,
+        "market_share_pct": 0.6378,
+        "loss_ratio_pct": 24.21,
+        "annual_total_revenues": 1356944319.53,
+        "annual_total_expenses": 1152334170.13,
+        "annual_technical_result": 204610149.4
+      },
+      {
+        "rank": 17,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "annual_issued_premium": 813057810.39,
+        "market_share_pct": 0.5103,
+        "loss_ratio_pct": 45.44,
+        "annual_total_revenues": 821404111.08,
+        "annual_total_expenses": 559357110.24,
+        "annual_technical_result": 262047000.84
+      },
+      {
+        "rank": 18,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "annual_issued_premium": 803394915.22,
+        "market_share_pct": 0.5042,
+        "loss_ratio_pct": 57.13,
+        "annual_total_revenues": 781263061.84,
+        "annual_total_expenses": 611145059.08,
+        "annual_technical_result": 170118002.76
+      },
+      {
+        "rank": 19,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "annual_issued_premium": 724719458.13,
+        "market_share_pct": 0.4548,
+        "loss_ratio_pct": 6.33,
+        "annual_total_revenues": 595785367.45,
+        "annual_total_expenses": 198353272.0,
+        "annual_technical_result": 397432095.45
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "annual_issued_premium": 657933063.13,
+        "market_share_pct": 0.4129,
+        "loss_ratio_pct": -19.93,
+        "annual_total_revenues": 410353232.45,
+        "annual_total_expenses": 269515980.22,
+        "annual_technical_result": 140837252.23
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "annual_issued_premium": 576934651.11,
+        "market_share_pct": 0.3621,
+        "loss_ratio_pct": 46.79,
+        "annual_total_revenues": 685633832.92,
+        "annual_total_expenses": 584889786.05,
+        "annual_technical_result": 100744046.87
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_00655",
+        "group_name": "BANESTES",
+        "entity_count": 1,
+        "annual_issued_premium": 302627902.89,
+        "market_share_pct": 0.1899,
+        "loss_ratio_pct": 48.9,
+        "annual_total_revenues": 297178032.82,
+        "annual_total_expenses": 210574103.91,
+        "annual_technical_result": 86603928.91
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_01227",
+        "group_name": "SINAF",
+        "entity_count": 2,
+        "annual_issued_premium": 285185986.18,
+        "market_share_pct": 0.179,
+        "loss_ratio_pct": 28.05,
+        "annual_total_revenues": 285488587.34,
+        "annual_total_expenses": 146963431.24,
+        "annual_technical_result": 138525156.1
+      },
+      {
+        "rank": 24,
+        "group_id": "SUSEP_01228",
+        "group_name": "EULER HERMES",
+        "entity_count": 1,
+        "annual_issued_premium": 248035485.26,
+        "market_share_pct": 0.1557,
+        "loss_ratio_pct": 159.97,
+        "annual_total_revenues": 513663555.39,
+        "annual_total_expenses": 483049243.4,
+        "annual_technical_result": 30614311.99
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_01192",
+        "group_name": "ALFA",
+        "entity_count": 2,
+        "annual_issued_premium": 167466249.22,
+        "market_share_pct": 0.1051,
+        "loss_ratio_pct": 51.13,
+        "annual_total_revenues": 352982752.57,
+        "annual_total_expenses": 305078033.63,
+        "annual_technical_result": 47904718.94
+      },
+      {
+        "rank": 26,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "annual_issued_premium": 140316941.51,
+        "market_share_pct": 0.0881,
+        "loss_ratio_pct": 23.55,
+        "annual_total_revenues": 139924662.72,
+        "annual_total_expenses": 70724105.82,
+        "annual_technical_result": 69200556.9
+      },
+      {
+        "rank": 27,
+        "group_id": "SUSEP_01231",
+        "group_name": "CRÉDITO Y CAUCIÓN",
+        "entity_count": 1,
+        "annual_issued_premium": 96500256.37,
+        "market_share_pct": 0.0606,
+        "loss_ratio_pct": 121.8,
+        "annual_total_revenues": 235340640.76,
+        "annual_total_expenses": 217565952.48,
+        "annual_technical_result": 17774688.28
+      },
+      {
+        "rank": 28,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "annual_issued_premium": 65384571.93,
+        "market_share_pct": 0.041,
+        "loss_ratio_pct": -3.18,
+        "annual_total_revenues": 75393814.59,
+        "annual_total_expenses": 73164463.53,
+        "annual_technical_result": 2229351.06
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01121",
+        "group_name": "MBM",
+        "entity_count": 2,
+        "annual_issued_premium": 49276619.61,
+        "market_share_pct": 0.0309,
+        "loss_ratio_pct": 30.77,
+        "annual_total_revenues": 48276066.5,
+        "annual_total_expenses": 26581934.87,
+        "annual_technical_result": 21694131.63
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_01091",
+        "group_name": "CENTAURO SEGURADORA",
+        "entity_count": 1,
+        "annual_issued_premium": 40447428.54,
+        "market_share_pct": 0.0254,
+        "loss_ratio_pct": 34.29,
+        "annual_total_revenues": 42629387.48,
+        "annual_total_expenses": 30238731.96,
+        "annual_technical_result": 12390655.52
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "annual_issued_premium": 287824.26,
+        "market_share_pct": 0.0002,
+        "loss_ratio_pct": -2.39,
+        "annual_total_revenues": 332179.63,
+        "annual_total_expenses": 561749260.23,
+        "annual_technical_result": -561417080.6
+      }
+    ],
+    "premiums": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_01225",
+        "group_name": "INDEPENDENTE",
+        "entity_count": 47,
+        "premiums": 3235259504.29
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_99999",
+        "group_name": "OUTROS GRUPOS",
+        "entity_count": 88,
+        "premiums": 2983989666.87
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 5,
+        "premiums": 2021788779.07
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "premiums": 1245745513.51
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "premiums": 1233974464.8
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 4,
+        "premiums": 1211562681.09
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "premiums": 1205673050.32
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "premiums": 872382220.39
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "premiums": 852841746.0
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "premiums": 739891929.42
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "premiums": 504145085.19
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "premiums": 477750329.27
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "premiums": 342844527.26
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "premiums": 189402147.62
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "premiums": 138999643.13
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "premiums": 115534565.67
+      },
+      {
+        "rank": 17,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "premiums": 100428707.07
+      },
+      {
+        "rank": 18,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "premiums": 92809389.49
+      },
+      {
+        "rank": 19,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "premiums": 71941105.2
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "premiums": 65629476.36
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_01227",
+        "group_name": "SINAF",
+        "entity_count": 2,
+        "premiums": 33370903.85
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_00655",
+        "group_name": "BANESTES",
+        "entity_count": 1,
+        "premiums": 33343163.61
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "premiums": 27406879.69
+      },
+      {
+        "rank": 24,
+        "group_id": "SUSEP_01228",
+        "group_name": "EULER HERMES",
+        "entity_count": 1,
+        "premiums": 26303666.27
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "premiums": 16304194.1
+      },
+      {
+        "rank": 26,
+        "group_id": "SUSEP_01231",
+        "group_name": "CRÉDITO Y CAUCIÓN",
+        "entity_count": 1,
+        "premiums": 10132037.19
+      },
+      {
+        "rank": 27,
+        "group_id": "SUSEP_01192",
+        "group_name": "ALFA",
+        "entity_count": 2,
+        "premiums": 8523270.61
+      },
+      {
+        "rank": 28,
+        "group_id": "SUSEP_01121",
+        "group_name": "MBM",
+        "entity_count": 2,
+        "premiums": 5966990.9
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "premiums": 4469167.98
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_01091",
+        "group_name": "CENTAURO SEGURADORA",
+        "entity_count": 1,
+        "premiums": 4229373.56
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "premiums": 25475.15
+      }
+    ],
+    "assets": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "assets": 535532221529.27
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "assets": 500686358353.21
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "assets": 413638872957.6
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_99999",
+        "group_name": "OUTROS GRUPOS",
+        "entity_count": 88,
+        "assets": 331306161214.09
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "assets": 253781242257.0
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_01225",
+        "group_name": "INDEPENDENTE",
+        "entity_count": 47,
+        "assets": 123116001305.0
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "assets": 79289039684.38
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "assets": 53719373241.09
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 5,
+        "assets": 39102025447.46
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "assets": 38156723982.45
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "assets": 28225153755.52
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 4,
+        "assets": 28019863341.74
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "assets": 25351461333.45
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "assets": 23912792974.33
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "assets": 23898973855.96
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "assets": 19599631648.59
+      },
+      {
+        "rank": 17,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "assets": 8547878137.49
+      },
+      {
+        "rank": 18,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "assets": 8261493846.25
+      },
+      {
+        "rank": 19,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "assets": 7027905382.12
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "assets": 5538679389.27
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "assets": 5002769546.83
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "assets": 4747852913.65
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "assets": 2796913206.77
+      },
+      {
+        "rank": 24,
+        "group_id": "SUSEP_00221",
+        "group_name": "CHUBB",
+        "entity_count": 1,
+        "assets": 2025816506.49
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "assets": 1564765800.16
+      },
+      {
+        "rank": 26,
+        "group_id": "SUSEP_01192",
+        "group_name": "ALFA",
+        "entity_count": 2,
+        "assets": 1225438752.07
+      },
+      {
+        "rank": 27,
+        "group_id": "SUSEP_01228",
+        "group_name": "EULER HERMES",
+        "entity_count": 1,
+        "assets": 1158142874.69
+      },
+      {
+        "rank": 28,
+        "group_id": "SUSEP_01211",
+        "group_name": "GRUPO SILVIO SANTOS",
+        "entity_count": 1,
+        "assets": 858409488.79
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01231",
+        "group_name": "CRÉDITO Y CAUCIÓN",
+        "entity_count": 1,
+        "assets": 823029656.31
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "assets": 786426850.22
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_00655",
+        "group_name": "BANESTES",
+        "entity_count": 1,
+        "assets": 528373065.4
+      },
+      {
+        "rank": 32,
+        "group_id": "SUSEP_00540",
+        "group_name": "GBOEX-CONFIANCA",
+        "entity_count": 1,
+        "assets": 451749179.24
+      },
+      {
+        "rank": 33,
+        "group_id": "SUSEP_01227",
+        "group_name": "SINAF",
+        "entity_count": 2,
+        "assets": 206458076.14
+      },
+      {
+        "rank": 34,
+        "group_id": "SUSEP_01121",
+        "group_name": "MBM",
+        "entity_count": 2,
+        "assets": 125988645.85
+      },
+      {
+        "rank": 35,
+        "group_id": "SUSEP_01091",
+        "group_name": "CENTAURO SEGURADORA",
+        "entity_count": 1,
+        "assets": 53483632.87
+      }
+    ],
+    "equity": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_01225",
+        "group_name": "INDEPENDENTE",
+        "entity_count": 47,
+        "equity": 26578984796.44
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "equity": 24511188169.95
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_99999",
+        "group_name": "OUTROS GRUPOS",
+        "entity_count": 88,
+        "equity": 19152910724.9
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "equity": 14743766859.54
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "equity": 12534974234.55
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "equity": 12103746593.22
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 4,
+        "equity": 10239378779.74
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 5,
+        "equity": 8502486754.47
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "equity": 6872686232.19
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "equity": 5737887978.19
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "equity": 5056980139.82
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "equity": 3904179871.02
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "equity": 3357326058.03
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "equity": 2853916739.04
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "equity": 2545197132.14
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "equity": 1869402244.06
+      },
+      {
+        "rank": 17,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "equity": 1088259551.48
+      },
+      {
+        "rank": 18,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "equity": 1007413827.04
+      },
+      {
+        "rank": 19,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "equity": 837079835.59
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "equity": 770360809.74
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "equity": 752644650.02
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "equity": 586527374.63
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "equity": 518073217.0
+      },
+      {
+        "rank": 24,
+        "group_id": "SUSEP_01192",
+        "group_name": "ALFA",
+        "entity_count": 2,
+        "equity": 323864755.5
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_00655",
+        "group_name": "BANESTES",
+        "entity_count": 1,
+        "equity": 266467285.67
+      },
+      {
+        "rank": 26,
+        "group_id": "SUSEP_01211",
+        "group_name": "GRUPO SILVIO SANTOS",
+        "entity_count": 1,
+        "equity": 199710209.02
+      },
+      {
+        "rank": 27,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "equity": 171988124.29
+      },
+      {
+        "rank": 28,
+        "group_id": "SUSEP_00221",
+        "group_name": "CHUBB",
+        "entity_count": 1,
+        "equity": 168653594.34
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01231",
+        "group_name": "CRÉDITO Y CAUCIÓN",
+        "entity_count": 1,
+        "equity": 124950289.76
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_01227",
+        "group_name": "SINAF",
+        "entity_count": 2,
+        "equity": 103195933.02
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "equity": 100950840.18
+      },
+      {
+        "rank": 32,
+        "group_id": "SUSEP_01228",
+        "group_name": "EULER HERMES",
+        "entity_count": 1,
+        "equity": 69648162.38
+      },
+      {
+        "rank": 33,
+        "group_id": "SUSEP_01121",
+        "group_name": "MBM",
+        "entity_count": 2,
+        "equity": 22742005.41
+      },
+      {
+        "rank": 34,
+        "group_id": "SUSEP_01091",
+        "group_name": "CENTAURO SEGURADORA",
+        "entity_count": 1,
+        "equity": 17768488.49
+      },
+      {
+        "rank": 35,
+        "group_id": "SUSEP_00540",
+        "group_name": "GBOEX-CONFIANCA",
+        "entity_count": 1,
+        "equity": 0.0
+      }
+    ],
+    "net_income": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "net_income": 8025808110.87
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_99999",
+        "group_name": "OUTROS GRUPOS",
+        "entity_count": 88,
+        "net_income": 3933844289.22
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "net_income": 3471154154.3
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "net_income": 2785620101.77
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "net_income": 2625951264.4
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_01225",
+        "group_name": "INDEPENDENTE",
+        "entity_count": 47,
+        "net_income": 2620711509.57
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "net_income": 1832918500.14
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 5,
+        "net_income": 1832816745.63
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "net_income": 1738571981.4
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 4,
+        "net_income": 1197959704.46
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "net_income": 1047000425.92
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "net_income": 831988318.99
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "net_income": 657483596.6
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "net_income": 454945557.08
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "net_income": 448304874.08
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "net_income": 277381981.82
+      },
+      {
+        "rank": 17,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "net_income": 263431737.15
+      },
+      {
+        "rank": 18,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "net_income": 216733182.68
+      },
+      {
+        "rank": 19,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "net_income": 157557917.68
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_00221",
+        "group_name": "CHUBB",
+        "entity_count": 1,
+        "net_income": 104204972.06
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "net_income": 57887610.86
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "net_income": 53217548.53
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_00540",
+        "group_name": "GBOEX-CONFIANCA",
+        "entity_count": 1,
+        "net_income": 38672578.07
+      },
+      {
+        "rank": 24,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "net_income": 37736758.3
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_00655",
+        "group_name": "BANESTES",
+        "entity_count": 1,
+        "net_income": 32620707.05
+      },
+      {
+        "rank": 26,
+        "group_id": "SUSEP_01227",
+        "group_name": "SINAF",
+        "entity_count": 2,
+        "net_income": 30139110.48
+      },
+      {
+        "rank": 27,
+        "group_id": "SUSEP_01192",
+        "group_name": "ALFA",
+        "entity_count": 2,
+        "net_income": 26434494.46
+      },
+      {
+        "rank": 28,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "net_income": 12298321.4
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "net_income": 6631809.72
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_01231",
+        "group_name": "CRÉDITO Y CAUCIÓN",
+        "entity_count": 1,
+        "net_income": 5860954.07
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_01091",
+        "group_name": "CENTAURO SEGURADORA",
+        "entity_count": 1,
+        "net_income": 409152.1
+      },
+      {
+        "rank": 32,
+        "group_id": "SUSEP_01228",
+        "group_name": "EULER HERMES",
+        "entity_count": 1,
+        "net_income": 29564.79
+      },
+      {
+        "rank": 33,
+        "group_id": "SUSEP_01211",
+        "group_name": "GRUPO SILVIO SANTOS",
+        "entity_count": 1,
+        "net_income": -900634.65
+      },
+      {
+        "rank": 34,
+        "group_id": "SUSEP_01121",
+        "group_name": "MBM",
+        "entity_count": 2,
+        "net_income": -1799371.54
+      },
+      {
+        "rank": 35,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "net_income": -13499583.66
+      }
+    ],
+    "solvency_pla": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_01225",
+        "group_name": "INDEPENDENTE",
+        "entity_count": 47,
+        "pla": 16763141446.95,
+        "cmr": 7232204885.16,
+        "solvency_ratio": 2.3178
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_99999",
+        "group_name": "OUTROS GRUPOS",
+        "entity_count": 88,
+        "pla": 15858310338.04,
+        "cmr": 7065955030.87,
+        "solvency_ratio": 2.2443
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "pla": 9782184228.93,
+        "cmr": 4015734715.86,
+        "solvency_ratio": 2.436
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "pla": 8698131402.99,
+        "cmr": 7408318226.97,
+        "solvency_ratio": 1.1741
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "pla": 8224070249.43,
+        "cmr": 1665630637.19,
+        "solvency_ratio": 4.9375
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "pla": 6119669382.19,
+        "cmr": 3076771335.9,
+        "solvency_ratio": 1.989
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 5,
+        "pla": 5221196752.01,
+        "cmr": 4446945224.43,
+        "solvency_ratio": 1.1741
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 4,
+        "pla": 4891961096.13,
+        "cmr": 2646217629.44,
+        "solvency_ratio": 1.8487
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "pla": 4725204901.19,
+        "cmr": 2475955021.77,
+        "solvency_ratio": 1.9084
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "pla": 3984384781.32,
+        "cmr": 581285475.21,
+        "solvency_ratio": 6.8544
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "pla": 3939638051.62,
+        "cmr": 1600584436.26,
+        "solvency_ratio": 2.4614
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "pla": 2368182574.42,
+        "cmr": 1877933587.96,
+        "solvency_ratio": 1.2611
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "pla": 1917200114.39,
+        "cmr": 1310084256.99,
+        "solvency_ratio": 1.4634
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "pla": 1871312374.05,
+        "cmr": 1088603847.91,
+        "solvency_ratio": 1.719
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "pla": 1182890833.73,
+        "cmr": 802423197.73,
+        "solvency_ratio": 1.4741
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "pla": 945684958.67,
+        "cmr": 258853204.49,
+        "solvency_ratio": 3.6534
+      },
+      {
+        "rank": 17,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "pla": 866125466.8,
+        "cmr": 169209465.39,
+        "solvency_ratio": 5.1187
+      },
+      {
+        "rank": 18,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "pla": 645200224.27,
+        "cmr": 244030728.79,
+        "solvency_ratio": 2.6439
+      },
+      {
+        "rank": 19,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "pla": 635149576.45,
+        "cmr": 196254819.31,
+        "solvency_ratio": 3.2364
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "pla": 609474905.82,
+        "cmr": 129830316.51,
+        "solvency_ratio": 4.6944
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "pla": 581471679.38,
+        "cmr": 337729933.58,
+        "solvency_ratio": 1.7217
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "pla": 541856023.8,
+        "cmr": 220496549.37,
+        "solvency_ratio": 2.4574
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "pla": 478746246.25,
+        "cmr": 100865578.79,
+        "solvency_ratio": 4.7464
+      },
+      {
+        "rank": 24,
+        "group_id": "SUSEP_00540",
+        "group_name": "GBOEX-CONFIANCA",
+        "entity_count": 1,
+        "pla": 371692147.19,
+        "cmr": 70131793.71,
+        "solvency_ratio": 5.2999
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_01192",
+        "group_name": "ALFA",
+        "entity_count": 2,
+        "pla": 294876553.67,
+        "cmr": 78152886.91,
+        "solvency_ratio": 3.7731
+      },
+      {
+        "rank": 26,
+        "group_id": "SUSEP_00655",
+        "group_name": "BANESTES",
+        "entity_count": 1,
+        "pla": 250529187.37,
+        "cmr": 69999914.94,
+        "solvency_ratio": 3.579
+      },
+      {
+        "rank": 27,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "pla": 195123510.42,
+        "cmr": 79721752.2,
+        "solvency_ratio": 2.4476
+      },
+      {
+        "rank": 28,
+        "group_id": "SUSEP_00221",
+        "group_name": "CHUBB",
+        "entity_count": 1,
+        "pla": 186876826.68,
+        "cmr": 109259752.52,
+        "solvency_ratio": 1.7104
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01231",
+        "group_name": "CRÉDITO Y CAUCIÓN",
+        "entity_count": 1,
+        "pla": 129269412.23,
+        "cmr": 36709777.65,
+        "solvency_ratio": 3.5214
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "pla": 103060945.87,
+        "cmr": 95824252.18,
+        "solvency_ratio": 1.0755
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_01227",
+        "group_name": "SINAF",
+        "entity_count": 2,
+        "pla": 100568161.49,
+        "cmr": 59984821.04,
+        "solvency_ratio": 1.6766
+      },
+      {
+        "rank": 32,
+        "group_id": "SUSEP_01228",
+        "group_name": "EULER HERMES",
+        "entity_count": 1,
+        "pla": 84287952.95,
+        "cmr": 41631057.98,
+        "solvency_ratio": 2.0246
+      },
+      {
+        "rank": 33,
+        "group_id": "SUSEP_01211",
+        "group_name": "GRUPO SILVIO SANTOS",
+        "entity_count": 1,
+        "pla": 51486948.07,
+        "cmr": 14853821.38,
+        "solvency_ratio": 3.4662
+      },
+      {
+        "rank": 34,
+        "group_id": "SUSEP_01121",
+        "group_name": "MBM",
+        "entity_count": 2,
+        "pla": 21478964.16,
+        "cmr": 13674242.52,
+        "solvency_ratio": 1.5708
+      },
+      {
+        "rank": 35,
+        "group_id": "SUSEP_01091",
+        "group_name": "CENTAURO SEGURADORA",
+        "entity_count": 1,
+        "pla": 13547946.81,
+        "cmr": 8583827.69,
+        "solvency_ratio": 1.5783
+      }
+    ]
+  },
+  "by_group_curated": {
+    "annual_issued_premium": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 3,
+        "annual_issued_premium": 18120290083.53,
+        "market_share_pct": 11.3721,
+        "loss_ratio_pct": 51.05,
+        "annual_total_revenues": 17292870359.78,
+        "annual_total_expenses": 13075283341.73,
+        "annual_technical_result": 4217587018.05
+      },
+      {
+        "rank": 2,
+        "group_id": "GRP_HDI_TALANX",
+        "group_name": "HDI / TALANX",
+        "entity_count": 3,
+        "annual_issued_premium": 11579191696.58,
+        "market_share_pct": 7.267,
+        "loss_ratio_pct": 56.69,
+        "annual_total_revenues": 11664574115.06,
+        "annual_total_expenses": 9997321946.82,
+        "annual_technical_result": 1667252168.24
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "annual_issued_premium": 11087900492.99,
+        "market_share_pct": 6.9586,
+        "loss_ratio_pct": 45.67,
+        "annual_total_revenues": 11310408328.25,
+        "annual_total_expenses": 8019895779.96,
+        "annual_technical_result": 3290512548.29
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "annual_issued_premium": 11066506520.63,
+        "market_share_pct": 6.9452,
+        "loss_ratio_pct": 22.56,
+        "annual_total_revenues": 11806124648.13,
+        "annual_total_expenses": 6997665086.12,
+        "annual_technical_result": 4808459562.01
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "annual_issued_premium": 11060465320.73,
+        "market_share_pct": 6.9414,
+        "loss_ratio_pct": 52.25,
+        "annual_total_revenues": 11261389571.94,
+        "annual_total_expenses": 9463488803.0,
+        "annual_technical_result": 1797900768.94
+      },
+      {
+        "rank": 6,
+        "group_id": "IND_05177",
+        "group_name": "ALLIANZ SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 9645297125.15,
+        "market_share_pct": 6.0533,
+        "loss_ratio_pct": 63.42,
+        "annual_total_revenues": 11659929371.71,
+        "annual_total_expenses": 10583281735.9,
+        "annual_technical_result": 1076647635.81
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "annual_issued_premium": 8761380236.88,
+        "market_share_pct": 5.4985,
+        "loss_ratio_pct": 46.16,
+        "annual_total_revenues": 9291116816.76,
+        "annual_total_expenses": 8112626491.68,
+        "annual_technical_result": 1178490325.08
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "annual_issued_premium": 7500616238.42,
+        "market_share_pct": 4.7073,
+        "loss_ratio_pct": 18.25,
+        "annual_total_revenues": 6076755530.8,
+        "annual_total_expenses": 2615409806.14,
+        "annual_technical_result": 3461345724.66
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "annual_issued_premium": 6462880990.44,
+        "market_share_pct": 4.056,
+        "loss_ratio_pct": 28.67,
+        "annual_total_revenues": 6293552954.45,
+        "annual_total_expenses": 5112397681.3,
+        "annual_technical_result": 1181155273.15
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "annual_issued_premium": 4717663914.4,
+        "market_share_pct": 2.9607,
+        "loss_ratio_pct": 26.22,
+        "annual_total_revenues": 5184948435.79,
+        "annual_total_expenses": 2501724230.2,
+        "annual_technical_result": 2683224205.59
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "annual_issued_premium": 4311430348.55,
+        "market_share_pct": 2.7058,
+        "loss_ratio_pct": 33.56,
+        "annual_total_revenues": 4321311890.37,
+        "annual_total_expenses": 3191443452.17,
+        "annual_technical_result": 1129868438.2
+      },
+      {
+        "rank": 12,
+        "group_id": "IND_05070",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 3855827068.96,
+        "market_share_pct": 2.4199,
+        "loss_ratio_pct": 18.55,
+        "annual_total_revenues": 4214540527.81,
+        "annual_total_expenses": 2998229797.94,
+        "annual_technical_result": 1216310729.87
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "annual_issued_premium": 3076636202.22,
+        "market_share_pct": 1.9309,
+        "loss_ratio_pct": 12.5,
+        "annual_total_revenues": 2524182649.88,
+        "annual_total_expenses": 1804795679.92,
+        "annual_technical_result": 719386969.96
+      },
+      {
+        "rank": 14,
+        "group_id": "IND_06513",
+        "group_name": "CHUBB SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 2884566870.71,
+        "market_share_pct": 1.8103,
+        "loss_ratio_pct": 39.1,
+        "annual_total_revenues": 3474280611.45,
+        "annual_total_expenses": 2817457182.7,
+        "annual_technical_result": 656823428.75
+      },
+      {
+        "rank": 15,
+        "group_id": "IND_03476",
+        "group_name": "XS3 SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 2557462655.51,
+        "market_share_pct": 1.605,
+        "loss_ratio_pct": 19.07,
+        "annual_total_revenues": 2520899679.35,
+        "annual_total_expenses": 1112915275.21,
+        "annual_technical_result": 1407984404.14
+      },
+      {
+        "rank": 16,
+        "group_id": "IND_06351",
+        "group_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "entity_count": 1,
+        "annual_issued_premium": 2471046462.94,
+        "market_share_pct": 1.5508,
+        "loss_ratio_pct": 31.26,
+        "annual_total_revenues": 2016932427.88,
+        "annual_total_expenses": 1851476573.88,
+        "annual_technical_result": 165455854.0
+      },
+      {
+        "rank": 17,
+        "group_id": "IND_05720",
+        "group_name": "SOMPO SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1861474525.39,
+        "market_share_pct": 1.1682,
+        "loss_ratio_pct": 44.83,
+        "annual_total_revenues": 2203826814.82,
+        "annual_total_expenses": 1884940073.99,
+        "annual_technical_result": 318886740.83
+      },
+      {
+        "rank": 18,
+        "group_id": "IND_03654",
+        "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1794921801.95,
+        "market_share_pct": 1.1265,
+        "loss_ratio_pct": 31.09,
+        "annual_total_revenues": 1788725158.47,
+        "annual_total_expenses": 1350251989.01,
+        "annual_technical_result": 438473169.45
+      },
+      {
+        "rank": 19,
+        "group_id": "IND_04952",
+        "group_name": "SUHAI SEGURADORA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1606146188.65,
+        "market_share_pct": 1.008,
+        "loss_ratio_pct": 63.27,
+        "annual_total_revenues": 1787472413.41,
+        "annual_total_expenses": 1602359263.71,
+        "annual_technical_result": 185113149.7
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "annual_issued_premium": 1604775043.82,
+        "market_share_pct": 1.0071,
+        "loss_ratio_pct": 54.26,
+        "annual_total_revenues": 1953107653.27,
+        "annual_total_expenses": 1815512260.04,
+        "annual_technical_result": 137595393.23
+      },
+      {
+        "rank": 21,
+        "group_id": "IND_03646",
+        "group_name": "EZZE SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1586660972.33,
+        "market_share_pct": 0.9958,
+        "loss_ratio_pct": 45.31,
+        "annual_total_revenues": 1772680810.96,
+        "annual_total_expenses": 1597366438.39,
+        "annual_technical_result": 175314372.57
+      },
+      {
+        "rank": 22,
+        "group_id": "IND_06921",
+        "group_name": "KEV SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1431601310.36,
+        "market_share_pct": 0.8985,
+        "loss_ratio_pct": 12.59,
+        "annual_total_revenues": 605159486.78,
+        "annual_total_expenses": 475122119.01,
+        "annual_technical_result": 130037367.77
+      },
+      {
+        "rank": 23,
+        "group_id": "IND_03069",
+        "group_name": "POTTENCIAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1423198443.68,
+        "market_share_pct": 0.8932,
+        "loss_ratio_pct": 24.95,
+        "annual_total_revenues": 1051711191.84,
+        "annual_total_expenses": 732370451.93,
+        "annual_technical_result": 319340739.91
+      },
+      {
+        "rank": 24,
+        "group_id": "IND_06653",
+        "group_name": "TOO SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1417243613.07,
+        "market_share_pct": 0.8894,
+        "loss_ratio_pct": 16.01,
+        "annual_total_revenues": 1646703048.85,
+        "annual_total_expenses": 934203744.35,
+        "annual_technical_result": 712499304.5
+      },
+      {
+        "rank": 25,
+        "group_id": "IND_06564",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1370289864.37,
+        "market_share_pct": 0.86,
+        "loss_ratio_pct": 15.94,
+        "annual_total_revenues": 1298715812.79,
+        "annual_total_expenses": 745339637.7,
+        "annual_technical_result": 553376175.09
+      },
+      {
+        "rank": 26,
+        "group_id": "IND_02101",
+        "group_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1359411321.29,
+        "market_share_pct": 0.8531,
+        "loss_ratio_pct": 36.4,
+        "annual_total_revenues": 1429115672.78,
+        "annual_total_expenses": 1129041687.02,
+        "annual_technical_result": 300073985.76
+      },
+      {
+        "rank": 27,
+        "group_id": "IND_02143",
+        "group_name": "ASSURANT SEGURADORA SA",
+        "entity_count": 1,
+        "annual_issued_premium": 1305212558.58,
+        "market_share_pct": 0.8191,
+        "loss_ratio_pct": 11.74,
+        "annual_total_revenues": 1173987267.82,
+        "annual_total_expenses": 924170279.11,
+        "annual_technical_result": 249816988.71
+      },
+      {
+        "rank": 28,
+        "group_id": "IND_08737",
+        "group_name": "AIG SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1213486885.14,
+        "market_share_pct": 0.7616,
+        "loss_ratio_pct": 87.64,
+        "annual_total_revenues": 2022859674.19,
+        "annual_total_expenses": 1872752009.13,
+        "annual_technical_result": 150107665.06
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "annual_issued_premium": 1122491455.88,
+        "market_share_pct": 0.7045,
+        "loss_ratio_pct": 43.66,
+        "annual_total_revenues": 1415282848.21,
+        "annual_total_expenses": 1334959501.96,
+        "annual_technical_result": 80323346.25
+      },
+      {
+        "rank": 30,
+        "group_id": "IND_04367",
+        "group_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1098509218.62,
+        "market_share_pct": 0.6894,
+        "loss_ratio_pct": 51.45,
+        "annual_total_revenues": 1186854411.05,
+        "annual_total_expenses": 2452595737.07,
+        "annual_technical_result": -1265741326.02
+      },
+      {
+        "rank": 31,
+        "group_id": "IND_04669",
+        "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "entity_count": 1,
+        "annual_issued_premium": 1095044392.57,
+        "market_share_pct": 0.6872,
+        "loss_ratio_pct": 56.02,
+        "annual_total_revenues": 1556031986.14,
+        "annual_total_expenses": 1334973571.48,
+        "annual_technical_result": 221058414.66
+      },
+      {
+        "rank": 32,
+        "group_id": "IND_06751",
+        "group_name": "SEGUROS SURA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 1047581120.52,
+        "market_share_pct": 0.6574,
+        "loss_ratio_pct": 63.13,
+        "annual_total_revenues": 1585936445.68,
+        "annual_total_expenses": 1548888887.63,
+        "annual_technical_result": 37047558.05
+      },
+      {
+        "rank": 33,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "annual_issued_premium": 1016261347.51,
+        "market_share_pct": 0.6378,
+        "loss_ratio_pct": 24.21,
+        "annual_total_revenues": 1356944319.53,
+        "annual_total_expenses": 1152334170.13,
+        "annual_technical_result": 204610149.4
+      },
+      {
+        "rank": 34,
+        "group_id": "IND_01490",
+        "group_name": "ESSOR SEGUROS S.A",
+        "entity_count": 1,
+        "annual_issued_premium": 932851055.55,
+        "market_share_pct": 0.5854,
+        "loss_ratio_pct": 46.57,
+        "annual_total_revenues": 1148933697.27,
+        "annual_total_expenses": 1064540743.62,
+        "annual_technical_result": 84392953.65
+      },
+      {
+        "rank": 35,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "annual_issued_premium": 813057810.39,
+        "market_share_pct": 0.5103,
+        "loss_ratio_pct": 45.44,
+        "annual_total_revenues": 821404111.08,
+        "annual_total_expenses": 559357110.24,
+        "annual_technical_result": 262047000.84
+      },
+      {
+        "rank": 36,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "annual_issued_premium": 803394915.22,
+        "market_share_pct": 0.5042,
+        "loss_ratio_pct": 57.13,
+        "annual_total_revenues": 781263061.84,
+        "annual_total_expenses": 611145059.08,
+        "annual_technical_result": 170118002.76
+      },
+      {
+        "rank": 37,
+        "group_id": "IND_04928",
+        "group_name": "STARR INTERNATIONAL BRASIL SEGURADORA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 780721159.66,
+        "market_share_pct": 0.49,
+        "loss_ratio_pct": 35.0,
+        "annual_total_revenues": 1090094917.85,
+        "annual_total_expenses": 1039954686.49,
+        "annual_technical_result": 50140231.36
+      },
+      {
+        "rank": 38,
+        "group_id": "IND_02461",
+        "group_name": "AUSTRAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 774288779.11,
+        "market_share_pct": 0.4859,
+        "loss_ratio_pct": -20.91,
+        "annual_total_revenues": 591932442.06,
+        "annual_total_expenses": 527064063.39,
+        "annual_technical_result": 64868378.67
+      },
+      {
+        "rank": 39,
+        "group_id": "IND_02798",
+        "group_name": "AKAD SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 736066663.31,
+        "market_share_pct": 0.4619,
+        "loss_ratio_pct": 58.99,
+        "annual_total_revenues": 981050349.21,
+        "annual_total_expenses": 861661518.61,
+        "annual_technical_result": 119388830.6
+      },
+      {
+        "rank": 40,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "annual_issued_premium": 724719458.13,
+        "market_share_pct": 0.4548,
+        "loss_ratio_pct": 6.33,
+        "annual_total_revenues": 595785367.45,
+        "annual_total_expenses": 198353272.0,
+        "annual_technical_result": 397432095.45
+      },
+      {
+        "rank": 41,
+        "group_id": "IND_06122",
+        "group_name": "FATOR SEGURADORA S/A",
+        "entity_count": 1,
+        "annual_issued_premium": 686415531.78,
+        "market_share_pct": 0.4308,
+        "loss_ratio_pct": 28.16,
+        "annual_total_revenues": 678213830.35,
+        "annual_total_expenses": 605916932.73,
+        "annual_technical_result": 72296897.62
+      },
+      {
+        "rank": 42,
+        "group_id": "IND_05819",
+        "group_name": "ALLSEG SEGURADORA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 664948237.56,
+        "market_share_pct": 0.4173,
+        "loss_ratio_pct": 70.46,
+        "annual_total_revenues": 722691736.83,
+        "annual_total_expenses": 655578620.47,
+        "annual_technical_result": 67113116.36
+      },
+      {
+        "rank": 43,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "annual_issued_premium": 657933063.13,
+        "market_share_pct": 0.4129,
+        "loss_ratio_pct": -19.93,
+        "annual_total_revenues": 410353232.45,
+        "annual_total_expenses": 269515980.22,
+        "annual_technical_result": 140837252.23
+      },
+      {
+        "rank": 44,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "annual_issued_premium": 576934651.11,
+        "market_share_pct": 0.3621,
+        "loss_ratio_pct": 46.79,
+        "annual_total_revenues": 685633832.92,
+        "annual_total_expenses": 584889786.05,
+        "annual_technical_result": 100744046.87
+      },
+      {
+        "rank": 45,
+        "group_id": "IND_01261",
+        "group_name": "FACTA SEGURADORA S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 490439626.77,
+        "market_share_pct": 0.3078,
+        "loss_ratio_pct": 13.05,
+        "annual_total_revenues": 569193022.5,
+        "annual_total_expenses": 504437800.91,
+        "annual_technical_result": 64755221.59
+      },
+      {
+        "rank": 46,
+        "group_id": "IND_02950",
+        "group_name": "SANCOR SEGUROS DO BRASIL S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 486332929.32,
+        "market_share_pct": 0.3052,
+        "loss_ratio_pct": 31.22,
+        "annual_total_revenues": 455967026.79,
+        "annual_total_expenses": 379915005.72,
+        "annual_technical_result": 76052021.07
+      },
+      {
+        "rank": 47,
+        "group_id": "IND_02071",
+        "group_name": "AVLA SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 458240447.36,
+        "market_share_pct": 0.2876,
+        "loss_ratio_pct": 58.24,
+        "annual_total_revenues": 508763566.06,
+        "annual_total_expenses": 455602617.58,
+        "annual_technical_result": 53160948.48
+      },
+      {
+        "rank": 48,
+        "group_id": "IND_01414",
+        "group_name": "BERKLEY INTERNATIONAL DO BRASIL SEGUROS S/A",
+        "entity_count": 1,
+        "annual_issued_premium": 430807665.31,
+        "market_share_pct": 0.2704,
+        "loss_ratio_pct": 39.58,
+        "annual_total_revenues": 405983656.44,
+        "annual_total_expenses": 313408957.05,
+        "annual_technical_result": 92574699.39
+      },
+      {
+        "rank": 49,
+        "group_id": "IND_05193",
+        "group_name": "COMPANHIA DE SEGUROS PREVIDÊNCIA DO SUL - PREVISUL",
+        "entity_count": 1,
+        "annual_issued_premium": 410212929.14,
+        "market_share_pct": 0.2574,
+        "loss_ratio_pct": 31.42,
+        "annual_total_revenues": 416551012.72,
+        "annual_total_expenses": 272360542.57,
+        "annual_technical_result": 144190470.15
+      },
+      {
+        "rank": 50,
+        "group_id": "IND_06602",
+        "group_name": "MITSUI SUMITOMO SEGUROS S.A.",
+        "entity_count": 1,
+        "annual_issued_premium": 396600475.31,
+        "market_share_pct": 0.2489,
+        "loss_ratio_pct": 62.62,
+        "annual_total_revenues": 585304568.4,
+        "annual_total_expenses": 554095823.13,
+        "annual_technical_result": 31208745.27
+      }
+    ],
+    "premiums": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 3,
+        "premiums": 2011074599.91
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "premiums": 1245745513.51
+      },
+      {
+        "rank": 3,
+        "group_id": "IND_05177",
+        "group_name": "ALLIANZ SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 1238797255.28
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "premiums": 1233974464.8
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "premiums": 1205673050.32
+      },
+      {
+        "rank": 6,
+        "group_id": "GRP_HDI_TALANX",
+        "group_name": "HDI / TALANX",
+        "entity_count": 3,
+        "premiums": 1203166460.09
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "premiums": 872382220.39
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "premiums": 852841746.0
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "premiums": 739891929.42
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "premiums": 504145085.19
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "premiums": 477750329.27
+      },
+      {
+        "rank": 12,
+        "group_id": "IND_05070",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "premiums": 423593249.98
+      },
+      {
+        "rank": 13,
+        "group_id": "IND_06513",
+        "group_name": "CHUBB SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "premiums": 375255124.04
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "premiums": 342844527.26
+      },
+      {
+        "rank": 15,
+        "group_id": "IND_06351",
+        "group_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "entity_count": 1,
+        "premiums": 287596179.16
+      },
+      {
+        "rank": 16,
+        "group_id": "IND_03476",
+        "group_name": "XS3 SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 280383050.35
+      },
+      {
+        "rank": 17,
+        "group_id": "IND_05720",
+        "group_name": "SOMPO SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 244920082.57
+      },
+      {
+        "rank": 18,
+        "group_id": "IND_03654",
+        "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "premiums": 227993724.17
+      },
+      {
+        "rank": 19,
+        "group_id": "IND_04952",
+        "group_name": "SUHAI SEGURADORA S.A.",
+        "entity_count": 1,
+        "premiums": 198734046.16
+      },
+      {
+        "rank": 20,
+        "group_id": "IND_03646",
+        "group_name": "EZZE SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 192970278.82
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "premiums": 189402147.62
+      },
+      {
+        "rank": 22,
+        "group_id": "IND_06564",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 182827440.55
+      },
+      {
+        "rank": 23,
+        "group_id": "IND_04928",
+        "group_name": "STARR INTERNATIONAL BRASIL SEGURADORA S.A.",
+        "entity_count": 1,
+        "premiums": 164659408.11
+      },
+      {
+        "rank": 24,
+        "group_id": "IND_02101",
+        "group_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "entity_count": 1,
+        "premiums": 161538783.46
+      },
+      {
+        "rank": 25,
+        "group_id": "IND_03069",
+        "group_name": "POTTENCIAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "premiums": 160154375.71
+      },
+      {
+        "rank": 26,
+        "group_id": "IND_06921",
+        "group_name": "KEV SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 154227781.46
+      },
+      {
+        "rank": 27,
+        "group_id": "IND_06751",
+        "group_name": "SEGUROS SURA S.A.",
+        "entity_count": 1,
+        "premiums": 149557335.83
+      },
+      {
+        "rank": 28,
+        "group_id": "IND_04669",
+        "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "entity_count": 1,
+        "premiums": 139680953.64
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "premiums": 138999643.13
+      },
+      {
+        "rank": 30,
+        "group_id": "IND_06653",
+        "group_name": "TOO SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 136012351.35
+      },
+      {
+        "rank": 31,
+        "group_id": "IND_02143",
+        "group_name": "ASSURANT SEGURADORA SA",
+        "entity_count": 1,
+        "premiums": 133740272.72
+      },
+      {
+        "rank": 32,
+        "group_id": "IND_04367",
+        "group_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 127891867.18
+      },
+      {
+        "rank": 33,
+        "group_id": "IND_01490",
+        "group_name": "ESSOR SEGUROS S.A",
+        "entity_count": 1,
+        "premiums": 122531275.04
+      },
+      {
+        "rank": 34,
+        "group_id": "IND_08737",
+        "group_name": "AIG SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "premiums": 117803512.46
+      },
+      {
+        "rank": 35,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "premiums": 115534565.67
+      },
+      {
+        "rank": 36,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "premiums": 100428707.07
+      },
+      {
+        "rank": 37,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "premiums": 92809389.49
+      },
+      {
+        "rank": 38,
+        "group_id": "IND_02798",
+        "group_name": "AKAD SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 81012582.68
+      },
+      {
+        "rank": 39,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "premiums": 71941105.2
+      },
+      {
+        "rank": 40,
+        "group_id": "SUSEP_00612",
+        "group_name": "EXCELSIOR",
+        "entity_count": 1,
+        "premiums": 65629476.36
+      },
+      {
+        "rank": 41,
+        "group_id": "IND_02950",
+        "group_name": "SANCOR SEGUROS DO BRASIL S.A.",
+        "entity_count": 1,
+        "premiums": 60726091.46
+      },
+      {
+        "rank": 42,
+        "group_id": "IND_06602",
+        "group_name": "MITSUI SUMITOMO SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 56328739.1
+      },
+      {
+        "rank": 43,
+        "group_id": "IND_01414",
+        "group_name": "BERKLEY INTERNATIONAL DO BRASIL SEGUROS S/A",
+        "entity_count": 1,
+        "premiums": 51343866.56
+      },
+      {
+        "rank": 44,
+        "group_id": "IND_05193",
+        "group_name": "COMPANHIA DE SEGUROS PREVIDÊNCIA DO SUL - PREVISUL",
+        "entity_count": 1,
+        "premiums": 49285985.98
+      },
+      {
+        "rank": 45,
+        "group_id": "IND_06122",
+        "group_name": "FATOR SEGURADORA S/A",
+        "entity_count": 1,
+        "premiums": 45147679.72
+      },
+      {
+        "rank": 46,
+        "group_id": "IND_01589",
+        "group_name": "SANTANDER AUTO S.A.",
+        "entity_count": 1,
+        "premiums": 42174766.94
+      },
+      {
+        "rank": 47,
+        "group_id": "IND_05819",
+        "group_name": "ALLSEG SEGURADORA S.A.",
+        "entity_count": 1,
+        "premiums": 39999441.41
+      },
+      {
+        "rank": 48,
+        "group_id": "IND_01261",
+        "group_name": "FACTA SEGURADORA S.A.",
+        "entity_count": 1,
+        "premiums": 36706681.56
+      },
+      {
+        "rank": 49,
+        "group_id": "IND_01279",
+        "group_name": "SOMBRERO SEGUROS S.A.",
+        "entity_count": 1,
+        "premiums": 35148260.13
+      },
+      {
+        "rank": 50,
+        "group_id": "IND_03263",
+        "group_name": "PIER SEGURADORA S.A.",
+        "entity_count": 1,
+        "premiums": 34144492.99
+      }
+    ],
+    "assets": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "assets": 535532221529.27
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "assets": 500686358353.21
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "assets": 413638872957.6
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "assets": 253781242257.0
+      },
+      {
+        "rank": 5,
+        "group_id": "IND_05070",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "assets": 139421064074.32
+      },
+      {
+        "rank": 6,
+        "group_id": "IND_04031",
+        "group_name": "XP VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "assets": 102210053780.41
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "assets": 79289039684.38
+      },
+      {
+        "rank": 8,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "assets": 53719373241.09
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 3,
+        "assets": 38427448850.17
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "assets": 38156723982.45
+      },
+      {
+        "rank": 11,
+        "group_id": "IND_04367",
+        "group_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 29934999576.3
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "assets": 28225153755.52
+      },
+      {
+        "rank": 13,
+        "group_id": "GRP_HDI_TALANX",
+        "group_name": "HDI / TALANX",
+        "entity_count": 3,
+        "assets": 27056879783.9
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "assets": 25351461333.45
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "assets": 23912792974.33
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "assets": 23898973855.96
+      },
+      {
+        "rank": 17,
+        "group_id": "IND_05177",
+        "group_name": "ALLIANZ SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 21123758313.31
+      },
+      {
+        "rank": 18,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "assets": 19599631648.59
+      },
+      {
+        "rank": 19,
+        "group_id": "IND_31623",
+        "group_name": "IRB BRASIL RESSEGUROS S/A",
+        "entity_count": 1,
+        "assets": 19525603843.26
+      },
+      {
+        "rank": 20,
+        "group_id": "IND_06513",
+        "group_name": "CHUBB SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "assets": 10274117503.25
+      },
+      {
+        "rank": 21,
+        "group_id": "IND_06351",
+        "group_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "entity_count": 1,
+        "assets": 9396899189.9
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "assets": 8547878137.49
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "assets": 8261493846.25
+      },
+      {
+        "rank": 24,
+        "group_id": "IND_02101",
+        "group_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "entity_count": 1,
+        "assets": 7581845316.03
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "assets": 7027905382.12
+      },
+      {
+        "rank": 26,
+        "group_id": "IND_34819",
+        "group_name": "AUSTRAL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "assets": 6805400692.72
+      },
+      {
+        "rank": 27,
+        "group_id": "IND_37729",
+        "group_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "assets": 6095668541.75
+      },
+      {
+        "rank": 28,
+        "group_id": "IND_05720",
+        "group_name": "SOMPO SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 5840652097.32
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "assets": 5538679389.27
+      },
+      {
+        "rank": 30,
+        "group_id": "IND_04669",
+        "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "entity_count": 1,
+        "assets": 5468346198.51
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "assets": 5002769546.83
+      },
+      {
+        "rank": 32,
+        "group_id": "IND_08737",
+        "group_name": "AIG SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "assets": 4822453954.03
+      },
+      {
+        "rank": 33,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "assets": 4747852913.65
+      },
+      {
+        "rank": 34,
+        "group_id": "IND_30074",
+        "group_name": "ALLIANZ GLOBAL CORPORATE & SPECIALTY RESSEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "assets": 4628816396.26
+      },
+      {
+        "rank": 35,
+        "group_id": "IND_03654",
+        "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "assets": 4587557454.07
+      },
+      {
+        "rank": 36,
+        "group_id": "IND_03069",
+        "group_name": "POTTENCIAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "assets": 4513108261.8
+      },
+      {
+        "rank": 37,
+        "group_id": "IND_03476",
+        "group_name": "XS3 SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 4292372705.96
+      },
+      {
+        "rank": 38,
+        "group_id": "IND_06653",
+        "group_name": "TOO SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 4159972653.08
+      },
+      {
+        "rank": 39,
+        "group_id": "IND_06921",
+        "group_name": "KEV SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 3394672797.35
+      },
+      {
+        "rank": 40,
+        "group_id": "IND_38270",
+        "group_name": "SWISS RE BRASIL RESSEGUROS S/A",
+        "entity_count": 1,
+        "assets": 3313318269.77
+      },
+      {
+        "rank": 41,
+        "group_id": "IND_02143",
+        "group_name": "ASSURANT SEGURADORA SA",
+        "entity_count": 1,
+        "assets": 3135641709.29
+      },
+      {
+        "rank": 42,
+        "group_id": "IND_02461",
+        "group_name": "AUSTRAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "assets": 3064832782.81
+      },
+      {
+        "rank": 43,
+        "group_id": "IND_03646",
+        "group_name": "EZZE SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 2913574653.81
+      },
+      {
+        "rank": 44,
+        "group_id": "IND_06564",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 2892188649.94
+      },
+      {
+        "rank": 45,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "assets": 2796913206.77
+      },
+      {
+        "rank": 46,
+        "group_id": "IND_04952",
+        "group_name": "SUHAI SEGURADORA S.A.",
+        "entity_count": 1,
+        "assets": 2784491660.2
+      },
+      {
+        "rank": 47,
+        "group_id": "IND_04928",
+        "group_name": "STARR INTERNATIONAL BRASIL SEGURADORA S.A.",
+        "entity_count": 1,
+        "assets": 2496645850.1
+      },
+      {
+        "rank": 48,
+        "group_id": "IND_06751",
+        "group_name": "SEGUROS SURA S.A.",
+        "entity_count": 1,
+        "assets": 2496345416.66
+      },
+      {
+        "rank": 49,
+        "group_id": "IND_02798",
+        "group_name": "AKAD SEGUROS S.A.",
+        "entity_count": 1,
+        "assets": 2440160599.11
+      },
+      {
+        "rank": 50,
+        "group_id": "IND_01261",
+        "group_name": "FACTA SEGURADORA S.A.",
+        "entity_count": 1,
+        "assets": 2396071757.17
+      }
+    ],
+    "equity": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "equity": 24511188169.95
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "equity": 14743766859.54
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "equity": 12534974234.55
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "equity": 12103746593.22
+      },
+      {
+        "rank": 5,
+        "group_id": "GRP_HDI_TALANX",
+        "group_name": "HDI / TALANX",
+        "entity_count": 3,
+        "equity": 9888773014.4
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 3,
+        "equity": 8124509457.98
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "equity": 6872686232.19
+      },
+      {
+        "rank": 8,
+        "group_id": "IND_04367",
+        "group_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "equity": 6642193560.32
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "equity": 5737887978.19
+      },
+      {
+        "rank": 10,
+        "group_id": "IND_05177",
+        "group_name": "ALLIANZ SEGUROS S.A.",
+        "entity_count": 1,
+        "equity": 5071913667.84
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "equity": 5056980139.82
+      },
+      {
+        "rank": 12,
+        "group_id": "IND_31623",
+        "group_name": "IRB BRASIL RESSEGUROS S/A",
+        "entity_count": 1,
+        "equity": 4605385395.25
+      },
+      {
+        "rank": 13,
+        "group_id": "IND_05070",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "equity": 4263634210.73
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "equity": 3904179871.02
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "equity": 3357326058.03
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "equity": 2853916739.04
+      },
+      {
+        "rank": 17,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "equity": 2545197132.14
+      },
+      {
+        "rank": 18,
+        "group_id": "IND_06513",
+        "group_name": "CHUBB SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "equity": 2169220254.28
+      },
+      {
+        "rank": 19,
+        "group_id": "IND_03476",
+        "group_name": "XS3 SEGUROS S.A.",
+        "entity_count": 1,
+        "equity": 2143790628.06
+      },
+      {
+        "rank": 20,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "equity": 1869402244.06
+      },
+      {
+        "rank": 21,
+        "group_id": "IND_05720",
+        "group_name": "SOMPO SEGUROS S.A.",
+        "entity_count": 1,
+        "equity": 1854786360.22
+      },
+      {
+        "rank": 22,
+        "group_id": "IND_06351",
+        "group_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "entity_count": 1,
+        "equity": 1514930152.09
+      },
+      {
+        "rank": 23,
+        "group_id": "IND_02101",
+        "group_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "entity_count": 1,
+        "equity": 1514833848.56
+      },
+      {
+        "rank": 24,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "equity": 1088259551.48
+      },
+      {
+        "rank": 25,
+        "group_id": "IND_37729",
+        "group_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "equity": 1075112594.46
+      },
+      {
+        "rank": 26,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "equity": 1007413827.04
+      },
+      {
+        "rank": 27,
+        "group_id": "IND_08737",
+        "group_name": "AIG SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "equity": 923286850.56
+      },
+      {
+        "rank": 28,
+        "group_id": "IND_06653",
+        "group_name": "TOO SEGUROS S.A.",
+        "entity_count": 1,
+        "equity": 889571708.23
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "equity": 837079835.59
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "equity": 770360809.74
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "equity": 752644650.02
+      },
+      {
+        "rank": 32,
+        "group_id": "IND_04669",
+        "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "entity_count": 1,
+        "equity": 686350230.3
+      },
+      {
+        "rank": 33,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "equity": 586527374.63
+      },
+      {
+        "rank": 34,
+        "group_id": "IND_03654",
+        "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "equity": 584936466.36
+      },
+      {
+        "rank": 35,
+        "group_id": "IND_06564",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "equity": 558573782.27
+      },
+      {
+        "rank": 36,
+        "group_id": "IND_38270",
+        "group_name": "SWISS RE BRASIL RESSEGUROS S/A",
+        "entity_count": 1,
+        "equity": 554741184.98
+      },
+      {
+        "rank": 37,
+        "group_id": "IND_34819",
+        "group_name": "AUSTRAL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "equity": 538919863.25
+      },
+      {
+        "rank": 38,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "equity": 518073217.0
+      },
+      {
+        "rank": 39,
+        "group_id": "IND_03069",
+        "group_name": "POTTENCIAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "equity": 491719920.95
+      },
+      {
+        "rank": 40,
+        "group_id": "IND_04952",
+        "group_name": "SUHAI SEGURADORA S.A.",
+        "entity_count": 1,
+        "equity": 451294183.41
+      },
+      {
+        "rank": 41,
+        "group_id": "IND_02143",
+        "group_name": "ASSURANT SEGURADORA SA",
+        "entity_count": 1,
+        "equity": 434109680.12
+      },
+      {
+        "rank": 42,
+        "group_id": "IND_25585",
+        "group_name": "CNP CAPITALIZAÇÃO S/A",
+        "entity_count": 1,
+        "equity": 426479893.7
+      },
+      {
+        "rank": 43,
+        "group_id": "IND_04031",
+        "group_name": "XP VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "equity": 420353131.33
+      },
+      {
+        "rank": 44,
+        "group_id": "IND_01619",
+        "group_name": "DAYPREV VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "equity": 406434407.53
+      },
+      {
+        "rank": 45,
+        "group_id": "GRP_PORTO_SEGURO",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 2,
+        "equity": 377977296.49
+      },
+      {
+        "rank": 46,
+        "group_id": "IND_06751",
+        "group_name": "SEGUROS SURA S.A.",
+        "entity_count": 1,
+        "equity": 365914043.01
+      },
+      {
+        "rank": 47,
+        "group_id": "IND_30074",
+        "group_name": "ALLIANZ GLOBAL CORPORATE & SPECIALTY RESSEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "equity": 360502477.04
+      },
+      {
+        "rank": 48,
+        "group_id": "IND_01741",
+        "group_name": "DAYCOVAL SEGUROS S.A.",
+        "entity_count": 1,
+        "equity": 351465641.41
+      },
+      {
+        "rank": 49,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 1,
+        "equity": 350605765.34
+      },
+      {
+        "rank": 50,
+        "group_id": "SUSEP_01192",
+        "group_name": "ALFA",
+        "entity_count": 2,
+        "equity": 323864755.5
+      }
+    ],
+    "net_income": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "net_income": 8025808110.87
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "net_income": 3471154154.3
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "net_income": 2785620101.77
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "net_income": 2625951264.4
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "net_income": 1832918500.14
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 3,
+        "net_income": 1745633385.5
+      },
+      {
+        "rank": 7,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "net_income": 1738571981.4
+      },
+      {
+        "rank": 8,
+        "group_id": "IND_04367",
+        "group_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "net_income": 1614131910.7
+      },
+      {
+        "rank": 9,
+        "group_id": "IND_05070",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "net_income": 1184531351.25
+      },
+      {
+        "rank": 10,
+        "group_id": "GRP_HDI_TALANX",
+        "group_name": "HDI / TALANX",
+        "entity_count": 3,
+        "net_income": 1178052659.42
+      },
+      {
+        "rank": 11,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "net_income": 1047000425.92
+      },
+      {
+        "rank": 12,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "net_income": 831988318.99
+      },
+      {
+        "rank": 13,
+        "group_id": "IND_03476",
+        "group_name": "XS3 SEGUROS S.A.",
+        "entity_count": 1,
+        "net_income": 717186470.55
+      },
+      {
+        "rank": 14,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "net_income": 657483596.6
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "net_income": 454945557.08
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "net_income": 448304874.08
+      },
+      {
+        "rank": 17,
+        "group_id": "IND_06653",
+        "group_name": "TOO SEGUROS S.A.",
+        "entity_count": 1,
+        "net_income": 443663865.95
+      },
+      {
+        "rank": 18,
+        "group_id": "IND_02101",
+        "group_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "entity_count": 1,
+        "net_income": 321086961.81
+      },
+      {
+        "rank": 19,
+        "group_id": "IND_06564",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "net_income": 300929338.18
+      },
+      {
+        "rank": 20,
+        "group_id": "IND_03654",
+        "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "net_income": 282882679.99
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "net_income": 277381981.82
+      },
+      {
+        "rank": 22,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "net_income": 263431737.15
+      },
+      {
+        "rank": 23,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "net_income": 216733182.68
+      },
+      {
+        "rank": 24,
+        "group_id": "IND_03069",
+        "group_name": "POTTENCIAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "net_income": 164351311.0
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "net_income": 157557917.68
+      },
+      {
+        "rank": 26,
+        "group_id": "IND_04031",
+        "group_name": "XP VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "net_income": 149812597.84
+      },
+      {
+        "rank": 27,
+        "group_id": "IND_05177",
+        "group_name": "ALLIANZ SEGUROS S.A.",
+        "entity_count": 1,
+        "net_income": 144010166.59
+      },
+      {
+        "rank": 28,
+        "group_id": "IND_06351",
+        "group_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "entity_count": 1,
+        "net_income": 142579280.24
+      },
+      {
+        "rank": 29,
+        "group_id": "IND_08737",
+        "group_name": "AIG SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "net_income": 109456240.77
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_00221",
+        "group_name": "CHUBB",
+        "entity_count": 1,
+        "net_income": 104204972.06
+      },
+      {
+        "rank": 31,
+        "group_id": "IND_04952",
+        "group_name": "SUHAI SEGURADORA S.A.",
+        "entity_count": 1,
+        "net_income": 99121213.99
+      },
+      {
+        "rank": 32,
+        "group_id": "IND_01589",
+        "group_name": "SANTANDER AUTO S.A.",
+        "entity_count": 1,
+        "net_income": 94425068.66
+      },
+      {
+        "rank": 33,
+        "group_id": "IND_06513",
+        "group_name": "CHUBB SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "net_income": 89928072.33
+      },
+      {
+        "rank": 34,
+        "group_id": "GRP_PORTO_SEGURO",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 2,
+        "net_income": 87183360.13
+      },
+      {
+        "rank": 35,
+        "group_id": "IND_25585",
+        "group_name": "CNP CAPITALIZAÇÃO S/A",
+        "entity_count": 1,
+        "net_income": 70502225.46
+      },
+      {
+        "rank": 36,
+        "group_id": "IND_03263",
+        "group_name": "PIER SEGURADORA S.A.",
+        "entity_count": 1,
+        "net_income": 69537906.02
+      },
+      {
+        "rank": 37,
+        "group_id": "IND_05720",
+        "group_name": "SOMPO SEGUROS S.A.",
+        "entity_count": 1,
+        "net_income": 65301099.12
+      },
+      {
+        "rank": 38,
+        "group_id": "IND_02143",
+        "group_name": "ASSURANT SEGURADORA SA",
+        "entity_count": 1,
+        "net_income": 63034760.97
+      },
+      {
+        "rank": 39,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "net_income": 57887610.86
+      },
+      {
+        "rank": 40,
+        "group_id": "IND_34819",
+        "group_name": "AUSTRAL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "net_income": 54067606.19
+      },
+      {
+        "rank": 41,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "net_income": 53217548.53
+      },
+      {
+        "rank": 42,
+        "group_id": "IND_37729",
+        "group_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "net_income": 52059221.81
+      },
+      {
+        "rank": 43,
+        "group_id": "IND_04669",
+        "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "entity_count": 1,
+        "net_income": 45195768.23
+      },
+      {
+        "rank": 44,
+        "group_id": "IND_03417",
+        "group_name": "BMG SEGURADORA S.A.",
+        "entity_count": 1,
+        "net_income": 43081547.77
+      },
+      {
+        "rank": 45,
+        "group_id": "SUSEP_00540",
+        "group_name": "GBOEX-CONFIANCA",
+        "entity_count": 1,
+        "net_income": 38672578.07
+      },
+      {
+        "rank": 46,
+        "group_id": "IND_30074",
+        "group_name": "ALLIANZ GLOBAL CORPORATE & SPECIALTY RESSEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "net_income": 38083992.83
+      },
+      {
+        "rank": 47,
+        "group_id": "IND_38270",
+        "group_name": "SWISS RE BRASIL RESSEGUROS S/A",
+        "entity_count": 1,
+        "net_income": 37821696.43
+      },
+      {
+        "rank": 48,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 3,
+        "net_income": 37736758.3
+      },
+      {
+        "rank": 49,
+        "group_id": "IND_01414",
+        "group_name": "BERKLEY INTERNATIONAL DO BRASIL SEGUROS S/A",
+        "entity_count": 1,
+        "net_income": 37430689.88
+      },
+      {
+        "rank": 50,
+        "group_id": "IND_02968",
+        "group_name": "GAZIN SEGUROS S.A.",
+        "entity_count": 1,
+        "net_income": 34010425.22
+      }
+    ],
+    "solvency_pla": [
+      {
+        "rank": 1,
+        "group_id": "SUSEP_00035",
+        "group_name": "ITAÚ",
+        "entity_count": 3,
+        "pla": 9782184228.93,
+        "cmr": 4015734715.86,
+        "solvency_ratio": 2.436
+      },
+      {
+        "rank": 2,
+        "group_id": "SUSEP_00027",
+        "group_name": "BRADESCO",
+        "entity_count": 4,
+        "pla": 8698131402.99,
+        "cmr": 7408318226.97,
+        "solvency_ratio": 1.1741
+      },
+      {
+        "rank": 3,
+        "group_id": "SUSEP_00230",
+        "group_name": "CAIXA ECONÔMICA S/A",
+        "entity_count": 3,
+        "pla": 8224070249.43,
+        "cmr": 1665630637.19,
+        "solvency_ratio": 4.9375
+      },
+      {
+        "rank": 4,
+        "group_id": "SUSEP_00078",
+        "group_name": "BRASIL",
+        "entity_count": 2,
+        "pla": 6119669382.19,
+        "cmr": 3076771335.9,
+        "solvency_ratio": 1.989
+      },
+      {
+        "rank": 5,
+        "group_id": "SUSEP_00051",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 3,
+        "pla": 4904565651.16,
+        "cmr": 4372626389.29,
+        "solvency_ratio": 1.1217
+      },
+      {
+        "rank": 6,
+        "group_id": "SUSEP_01222",
+        "group_name": "TOKIO MARINE",
+        "entity_count": 1,
+        "pla": 4725204901.19,
+        "cmr": 2475955021.77,
+        "solvency_ratio": 1.9084
+      },
+      {
+        "rank": 7,
+        "group_id": "GRP_HDI_TALANX",
+        "group_name": "HDI / TALANX",
+        "entity_count": 3,
+        "pla": 4583220303.33,
+        "cmr": 2615156313.87,
+        "solvency_ratio": 1.7526
+      },
+      {
+        "rank": 8,
+        "group_id": "IND_04367",
+        "group_name": "PRUDENTIAL DO BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 4150325675.63,
+        "cmr": 1087001937.9,
+        "solvency_ratio": 3.8181
+      },
+      {
+        "rank": 9,
+        "group_id": "SUSEP_00019",
+        "group_name": "SUL AMERICA",
+        "entity_count": 2,
+        "pla": 3984384781.32,
+        "cmr": 581285475.21,
+        "solvency_ratio": 6.8544
+      },
+      {
+        "rank": 10,
+        "group_id": "SUSEP_01212",
+        "group_name": "MAPFRE",
+        "entity_count": 5,
+        "pla": 3939638051.62,
+        "cmr": 1600584436.26,
+        "solvency_ratio": 2.4614
+      },
+      {
+        "rank": 11,
+        "group_id": "IND_05070",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "pla": 2838637070.78,
+        "cmr": 1133034576.74,
+        "solvency_ratio": 2.5053
+      },
+      {
+        "rank": 12,
+        "group_id": "IND_31623",
+        "group_name": "IRB BRASIL RESSEGUROS S/A",
+        "entity_count": 1,
+        "pla": 2838311603.24,
+        "cmr": 852766201.37,
+        "solvency_ratio": 3.3284
+      },
+      {
+        "rank": 13,
+        "group_id": "SUSEP_01233",
+        "group_name": "BBMAPFRE",
+        "entity_count": 2,
+        "pla": 2368182574.42,
+        "cmr": 1877933587.96,
+        "solvency_ratio": 1.2611
+      },
+      {
+        "rank": 14,
+        "group_id": "IND_05177",
+        "group_name": "ALLIANZ SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 2190367403.74,
+        "cmr": 1612742673.12,
+        "solvency_ratio": 1.3582
+      },
+      {
+        "rank": 15,
+        "group_id": "SUSEP_00825",
+        "group_name": "ICATU",
+        "entity_count": 7,
+        "pla": 1917200114.39,
+        "cmr": 1310084256.99,
+        "solvency_ratio": 1.4634
+      },
+      {
+        "rank": 16,
+        "group_id": "SUSEP_00531",
+        "group_name": "ZURICH",
+        "entity_count": 4,
+        "pla": 1871312374.05,
+        "cmr": 1088603847.91,
+        "solvency_ratio": 1.719
+      },
+      {
+        "rank": 17,
+        "group_id": "IND_05720",
+        "group_name": "SOMPO SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 1406365384.73,
+        "cmr": 583646333.26,
+        "solvency_ratio": 2.4096
+      },
+      {
+        "rank": 18,
+        "group_id": "IND_03476",
+        "group_name": "XS3 SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 1287998215.2,
+        "cmr": 515360100.77,
+        "solvency_ratio": 2.4992
+      },
+      {
+        "rank": 19,
+        "group_id": "SUSEP_01203",
+        "group_name": "CARDIF",
+        "entity_count": 3,
+        "pla": 1182890833.73,
+        "cmr": 802423197.73,
+        "solvency_ratio": 1.4741
+      },
+      {
+        "rank": 20,
+        "group_id": "IND_37729",
+        "group_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "pla": 951380041.0,
+        "cmr": 416960316.35,
+        "solvency_ratio": 2.2817
+      },
+      {
+        "rank": 21,
+        "group_id": "SUSEP_01200",
+        "group_name": "SANTANDER",
+        "entity_count": 2,
+        "pla": 945684958.67,
+        "cmr": 258853204.49,
+        "solvency_ratio": 3.6534
+      },
+      {
+        "rank": 22,
+        "group_id": "IND_06513",
+        "group_name": "CHUBB SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "pla": 944779460.02,
+        "cmr": 403965943.86,
+        "solvency_ratio": 2.3388
+      },
+      {
+        "rank": 23,
+        "group_id": "IND_02101",
+        "group_name": "MONGERAL AEGON SEGUROS E PREVIDÊNCIA S. A.",
+        "entity_count": 1,
+        "pla": 886236776.92,
+        "cmr": 504669719.33,
+        "solvency_ratio": 1.7561
+      },
+      {
+        "rank": 24,
+        "group_id": "IND_06351",
+        "group_name": "METROPOLITAN LIFE SEGUROS E PREVIDÊNCIA",
+        "entity_count": 1,
+        "pla": 873978827.05,
+        "cmr": 564683515.78,
+        "solvency_ratio": 1.5477
+      },
+      {
+        "rank": 25,
+        "group_id": "SUSEP_00965",
+        "group_name": "J. MALUCELLI",
+        "entity_count": 2,
+        "pla": 866125466.8,
+        "cmr": 169209465.39,
+        "solvency_ratio": 5.1187
+      },
+      {
+        "rank": 26,
+        "group_id": "IND_03654",
+        "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "pla": 742617674.03,
+        "cmr": 362944531.49,
+        "solvency_ratio": 2.0461
+      },
+      {
+        "rank": 27,
+        "group_id": "IND_08737",
+        "group_name": "AIG SEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "pla": 732005786.2,
+        "cmr": 144571892.0,
+        "solvency_ratio": 5.0633
+      },
+      {
+        "rank": 28,
+        "group_id": "IND_06653",
+        "group_name": "TOO SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 678580660.28,
+        "cmr": 261787354.77,
+        "solvency_ratio": 2.5921
+      },
+      {
+        "rank": 29,
+        "group_id": "SUSEP_00795",
+        "group_name": "UNIMED",
+        "entity_count": 2,
+        "pla": 645200224.27,
+        "cmr": 244030728.79,
+        "solvency_ratio": 2.6439
+      },
+      {
+        "rank": 30,
+        "group_id": "SUSEP_00345",
+        "group_name": "SAFRA",
+        "entity_count": 2,
+        "pla": 635149576.45,
+        "cmr": 196254819.31,
+        "solvency_ratio": 3.2364
+      },
+      {
+        "rank": 31,
+        "group_id": "SUSEP_01229",
+        "group_name": "UBF",
+        "entity_count": 1,
+        "pla": 609474905.82,
+        "cmr": 129830316.51,
+        "solvency_ratio": 4.6944
+      },
+      {
+        "rank": 32,
+        "group_id": "IND_06564",
+        "group_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 600670353.29,
+        "cmr": 194772793.01,
+        "solvency_ratio": 3.084
+      },
+      {
+        "rank": 33,
+        "group_id": "IND_38270",
+        "group_name": "SWISS RE BRASIL RESSEGUROS S/A",
+        "entity_count": 1,
+        "pla": 581533843.38,
+        "cmr": 143608305.23,
+        "solvency_ratio": 4.0494
+      },
+      {
+        "rank": 34,
+        "group_id": "SUSEP_01195",
+        "group_name": "AXA",
+        "entity_count": 2,
+        "pla": 581471679.38,
+        "cmr": 337729933.58,
+        "solvency_ratio": 1.7217
+      },
+      {
+        "rank": 35,
+        "group_id": "IND_04669",
+        "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
+        "entity_count": 1,
+        "pla": 573907553.81,
+        "cmr": 348269270.34,
+        "solvency_ratio": 1.6479
+      },
+      {
+        "rank": 36,
+        "group_id": "IND_34819",
+        "group_name": "AUSTRAL RESSEGURADORA S.A.",
+        "entity_count": 1,
+        "pla": 548808274.88,
+        "cmr": 349095574.18,
+        "solvency_ratio": 1.5721
+      },
+      {
+        "rank": 37,
+        "group_id": "SUSEP_00213",
+        "group_name": "GENERALLI",
+        "entity_count": 1,
+        "pla": 541856023.8,
+        "cmr": 220496549.37,
+        "solvency_ratio": 2.4574
+      },
+      {
+        "rank": 38,
+        "group_id": "IND_04952",
+        "group_name": "SUHAI SEGURADORA S.A.",
+        "entity_count": 1,
+        "pla": 521257542.45,
+        "cmr": 354507440.94,
+        "solvency_ratio": 1.4704
+      },
+      {
+        "rank": 39,
+        "group_id": "IND_03069",
+        "group_name": "POTTENCIAL SEGURADORA S.A.",
+        "entity_count": 1,
+        "pla": 490305485.37,
+        "cmr": 286470526.72,
+        "solvency_ratio": 1.7115
+      },
+      {
+        "rank": 40,
+        "group_id": "SUSEP_01188",
+        "group_name": "CAPEMI",
+        "entity_count": 1,
+        "pla": 478746246.25,
+        "cmr": 100865578.79,
+        "solvency_ratio": 4.7464
+      },
+      {
+        "rank": 41,
+        "group_id": "IND_02143",
+        "group_name": "ASSURANT SEGURADORA SA",
+        "entity_count": 1,
+        "pla": 398219801.36,
+        "cmr": 292536705.93,
+        "solvency_ratio": 1.3613
+      },
+      {
+        "rank": 42,
+        "group_id": "IND_30074",
+        "group_name": "ALLIANZ GLOBAL CORPORATE & SPECIALTY RESSEGUROS BRASIL S.A.",
+        "entity_count": 1,
+        "pla": 396127107.34,
+        "cmr": 219819047.74,
+        "solvency_ratio": 1.8021
+      },
+      {
+        "rank": 43,
+        "group_id": "IND_04031",
+        "group_name": "XP VIDA E PREVIDÊNCIA S.A.",
+        "entity_count": 1,
+        "pla": 381182494.05,
+        "cmr": 77392795.49,
+        "solvency_ratio": 4.9253
+      },
+      {
+        "rank": 44,
+        "group_id": "SUSEP_00540",
+        "group_name": "GBOEX-CONFIANCA",
+        "entity_count": 1,
+        "pla": 371692147.19,
+        "cmr": 70131793.71,
+        "solvency_ratio": 5.2999
+      },
+      {
+        "rank": 45,
+        "group_id": "IND_02798",
+        "group_name": "AKAD SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 353058058.0,
+        "cmr": 278992173.57,
+        "solvency_ratio": 1.2655
+      },
+      {
+        "rank": 46,
+        "group_id": "IND_01741",
+        "group_name": "DAYCOVAL SEGUROS S.A.",
+        "entity_count": 1,
+        "pla": 335110895.94,
+        "cmr": 65953888.04,
+        "solvency_ratio": 5.081
+      },
+      {
+        "rank": 47,
+        "group_id": "IND_01261",
+        "group_name": "FACTA SEGURADORA S.A.",
+        "entity_count": 1,
+        "pla": 323154713.32,
+        "cmr": 133232613.6,
+        "solvency_ratio": 2.4255
+      },
+      {
+        "rank": 48,
+        "group_id": "GRP_PORTO_SEGURO",
+        "group_name": "PORTO SEGURO",
+        "entity_count": 2,
+        "pla": 316631100.85,
+        "cmr": 74318835.14,
+        "solvency_ratio": 4.2604
+      },
+      {
+        "rank": 49,
+        "group_id": "IND_25585",
+        "group_name": "CNP CAPITALIZAÇÃO S/A",
+        "entity_count": 1,
+        "pla": 313364599.41,
+        "cmr": 34971270.9,
+        "solvency_ratio": 8.9606
+      },
+      {
+        "rank": 50,
+        "group_id": "SUSEP_01230",
+        "group_name": "TALANX AG",
+        "entity_count": 1,
+        "pla": 308740792.8,
+        "cmr": 31061315.57,
+        "solvency_ratio": 9.9397
+      }
+    ]
+  }
+}

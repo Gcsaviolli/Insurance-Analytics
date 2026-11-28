@@ -1,0 +1,23 @@
+# Local raw data and warehouse artifacts (never commit)
+data/raw/
+data/warehouse/
+*.zip
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Python environments and caches
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# Environment secrets
+.env
+.env.*

@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "insurance-analytics"
+version = "0.1.0"
+description = "Open-source insurance market analytics pipeline (Brazil SUSEP/SES first, LatAm-extensible schema)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.1.0",
+    "polars>=1.0.0",
+    "pyarrow>=17.0.0",
+    "httpx>=0.27.0",
+    "pyyaml>=6.0.2",
+    "pandas>=2.2.0",
+    "openpyxl>=3.1.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[project.scripts]
+insurance-analytics = "etl.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["etl*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
