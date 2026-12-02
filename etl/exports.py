@@ -35,18 +35,27 @@ LOB_CSV_COLUMNS = [
     "coramo",
     "line_of_business_name",
     "issued_premium",
+    "retained_issued_premium",
+    "ceded_reinsurance_premium",
+    "retention_ratio_pct",
     "earned_premium",
+    "net_earned_premium",
     "total_revenues",
     "incurred_claims",
+    "net_incurred_claims",
     "commercial_expenses",
     "other_expenses",
     "total_expenses",
     "technical_result",
     "loss_ratio_pct",
+    "net_loss_ratio_pct",
     "expense_ratio_pct",
     "combined_ratio_pct",
+    "net_combined_ratio_pct",
     "market_share_total_pct",
     "market_share_lob_pct",
+    "net_market_share_total_pct",
+    "net_market_share_lob_pct",
     "rank_in_lob",
 ]
 
@@ -281,8 +290,14 @@ def _aggregate_by_group(
     sum_metrics = (
         "premiums",
         "annual_issued_premium",
+        "retained_issued_premium",
+        "ceded_reinsurance_premium",
         "annual_earned_premium",
+        "net_earned_premium",
         "annual_incurred_claims",
+        "net_incurred_claims",
+        "annual_commercial_expenses",
+        "annual_cap_net_claims",
         "annual_total_revenues",
         "annual_total_expenses",
         "annual_technical_result",
@@ -317,6 +332,11 @@ def _aggregate_by_group(
         for bucket in grouped.values()
         if bucket["_has_annual_issued_premium"]
     )
+    total_annual_retained = sum(
+        bucket["retained_issued_premium"]
+        for bucket in grouped.values()
+        if bucket["_has_retained_issued_premium"]
+    )
 
     result: list[dict[str, Any]] = []
     for bucket in grouped.values():
@@ -332,14 +352,51 @@ def _aggregate_by_group(
             if bucket["_has_annual_issued_premium"]
             else None
         )
+        ann_retained = (
+            _clean_number(bucket["retained_issued_premium"])
+            if bucket["_has_retained_issued_premium"]
+            else None
+        )
+        ann_ceded = (
+            _clean_number(bucket["ceded_reinsurance_premium"])
+            if bucket["_has_ceded_reinsurance_premium"]
+            else None
+        )
         ann_earned = (
             _clean_number(bucket["annual_earned_premium"])
             if bucket["_has_annual_earned_premium"]
             else None
         )
+        ann_net_earned = (
+            _clean_number(bucket["net_earned_premium"])
+            if bucket["_has_net_earned_premium"]
+            else None
+        )
         ann_claims = (
             _clean_number(bucket["annual_incurred_claims"])
             if bucket["_has_annual_incurred_claims"]
+            else None
+        )
+        ann_net_claims = (
+            _clean_number(bucket["net_incurred_claims"])
+            if bucket["_has_net_incurred_claims"]
+            else None
+        )
+        ann_comm = (
+            bucket["annual_commercial_expenses"]
+            if bucket["_has_annual_commercial_expenses"]
+            else 0.0
+        )
+        ann_cap_net = (
+            bucket["annual_cap_net_claims"] if bucket["_has_annual_cap_net_claims"] else 0.0
+        )
+        net_combined = (
+            _safe_pct(
+                (ann_net_claims or 0.0) + ann_comm + ann_cap_net,
+                ann_net_earned,
+                decimals=2,
+            )
+            if ann_net_claims is not None and ann_net_earned is not None
             else None
         )
         result.append(
@@ -349,8 +406,18 @@ def _aggregate_by_group(
                 "entity_count": bucket["entity_count"],
                 "premiums": _clean_number(bucket["premiums"]) if bucket["_has_premiums"] else None,
                 "annual_issued_premium": ann_issued,
+                "retained_issued_premium": ann_retained,
+                "ceded_reinsurance_premium": ann_ceded,
+                "retention_ratio_pct": _safe_pct(ann_retained, ann_issued, decimals=2),
+                "net_earned_premium": ann_net_earned,
+                "net_incurred_claims": ann_net_claims,
                 "market_share_pct": _safe_pct(ann_issued, total_annual_issued, decimals=4),
+                "net_market_share_pct": _safe_pct(
+                    ann_retained, total_annual_retained, decimals=4
+                ),
                 "loss_ratio_pct": _safe_pct(ann_claims, ann_earned, decimals=2),
+                "net_loss_ratio_pct": _safe_pct(ann_net_claims, ann_net_earned, decimals=2),
+                "net_combined_ratio_pct": net_combined,
                 "annual_total_revenues": (
                     _clean_number(bucket["annual_total_revenues"])
                     if bucket["_has_annual_total_revenues"]
@@ -381,35 +448,54 @@ def _aggregate_by_group(
 
 def _compute_lob_financials(row_sums: dict[str, float]) -> dict[str, float | None]:
     issued = _clean_number(row_sums["issued_premium"]) or 0.0
+    retained_issued = _clean_number(row_sums.get("retained_issued_premium", issued)) or 0.0
+    ceded_reins = _clean_number(row_sums.get("ceded_reinsurance_premium", 0.0)) or 0.0
     earned = _clean_number(row_sums["earned_premium"]) or 0.0
+    net_earned = _clean_number(row_sums.get("net_earned_premium", earned)) or 0.0
     revenues = _clean_number(row_sums["total_revenues"]) or 0.0
     claims = _clean_number(row_sums["incurred_claims"]) or 0.0
+    net_claims = _clean_number(row_sums.get("net_incurred_claims", claims)) or 0.0
     comm = _clean_number(row_sums["commercial_expenses"]) or 0.0
     other_exp = _clean_number(row_sums["other_expenses"]) or 0.0
+    cap_net = _clean_number(row_sums.get("cap_net_claims", 0.0)) or 0.0
     total_exp = _clean_number(row_sums["total_expenses"]) or 0.0
     tech_res = _clean_number(row_sums["technical_result"]) or 0.0
 
+    retention_ratio = _safe_pct(retained_issued, issued, decimals=2)
     loss_ratio = _safe_pct(claims, earned, decimals=2)
+    net_loss_ratio = _safe_pct(net_claims, net_earned, decimals=2)
     commercial_expense_ratio = _safe_pct(comm, earned, decimals=2)
+    net_commercial_expense_ratio = _safe_pct(comm, net_earned, decimals=2)
     other_expense_ratio = _safe_pct(other_exp, earned, decimals=2)
     expense_ratio = commercial_expense_ratio
     combined_ratio = _safe_pct(claims + comm + other_exp, earned, decimals=2)
+    net_combined_ratio = _safe_pct(net_claims + comm + cap_net, net_earned, decimals=2)
     technical_margin = _safe_pct(tech_res, earned, decimals=2)
+    net_technical_margin = _safe_pct(tech_res, net_earned, decimals=2)
     return {
         "issued_premium": issued,
+        "retained_issued_premium": retained_issued,
+        "ceded_reinsurance_premium": ceded_reins,
+        "retention_ratio_pct": retention_ratio,
         "earned_premium": earned,
+        "net_earned_premium": net_earned,
         "total_revenues": revenues,
         "incurred_claims": claims,
+        "net_incurred_claims": net_claims,
         "commercial_expenses": comm,
         "other_expenses": other_exp,
         "total_expenses": total_exp,
         "technical_result": tech_res,
         "loss_ratio_pct": loss_ratio,
+        "net_loss_ratio_pct": net_loss_ratio,
         "commercial_expense_ratio_pct": commercial_expense_ratio,
+        "net_commercial_expense_ratio_pct": net_commercial_expense_ratio,
         "other_expense_ratio_pct": other_expense_ratio,
         "expense_ratio_pct": expense_ratio,
         "combined_ratio_pct": combined_ratio,
+        "net_combined_ratio_pct": net_combined_ratio,
         "technical_margin_pct": technical_margin,
+        "net_technical_margin_pct": net_technical_margin,
     }
 
 
@@ -495,6 +581,14 @@ def _fetch_yearly_lob_rows(
             "resultado_operacional",
         ],
     )
+    retained_issued_col = _pick_column(cols, ["retained_issued_premium"])
+    ceded_reins_col = _pick_column(cols, ["ceded_reinsurance_premium"])
+    net_earned_col = _pick_column(cols, ["net_earned_premium"])
+    net_claims_col = _pick_column(cols, ["net_incurred_claims"])
+    cap_claims_col = _pick_column(cols, ["incurred_claims_cap"])
+    cap_recov_col = _pick_column(cols, ["claims_recovery_cap"])
+    reins_exp_col = _pick_column(cols, ["reinsurance_expense"])
+    reins_rev_col = _pick_column(cols, ["reinsurance_revenue"])
 
     if not issued_col:
         return None, [], []
@@ -550,7 +644,15 @@ def _fetch_yearly_lob_rows(
             {_sum_expr(comm_col)} AS commercial_expenses,
             {_sum_expr(other_exp_col)} AS other_expenses,
             {_sum_expr(total_exp_col)} AS total_expenses,
-            {_sum_expr(tech_res_col)} AS technical_result
+            {_sum_expr(tech_res_col)} AS technical_result,
+            {_sum_expr(retained_issued_col)} AS retained_issued_premium,
+            {_sum_expr(ceded_reins_col)} AS ceded_reinsurance_premium,
+            {_sum_expr(net_earned_col)} AS net_earned_premium,
+            {_sum_expr(net_claims_col)} AS net_incurred_claims,
+            {_sum_expr(cap_claims_col)} AS incurred_claims_cap,
+            {_sum_expr(cap_recov_col)} AS claims_recovery_cap,
+            {_sum_expr(reins_exp_col)} AS reinsurance_expense,
+            {_sum_expr(reins_rev_col)} AS reinsurance_revenue
         FROM {lob_table}
         WHERE {year_expr} IN ({placeholders})
         GROUP BY 1, 2, 3
@@ -570,6 +672,22 @@ def _fetch_yearly_lob_rows(
             total_exp = float(r[12] or 0.0) if total_exp_col else (claims + comm + other_exp)
         tech_res = float(r[13] or 0.0) if tech_res_col else (revenues - total_exp)
 
+        reins_exp = float(r[20] or 0.0)
+        reins_rev = float(r[21] or 0.0)
+        ceded_reins = (
+            float(r[15] or 0.0) if ceded_reins_col else max(reins_exp, 0.0)
+        )
+        retained_issued = (
+            float(r[14] or 0.0) if retained_issued_col else (issued - ceded_reins)
+        )
+        net_earned = (
+            float(r[16] or 0.0) if net_earned_col else (earned - reins_exp)
+        )
+        net_claims = (
+            float(r[17] or 0.0) if net_claims_col else (claims - reins_rev)
+        )
+        cap_net = float(r[18] or 0.0) - float(r[19] or 0.0)
+
         rows.append(
             {
                 "ref_year": str(r[0]).strip(),
@@ -579,11 +697,16 @@ def _fetch_yearly_lob_rows(
                 "lob_group_code": str(r[4]).strip() or "00",
                 "lob_group_name": str(r[5]).strip() or "OUTROS RAMOS",
                 "issued_premium": issued,
+                "retained_issued_premium": retained_issued,
+                "ceded_reinsurance_premium": ceded_reins,
                 "earned_premium": earned,
+                "net_earned_premium": net_earned,
                 "total_revenues": revenues,
                 "incurred_claims": claims,
+                "net_incurred_claims": net_claims,
                 "commercial_expenses": comm,
                 "other_expenses": other_exp,
+                "cap_net_claims": cap_net,
                 "total_expenses": total_exp,
                 "technical_result": tech_res,
             }
@@ -595,11 +718,16 @@ def _fetch_yearly_lob_rows(
 def _empty_fin_bucket() -> dict[str, float]:
     return {
         "issued_premium": 0.0,
+        "retained_issued_premium": 0.0,
+        "ceded_reinsurance_premium": 0.0,
         "earned_premium": 0.0,
+        "net_earned_premium": 0.0,
         "total_revenues": 0.0,
         "incurred_claims": 0.0,
+        "net_incurred_claims": 0.0,
         "commercial_expenses": 0.0,
         "other_expenses": 0.0,
+        "cap_net_claims": 0.0,
         "total_expenses": 0.0,
         "technical_result": 0.0,
     }
@@ -608,15 +736,20 @@ def _empty_fin_bucket() -> dict[str, float]:
 def _add_fin(bucket: dict[str, float], row: dict[str, Any]) -> None:
     for key in (
         "issued_premium",
+        "retained_issued_premium",
+        "ceded_reinsurance_premium",
         "earned_premium",
+        "net_earned_premium",
         "total_revenues",
         "incurred_claims",
+        "net_incurred_claims",
         "commercial_expenses",
         "other_expenses",
+        "cap_net_claims",
         "total_expenses",
         "technical_result",
     ):
-        bucket[key] += float(row[key])
+        bucket[key] += float(row.get(key, 0.0))
 
 
 def _build_lob_exports(
@@ -725,12 +858,14 @@ def _build_lob_exports(
 
         market_fin = _compute_lob_financials(market_bucket)
         total_issued = market_bucket["issued_premium"]
+        total_retained = market_bucket["retained_issued_premium"]
 
         # Build by_macro_lob
         by_macro_lob: list[dict[str, Any]] = []
         for mg_code, item in macro_buckets.items():
             fin = _compute_lob_financials(item["fin"])
             lob_issued = item["fin"]["issued_premium"]
+            lob_retained = item["fin"]["retained_issued_premium"]
 
             # Top 10 entities within this Macro-LoB
             top_ent_list: list[dict[str, Any]] = []
@@ -747,10 +882,18 @@ def _build_lob_exports(
                             or f"ENTIDADE {coenti}"
                         ),
                         "issued_premium": e_fin["issued_premium"],
+                        "retained_issued_premium": e_fin["retained_issued_premium"],
+                        "ceded_reinsurance_premium": e_fin["ceded_reinsurance_premium"],
+                        "retention_ratio_pct": e_fin["retention_ratio_pct"],
                         "lob_market_share_pct": _safe_pct(
                             e_fin_raw["issued_premium"], lob_issued, decimals=4
                         ),
+                        "lob_net_market_share_pct": _safe_pct(
+                            e_fin_raw["retained_issued_premium"], lob_retained, decimals=4
+                        ),
                         "loss_ratio_pct": e_fin["loss_ratio_pct"],
+                        "net_loss_ratio_pct": e_fin["net_loss_ratio_pct"],
+                        "net_combined_ratio_pct": e_fin["net_combined_ratio_pct"],
                         "technical_result": e_fin["technical_result"],
                     }
                 )
@@ -768,10 +911,18 @@ def _build_lob_exports(
                         "group_name": g_item["group_name"],
                         "entity_count": len(g_item["entities"]),
                         "issued_premium": g_fin["issued_premium"],
+                        "retained_issued_premium": g_fin["retained_issued_premium"],
+                        "ceded_reinsurance_premium": g_fin["ceded_reinsurance_premium"],
+                        "retention_ratio_pct": g_fin["retention_ratio_pct"],
                         "lob_market_share_pct": _safe_pct(
                             g_item["fin"]["issued_premium"], lob_issued, decimals=4
                         ),
+                        "lob_net_market_share_pct": _safe_pct(
+                            g_item["fin"]["retained_issued_premium"], lob_retained, decimals=4
+                        ),
                         "loss_ratio_pct": g_fin["loss_ratio_pct"],
+                        "net_loss_ratio_pct": g_fin["net_loss_ratio_pct"],
+                        "net_combined_ratio_pct": g_fin["net_combined_ratio_pct"],
                         "technical_result": g_fin["technical_result"],
                     }
                 )
@@ -785,6 +936,7 @@ def _build_lob_exports(
                     "lob_group_name": item["lob_group_name"],
                     **fin,
                     "market_share_pct": _safe_pct(lob_issued, total_issued, decimals=4),
+                    "net_market_share_pct": _safe_pct(lob_retained, total_retained, decimals=4),
                     "top_entities": top_ent_list[:10],
                     "top_groups_curated": top_grp_list[:10],
                 }
@@ -804,6 +956,9 @@ def _build_lob_exports(
                     **fin,
                     "market_share_pct": _safe_pct(
                         item["fin"]["issued_premium"], total_issued, decimals=4
+                    ),
+                    "net_market_share_pct": _safe_pct(
+                        item["fin"]["retained_issued_premium"], total_retained, decimals=4
                     ),
                 }
             )
@@ -828,6 +983,9 @@ def _build_lob_exports(
                     "market_share_pct": _safe_pct(
                         e_raw["issued_premium"], total_issued, decimals=4
                     ),
+                    "net_market_share_pct": _safe_pct(
+                        e_raw["retained_issued_premium"], total_retained, decimals=4
+                    ),
                 }
             )
         rank_entities.sort(key=lambda x: float(x["issued_premium"] or 0.0), reverse=True)
@@ -835,7 +993,7 @@ def _build_lob_exports(
             entry["rank"] = idx
 
         def _format_group_ranks(
-            buckets: dict[str, dict[str, Any]], denom: float
+            buckets: dict[str, dict[str, Any]], denom: float, net_denom: float
         ) -> list[dict[str, Any]]:
             items: list[dict[str, Any]] = []
             for b in buckets.values():
@@ -849,6 +1007,9 @@ def _build_lob_exports(
                         "market_share_pct": _safe_pct(
                             b["fin"]["issued_premium"], denom, decimals=4
                         ),
+                        "net_market_share_pct": _safe_pct(
+                            b["fin"]["retained_issued_premium"], net_denom, decimals=4
+                        ),
                     }
                 )
             items.sort(key=lambda rec: float(rec["issued_premium"] or 0.0), reverse=True)
@@ -859,17 +1020,25 @@ def _build_lob_exports(
         macro_share_sum = _clean_number(
             sum(float(x["market_share_pct"] or 0.0) for x in by_macro_lob), decimals=2
         )
+        macro_net_share_sum = _clean_number(
+            sum(float(x["net_market_share_pct"] or 0.0) for x in by_macro_lob), decimals=2
+        )
         years_payload[year] = {
             "market_totals": {
                 **market_fin,
                 "entity_count": len(entity_buckets),
                 "market_share_sum_pct": macro_share_sum,
+                "net_market_share_sum_pct": macro_net_share_sum,
             },
             "by_macro_lob": by_macro_lob,
             "by_ramo": by_ramo,
             "ranking_by_entity": rank_entities[:top_n],
-            "ranking_by_group_as_reported": _format_group_ranks(as_rep_buckets, total_issued),
-            "ranking_by_group_curated": _format_group_ranks(curated_buckets, total_issued),
+            "ranking_by_group_as_reported": _format_group_ranks(
+                as_rep_buckets, total_issued, total_retained
+            ),
+            "ranking_by_group_curated": _format_group_ranks(
+                curated_buckets, total_issued, total_retained
+            ),
         }
 
         if year == latest_year:
@@ -880,6 +1049,10 @@ def _build_lob_exports(
             ramo_totals_map = {
                 coramo: item["fin"]["issued_premium"] for coramo, item in ramo_buckets.items()
             }
+            ramo_net_totals_map = {
+                coramo: item["fin"]["retained_issued_premium"]
+                for coramo, item in ramo_buckets.items()
+            }
             # Group y_rows by coramo to compute rank_in_lob
             rows_by_ramo: dict[str, list[dict[str, Any]]] = {}
             for row in y_rows:
@@ -887,10 +1060,19 @@ def _build_lob_exports(
             for coramo, r_list in rows_by_ramo.items():
                 r_list.sort(key=lambda x: float(x["issued_premium"]), reverse=True)
                 lob_total_issued = ramo_totals_map.get(coramo, 0.0)
+                lob_total_retained = ramo_net_totals_map.get(coramo, 0.0)
                 for rank_idx, row in enumerate(r_list, start=1):
                     coenti = row["coenti"]
                     grp = entity_groups.get(coenti, {})
                     fin = _compute_lob_financials(row)
+                    ms_tot = _safe_pct(row["issued_premium"], total_issued, decimals=4)
+                    ms_lob = _safe_pct(row["issued_premium"], lob_total_issued, decimals=4)
+                    nms_tot = _safe_pct(
+                        row["retained_issued_premium"], total_retained, decimals=4
+                    )
+                    nms_lob = _safe_pct(
+                        row["retained_issued_premium"], lob_total_retained, decimals=4
+                    )
                     csv_records.append(
                         {
                             "ref_year": year,
@@ -913,15 +1095,29 @@ def _build_lob_exports(
                             "coramo": coramo,
                             "line_of_business_name": row["line_of_business_name"],
                             "issued_premium": fin["issued_premium"],
+                            "retained_issued_premium": fin["retained_issued_premium"],
+                            "ceded_reinsurance_premium": fin["ceded_reinsurance_premium"],
+                            "retention_ratio_pct": (
+                                ""
+                                if fin["retention_ratio_pct"] is None
+                                else fin["retention_ratio_pct"]
+                            ),
                             "earned_premium": fin["earned_premium"],
+                            "net_earned_premium": fin["net_earned_premium"],
                             "total_revenues": fin["total_revenues"],
                             "incurred_claims": fin["incurred_claims"],
+                            "net_incurred_claims": fin["net_incurred_claims"],
                             "commercial_expenses": fin["commercial_expenses"],
                             "other_expenses": fin["other_expenses"],
                             "total_expenses": fin["total_expenses"],
                             "technical_result": fin["technical_result"],
                             "loss_ratio_pct": (
                                 "" if fin["loss_ratio_pct"] is None else fin["loss_ratio_pct"]
+                            ),
+                            "net_loss_ratio_pct": (
+                                ""
+                                if fin["net_loss_ratio_pct"] is None
+                                else fin["net_loss_ratio_pct"]
                             ),
                             "expense_ratio_pct": (
                                 "" if fin["expense_ratio_pct"] is None else fin["expense_ratio_pct"]
@@ -931,18 +1127,15 @@ def _build_lob_exports(
                                 if fin["combined_ratio_pct"] is None
                                 else fin["combined_ratio_pct"]
                             ),
-                            "market_share_total_pct": (
+                            "net_combined_ratio_pct": (
                                 ""
-                                if _safe_pct(row["issued_premium"], total_issued, decimals=4)
-                                is None
-                                else _safe_pct(row["issued_premium"], total_issued, decimals=4)
+                                if fin["net_combined_ratio_pct"] is None
+                                else fin["net_combined_ratio_pct"]
                             ),
-                            "market_share_lob_pct": (
-                                ""
-                                if _safe_pct(row["issued_premium"], lob_total_issued, decimals=4)
-                                is None
-                                else _safe_pct(row["issued_premium"], lob_total_issued, decimals=4)
-                            ),
+                            "market_share_total_pct": "" if ms_tot is None else ms_tot,
+                            "market_share_lob_pct": "" if ms_lob is None else ms_lob,
+                            "net_market_share_total_pct": "" if nms_tot is None else nms_tot,
+                            "net_market_share_lob_pct": "" if nms_lob is None else nms_lob,
                             "rank_in_lob": rank_idx,
                         }
                     )
@@ -1424,6 +1617,9 @@ def run_exports_pipeline(
         total_ann_issued_all = sum(
             v["issued_premium"] for v in latest_year_entity_totals.values()
         )
+        total_ann_retained_all = sum(
+            v["retained_issued_premium"] for v in latest_year_entity_totals.values()
+        )
 
         active_coentis = sorted(
             set(bs_latest)
@@ -1444,8 +1640,23 @@ def run_exports_pipeline(
             )
             yr_raw = latest_year_entity_totals.get(coenti)
             ann_issued = _clean_number(yr_raw["issued_premium"]) if yr_raw else None
+            ann_retained = _clean_number(yr_raw["retained_issued_premium"]) if yr_raw else None
+            ann_ceded = _clean_number(yr_raw["ceded_reinsurance_premium"]) if yr_raw else None
             ann_earned = _clean_number(yr_raw["earned_premium"]) if yr_raw else None
+            ann_net_earned = _clean_number(yr_raw["net_earned_premium"]) if yr_raw else None
             ann_claims = _clean_number(yr_raw["incurred_claims"]) if yr_raw else None
+            ann_net_claims = _clean_number(yr_raw["net_incurred_claims"]) if yr_raw else None
+            ann_comm = _clean_number(yr_raw["commercial_expenses"]) if yr_raw else None
+            ann_cap_net = _clean_number(yr_raw["cap_net_claims"]) if yr_raw else None
+            net_combined = (
+                _safe_pct(
+                    (ann_net_claims or 0.0) + (ann_comm or 0.0) + (ann_cap_net or 0.0),
+                    ann_net_earned,
+                    decimals=2,
+                )
+                if yr_raw
+                else None
+            )
             entity_records.append(
                 {
                     "coenti": coenti,
@@ -1460,10 +1671,22 @@ def run_exports_pipeline(
                     ),
                     "premiums": ops_latest.get(coenti, {}).get("premiums"),
                     "annual_issued_premium": ann_issued,
+                    "retained_issued_premium": ann_retained,
+                    "ceded_reinsurance_premium": ann_ceded,
+                    "retention_ratio_pct": _safe_pct(ann_retained, ann_issued, decimals=2),
                     "annual_earned_premium": ann_earned,
+                    "net_earned_premium": ann_net_earned,
                     "annual_incurred_claims": ann_claims,
+                    "net_incurred_claims": ann_net_claims,
+                    "annual_commercial_expenses": ann_comm,
+                    "annual_cap_net_claims": ann_cap_net,
                     "market_share_pct": _safe_pct(ann_issued, total_ann_issued_all, decimals=4),
+                    "net_market_share_pct": _safe_pct(
+                        ann_retained, total_ann_retained_all, decimals=4
+                    ),
                     "loss_ratio_pct": _safe_pct(ann_claims, ann_earned, decimals=2),
+                    "net_loss_ratio_pct": _safe_pct(ann_net_claims, ann_net_earned, decimals=2),
+                    "net_combined_ratio_pct": net_combined,
                     "annual_total_revenues": (
                         _clean_number(yr_raw["total_revenues"]) if yr_raw else None
                     ),
@@ -1496,10 +1719,32 @@ def run_exports_pipeline(
                     "annual_issued_premium",
                     top_n,
                     extra_keys=[
+                        "retained_issued_premium",
+                        "ceded_reinsurance_premium",
+                        "retention_ratio_pct",
+                        "net_earned_premium",
+                        "net_incurred_claims",
                         "market_share_pct",
+                        "net_market_share_pct",
                         "loss_ratio_pct",
+                        "net_loss_ratio_pct",
+                        "net_combined_ratio_pct",
                         "annual_total_revenues",
                         "annual_total_expenses",
+                        "annual_technical_result",
+                    ],
+                ),
+                "retained_issued_premium": _build_ranking_list(
+                    records,
+                    "retained_issued_premium",
+                    top_n,
+                    extra_keys=[
+                        "annual_issued_premium",
+                        "ceded_reinsurance_premium",
+                        "retention_ratio_pct",
+                        "net_market_share_pct",
+                        "net_loss_ratio_pct",
+                        "net_combined_ratio_pct",
                         "annual_technical_result",
                     ],
                 ),

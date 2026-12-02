@@ -129,20 +129,26 @@ def _build_synthetic_warehouse(db_path: Path) -> None:
                 lob_group_code VARCHAR,
                 lob_group_name VARCHAR,
                 issued_premium DOUBLE,
+                retained_issued_premium DOUBLE,
+                ceded_reinsurance_premium DOUBLE,
                 earned_premium DOUBLE,
+                net_earned_premium DOUBLE,
                 total_revenues DOUBLE,
                 incurred_claims DOUBLE,
+                net_incurred_claims DOUBLE,
                 commercial_expenses DOUBLE,
                 other_expenses DOUBLE,
+                incurred_claims_cap DOUBLE,
+                claims_recovery_cap DOUBLE,
                 total_expenses DOUBLE,
                 technical_result DOUBLE
             );
             INSERT INTO gold_lob_yearly VALUES
-                ('2025', '05185', '0531', 'Automovel - Casco', '05', 'Automovel', 600.0, 500.0, 520.0, 300.0, 100.0, 20.0, 420.0, 100.0),
-                ('2025', '06572', '0531', 'Automovel - Casco', '05', 'Automovel', 900.0, 800.0, 820.0, 480.0, 160.0, 20.0, 660.0, 160.0),
-                ('2025', '01007', '0993', 'Vida Individual', '09', 'Pessoas', 200.0, 180.0, 190.0, 90.0, 36.0, 4.0, 130.0, 60.0),
-                ('2025', '02461', '0118', 'Compreensivo Empresarial', '01', 'Patrimonial', 150.0, 100.0, 110.0, 40.0, 20.0, 5.0, 65.0, 45.0),
-                ('2025', '05886', '0531', 'Automovel - Casco', '05', 'Automovel', 1400.0, 1200.0, 1250.0, 660.0, 240.0, 30.0, 930.0, 320.0);
+                ('2025', '05185', '0531', 'Automovel - Casco', '05', 'Automovel', 600.0, 540.0, 60.0, 500.0, 460.0, 520.0, 300.0, 260.0, 100.0, 20.0, 0.0, 0.0, 420.0, 100.0),
+                ('2025', '06572', '0531', 'Automovel - Casco', '05', 'Automovel', 900.0, 810.0, 90.0, 800.0, 720.0, 820.0, 480.0, 400.0, 160.0, 20.0, 0.0, 0.0, 660.0, 160.0),
+                ('2025', '01007', '0993', 'Vida Individual', '09', 'Pessoas', 200.0, 180.0, 20.0, 180.0, 166.0, 190.0, 90.0, 70.0, 36.0, 4.0, 0.0, 0.0, 130.0, 60.0),
+                ('2025', '02461', '0118', 'Compreensivo Empresarial', '01', 'Patrimonial', 150.0, 90.0, 60.0, 100.0, 85.0, 110.0, 40.0, 20.0, 20.0, 5.0, 0.0, 0.0, 65.0, 45.0),
+                ('2025', '05886', '0531', 'Automovel - Casco', '05', 'Automovel', 1400.0, 1260.0, 140.0, 1200.0, 1100.0, 1250.0, 660.0, 540.0, 240.0, 30.0, 0.0, 0.0, 930.0, 320.0);
             """
         )
     finally:
@@ -360,6 +366,23 @@ overrides:
     assert yr2025["market_totals"]["technical_margin_pct"] == pytest.approx(
         (685.0 / 2780.0) * 100.0, rel=1e-2
     )
+    assert yr2025["market_totals"]["retained_issued_premium"] == pytest.approx(2880.0)
+    assert yr2025["market_totals"]["ceded_reinsurance_premium"] == pytest.approx(370.0)
+    assert yr2025["market_totals"]["retention_ratio_pct"] == pytest.approx(
+        (2880.0 / 3250.0) * 100.0, rel=1e-2
+    )
+    assert yr2025["market_totals"]["net_earned_premium"] == pytest.approx(2531.0)
+    assert yr2025["market_totals"]["net_incurred_claims"] == pytest.approx(1290.0)
+    assert yr2025["market_totals"]["net_loss_ratio_pct"] == pytest.approx(
+        (1290.0 / 2531.0) * 100.0, rel=1e-2
+    )
+    assert yr2025["market_totals"]["net_combined_ratio_pct"] == pytest.approx(
+        ((1290.0 + 556.0) / 2531.0) * 100.0, rel=1e-2
+    )
+    assert yr2025["market_totals"]["net_market_share_sum_pct"] == pytest.approx(100.0)
+    assert top_curated["retained_issued_premium"] == pytest.approx(1350.0)
+    assert top_curated["retention_ratio_pct"] == pytest.approx(90.0)
+    assert rankings["by_group_curated"]["retained_issued_premium"][0]["group_id"] == "GRP_HDI_TALANX"
     assert yr2025["by_macro_lob"][0]["lob_group_name"] == "Automovel"
     assert yr2025["by_macro_lob"][0]["issued_premium"] == pytest.approx(2900.0)
     assert yr2025["by_macro_lob"][0]["top_groups_curated"][0]["group_id"] == "GRP_HDI_TALANX"

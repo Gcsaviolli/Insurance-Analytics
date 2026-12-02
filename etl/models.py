@@ -396,16 +396,56 @@ def build_gold_models(
         )
 
         # 6. Gold Model 5: LoB Monthly Analytics (Entity x Month x Ramo / Macro-Ramo)
-        # Official SUSEP definitions from Documentacao_das_tabelas.rtf (Ses_seguros.csv):
-        # - premio_emitido2 (post-201312): Premios Emitidos bruto de resseguro
-        # - premio_ganho: Premio Ganho bruto de resseguro
-        # - sinistro_ocorrido: Sinistros Ocorridos bruto de resseguro
+        # Official SUSEP definitions from Documentacao_das_tabelas.rtf (Ses_seguros.csv + SES_ValoresMovRamos.csv):
+        # - premio_emitido2 (post-201312): Premios Emitidos bruto de resseguro (matches cmpid 12009)
+        # - cmpid 12032 (SES_ValoresMovRamos): Premios de Resseguro Cedidos (join key: gracodigo || ramcodigo = coramo)
+        # - cmpid 12045 (SES_ValoresMovRamos): Premios Retidos
+        # - premio_ganho: Premio Ganho bruto de resseguro; net_earned_premium = premio_ganho - despesa_resseguros
+        # - sinistro_ocorrido: Sinistros Ocorridos bruto; net_incurred_claims = sinistro_ocorrido - receita_resseguro (matches cmpid 12231)
         # - desp_com: Despesa Comercial (aquisicao/comissoes)
-        # - receita_resseguro / despesa_resseguros: recuperacoes e cessoes/ajustes de resseguro
+        has_vmr = (
+            con.execute(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.tables
+                WHERE table_schema = 'bronze' AND table_name = 'ses_valoresmovramos'
+                """
+            ).fetchone()[0]
+            > 0
+        )
+        vmr_cte = (
+            """
+            vmr AS (
+                SELECT
+                    LPAD(TRIM(coenti), 5, '0') AS coenti,
+                    TRIM(damesano) AS reference_month,
+                    LPAD(TRIM(gracodigo), 2, '0') || LPAD(TRIM(ramcodigo), 2, '0') AS coramo,
+                    SUM(CASE WHEN cmpid = '12032' THEN TRY_CAST(REPLACE(valor, ',', '.') AS DOUBLE) END) AS ceded_12032,
+                    SUM(CASE WHEN cmpid = '12045' THEN TRY_CAST(REPLACE(valor, ',', '.') AS DOUBLE) END) AS retained_12045
+                FROM bronze.ses_valoresmovramos
+                WHERE cmpid IN ('12032', '12045')
+                GROUP BY 1, 2, 3
+            ),
+            """
+            if has_vmr
+            else """
+            vmr AS (
+                SELECT
+                    CAST(NULL AS VARCHAR) AS coenti,
+                    CAST(NULL AS VARCHAR) AS reference_month,
+                    CAST(NULL AS VARCHAR) AS coramo,
+                    CAST(NULL AS DOUBLE) AS ceded_12032,
+                    CAST(NULL AS DOUBLE) AS retained_12045
+                WHERE FALSE
+            ),
+            """
+        )
+
         con.execute(
             f"""
             CREATE OR REPLACE TABLE gold.gold_lob_monthly AS
-            WITH base AS (
+            WITH {vmr_cte}
+            seg_base AS (
                 SELECT
                     s.damesano AS reference_month,
                     LEFT(s.damesano, 4) AS reference_year,
@@ -445,6 +485,30 @@ def build_gold_models(
                     lob.lob_group_code,
                     lob.lob_group_name
             ),
+            base AS (
+                SELECT
+                    b.*,
+                    CASE
+                        WHEN v.ceded_12032 IS NOT NULL THEN v.ceded_12032
+                        WHEN b.reference_month >= '201312' THEN 0.0
+                        ELSE GREATEST(b.reinsurance_expense, 0.0)
+                    END AS ceded_reinsurance_premium,
+                    COALESCE(
+                        v.retained_12045,
+                        b.issued_premium - (
+                            CASE
+                                WHEN v.ceded_12032 IS NOT NULL THEN v.ceded_12032
+                                WHEN b.reference_month >= '201312' THEN 0.0
+                                ELSE GREATEST(b.reinsurance_expense, 0.0)
+                            END
+                        )
+                    ) AS retained_issued_premium
+                FROM seg_base b
+                LEFT JOIN vmr v
+                    ON b.coenti = v.coenti
+                   AND b.reference_month = v.reference_month
+                   AND LPAD(b.coramo, 4, '0') = v.coramo
+            ),
             enriched AS (
                 SELECT
                     *,
@@ -452,9 +516,15 @@ def build_gold_models(
                     ((reinsurance_expense - reinsurance_revenue) + (incurred_claims_cap - claims_recovery_cap)) AS other_expenses,
                     (earned_premiums + reinsurance_revenue + claims_recovery_cap) AS total_revenues,
                     (incurred_claims + commission_expense + reinsurance_expense + incurred_claims_cap) AS total_expenses,
+                    (earned_premiums - reinsurance_expense) AS net_earned_premium,
+                    (incurred_claims - reinsurance_revenue) AS net_incurred_claims,
+                    (earned_premiums - incurred_claims - commission_expense) AS gross_underwriting_result,
                     SUM(issued_premium) OVER (PARTITION BY reference_month) AS market_issued_total,
                     SUM(issued_premium) OVER (PARTITION BY reference_month, coramo) AS lob_issued_total,
-                    SUM(issued_premium) OVER (PARTITION BY reference_month, lob_group_code) AS lob_group_issued_total
+                    SUM(issued_premium) OVER (PARTITION BY reference_month, lob_group_code) AS lob_group_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY reference_month) AS net_market_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY reference_month, coramo) AS net_lob_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY reference_month, lob_group_code) AS net_lob_group_issued_total
                 FROM base
             )
             SELECT
@@ -470,12 +540,20 @@ def build_gold_models(
                 lob_group_code,
                 lob_group_name,
                 issued_premium,
+                ceded_reinsurance_premium,
+                retained_issued_premium,
+                CASE
+                    WHEN issued_premium > 0 THEN (retained_issued_premium / issued_premium) * 100.0
+                    ELSE NULL
+                END AS retention_ratio_pct,
                 direct_premiums,
                 insurance_premiums,
                 issued_premium_cap,
                 retained_premiums,
                 earned_premiums,
+                net_earned_premium,
                 incurred_claims,
+                net_incurred_claims,
                 incurred_claims_cap,
                 claims_recovery_cap,
                 commission_expense,
@@ -487,10 +565,20 @@ def build_gold_models(
                 total_revenues,
                 total_expenses,
                 (total_revenues - total_expenses) AS underwriting_result,
+                gross_underwriting_result,
+                (total_revenues - total_expenses) AS net_underwriting_result,
                 CASE
                     WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
                     ELSE NULL
                 END AS loss_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS gross_loss_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (net_incurred_claims / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_loss_ratio_pct,
                 CASE
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
@@ -499,6 +587,10 @@ def build_gold_models(
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
                 END AS expense_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (commission_expense / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_commercial_expense_ratio_pct,
                 CASE
                     WHEN earned_premiums > 0 THEN (other_expenses / earned_premiums) * 100.0
                     ELSE NULL
@@ -510,9 +602,24 @@ def build_gold_models(
                 END AS combined_ratio_pct,
                 CASE
                     WHEN earned_premiums > 0
+                    THEN ((incurred_claims + commission_expense) / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS gross_combined_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0
+                    THEN ((net_incurred_claims + commission_expense + (incurred_claims_cap - claims_recovery_cap)) / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_combined_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0
                     THEN ((total_revenues - total_expenses) / earned_premiums) * 100.0
                     ELSE NULL
                 END AS technical_margin_pct,
+                CASE
+                    WHEN net_earned_premium > 0
+                    THEN ((total_revenues - total_expenses) / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_technical_margin_pct,
                 CASE
                     WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
                     ELSE NULL
@@ -524,7 +631,19 @@ def build_gold_models(
                 CASE
                     WHEN lob_group_issued_total > 0 THEN (issued_premium / lob_group_issued_total) * 100.0
                     ELSE NULL
-                END AS market_share_lob_group_pct
+                END AS market_share_lob_group_pct,
+                CASE
+                    WHEN net_market_issued_total > 0 THEN (retained_issued_premium / net_market_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_total_pct,
+                CASE
+                    WHEN net_lob_issued_total > 0 THEN (retained_issued_premium / net_lob_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_lob_pct,
+                CASE
+                    WHEN net_lob_group_issued_total > 0 THEN (retained_issued_premium / net_lob_group_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_lob_group_pct
             FROM enriched
             ORDER BY reference_month, coenti, coramo
             """
@@ -555,12 +674,16 @@ def build_gold_models(
                     m.lob_group_name,
                     COUNT(DISTINCT m.reference_month) AS entity_months_reported,
                     SUM(m.issued_premium) AS issued_premium,
+                    SUM(m.ceded_reinsurance_premium) AS ceded_reinsurance_premium,
+                    SUM(m.retained_issued_premium) AS retained_issued_premium,
                     SUM(m.direct_premiums) AS direct_premiums,
                     SUM(m.insurance_premiums) AS insurance_premiums,
                     SUM(m.issued_premium_cap) AS issued_premium_cap,
                     SUM(m.retained_premiums) AS retained_premiums,
                     SUM(m.earned_premiums) AS earned_premiums,
+                    SUM(m.net_earned_premium) AS net_earned_premium,
                     SUM(m.incurred_claims) AS incurred_claims,
+                    SUM(m.net_incurred_claims) AS net_incurred_claims,
                     SUM(m.incurred_claims_cap) AS incurred_claims_cap,
                     SUM(m.claims_recovery_cap) AS claims_recovery_cap,
                     SUM(m.commission_expense) AS commission_expense,
@@ -571,7 +694,9 @@ def build_gold_models(
                     SUM(m.rvne) AS rvne,
                     SUM(m.total_revenues) AS total_revenues,
                     SUM(m.total_expenses) AS total_expenses,
-                    SUM(m.underwriting_result) AS underwriting_result
+                    SUM(m.underwriting_result) AS underwriting_result,
+                    SUM(m.gross_underwriting_result) AS gross_underwriting_result,
+                    SUM(m.net_underwriting_result) AS net_underwriting_result
                 FROM gold.gold_lob_monthly m
                 JOIN yr_meta ym ON m.reference_year = ym.reference_year
                 GROUP BY
@@ -589,7 +714,10 @@ def build_gold_models(
                     *,
                     SUM(issued_premium) OVER (PARTITION BY reference_year) AS market_issued_total,
                     SUM(issued_premium) OVER (PARTITION BY reference_year, coramo) AS lob_issued_total,
-                    SUM(issued_premium) OVER (PARTITION BY reference_year, lob_group_code) AS lob_group_issued_total
+                    SUM(issued_premium) OVER (PARTITION BY reference_year, lob_group_code) AS lob_group_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY reference_year) AS net_market_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY reference_year, coramo) AS net_lob_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY reference_year, lob_group_code) AS net_lob_group_issued_total
                 FROM agg
             )
             SELECT
@@ -608,12 +736,20 @@ def build_gold_models(
                 lob_group_name,
                 entity_months_reported,
                 issued_premium,
+                ceded_reinsurance_premium,
+                retained_issued_premium,
+                CASE
+                    WHEN issued_premium > 0 THEN (retained_issued_premium / issued_premium) * 100.0
+                    ELSE NULL
+                END AS retention_ratio_pct,
                 direct_premiums,
                 insurance_premiums,
                 issued_premium_cap,
                 retained_premiums,
                 earned_premiums,
+                net_earned_premium,
                 incurred_claims,
+                net_incurred_claims,
                 incurred_claims_cap,
                 claims_recovery_cap,
                 commission_expense,
@@ -625,10 +761,20 @@ def build_gold_models(
                 total_revenues,
                 total_expenses,
                 underwriting_result,
+                gross_underwriting_result,
+                net_underwriting_result,
                 CASE
                     WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
                     ELSE NULL
                 END AS loss_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS gross_loss_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (net_incurred_claims / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_loss_ratio_pct,
                 CASE
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
@@ -637,6 +783,10 @@ def build_gold_models(
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
                 END AS expense_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (commission_expense / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_commercial_expense_ratio_pct,
                 CASE
                     WHEN earned_premiums > 0 THEN (other_expenses / earned_premiums) * 100.0
                     ELSE NULL
@@ -647,9 +797,23 @@ def build_gold_models(
                     ELSE NULL
                 END AS combined_ratio_pct,
                 CASE
+                    WHEN earned_premiums > 0
+                    THEN ((incurred_claims + commission_expense) / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS gross_combined_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0
+                    THEN ((net_incurred_claims + commission_expense + (incurred_claims_cap - claims_recovery_cap)) / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_combined_ratio_pct,
+                CASE
                     WHEN earned_premiums > 0 THEN (underwriting_result / earned_premiums) * 100.0
                     ELSE NULL
                 END AS technical_margin_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (net_underwriting_result / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_technical_margin_pct,
                 CASE
                     WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
                     ELSE NULL
@@ -661,7 +825,19 @@ def build_gold_models(
                 CASE
                     WHEN lob_group_issued_total > 0 THEN (issued_premium / lob_group_issued_total) * 100.0
                     ELSE NULL
-                END AS market_share_lob_group_pct
+                END AS market_share_lob_group_pct,
+                CASE
+                    WHEN net_market_issued_total > 0 THEN (retained_issued_premium / net_market_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_total_pct,
+                CASE
+                    WHEN net_lob_issued_total > 0 THEN (retained_issued_premium / net_lob_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_lob_pct,
+                CASE
+                    WHEN net_lob_group_issued_total > 0 THEN (retained_issued_premium / net_lob_group_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_lob_group_pct
             FROM with_shares
             ORDER BY reference_year, issued_premium DESC, coenti, coramo
             """
@@ -739,12 +915,16 @@ def build_gold_models(
                     m.lob_group_code,
                     m.lob_group_name,
                     SUM(m.issued_premium) AS issued_premium,
+                    SUM(m.ceded_reinsurance_premium) AS ceded_reinsurance_premium,
+                    SUM(m.retained_issued_premium) AS retained_issued_premium,
                     SUM(m.direct_premiums) AS direct_premiums,
                     SUM(m.insurance_premiums) AS insurance_premiums,
                     SUM(m.issued_premium_cap) AS issued_premium_cap,
                     SUM(m.retained_premiums) AS retained_premiums,
                     SUM(m.earned_premiums) AS earned_premiums,
+                    SUM(m.net_earned_premium) AS net_earned_premium,
                     SUM(m.incurred_claims) AS incurred_claims,
+                    SUM(m.net_incurred_claims) AS net_incurred_claims,
                     SUM(m.incurred_claims_cap) AS incurred_claims_cap,
                     SUM(m.claims_recovery_cap) AS claims_recovery_cap,
                     SUM(m.commission_expense) AS commission_expense,
@@ -755,7 +935,9 @@ def build_gold_models(
                     SUM(m.rvne) AS rvne,
                     SUM(m.total_revenues) AS total_revenues,
                     SUM(m.total_expenses) AS total_expenses,
-                    SUM(m.underwriting_result) AS underwriting_result
+                    SUM(m.underwriting_result) AS underwriting_result,
+                    SUM(m.gross_underwriting_result) AS gross_underwriting_result,
+                    SUM(m.net_underwriting_result) AS net_underwriting_result
                 FROM period_defs p
                 JOIN gold.gold_lob_monthly m
                     ON m.reference_month BETWEEN p.start_anomes AND p.end_anomes
@@ -776,7 +958,10 @@ def build_gold_models(
                     *,
                     SUM(issued_premium) OVER (PARTITION BY period_id) AS market_issued_total,
                     SUM(issued_premium) OVER (PARTITION BY period_id, coramo) AS lob_issued_total,
-                    SUM(issued_premium) OVER (PARTITION BY period_id, lob_group_code) AS lob_group_issued_total
+                    SUM(issued_premium) OVER (PARTITION BY period_id, lob_group_code) AS lob_group_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY period_id) AS net_market_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY period_id, coramo) AS net_lob_issued_total,
+                    SUM(retained_issued_premium) OVER (PARTITION BY period_id, lob_group_code) AS net_lob_group_issued_total
                 FROM agg
             )
             SELECT
@@ -796,12 +981,20 @@ def build_gold_models(
                 lob_group_code,
                 lob_group_name,
                 issued_premium,
+                ceded_reinsurance_premium,
+                retained_issued_premium,
+                CASE
+                    WHEN issued_premium > 0 THEN (retained_issued_premium / issued_premium) * 100.0
+                    ELSE NULL
+                END AS retention_ratio_pct,
                 direct_premiums,
                 insurance_premiums,
                 issued_premium_cap,
                 retained_premiums,
                 earned_premiums,
+                net_earned_premium,
                 incurred_claims,
+                net_incurred_claims,
                 incurred_claims_cap,
                 claims_recovery_cap,
                 commission_expense,
@@ -813,10 +1006,20 @@ def build_gold_models(
                 total_revenues,
                 total_expenses,
                 underwriting_result,
+                gross_underwriting_result,
+                net_underwriting_result,
                 CASE
                     WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
                     ELSE NULL
                 END AS loss_ratio_pct,
+                CASE
+                    WHEN earned_premiums > 0 THEN (incurred_claims / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS gross_loss_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (net_incurred_claims / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_loss_ratio_pct,
                 CASE
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
@@ -825,6 +1028,10 @@ def build_gold_models(
                     WHEN earned_premiums > 0 THEN (commission_expense / earned_premiums) * 100.0
                     ELSE NULL
                 END AS expense_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (commission_expense / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_commercial_expense_ratio_pct,
                 CASE
                     WHEN earned_premiums > 0 THEN (other_expenses / earned_premiums) * 100.0
                     ELSE NULL
@@ -835,9 +1042,23 @@ def build_gold_models(
                     ELSE NULL
                 END AS combined_ratio_pct,
                 CASE
+                    WHEN earned_premiums > 0
+                    THEN ((incurred_claims + commission_expense) / earned_premiums) * 100.0
+                    ELSE NULL
+                END AS gross_combined_ratio_pct,
+                CASE
+                    WHEN net_earned_premium > 0
+                    THEN ((net_incurred_claims + commission_expense + (incurred_claims_cap - claims_recovery_cap)) / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_combined_ratio_pct,
+                CASE
                     WHEN earned_premiums > 0 THEN (underwriting_result / earned_premiums) * 100.0
                     ELSE NULL
                 END AS technical_margin_pct,
+                CASE
+                    WHEN net_earned_premium > 0 THEN (net_underwriting_result / net_earned_premium) * 100.0
+                    ELSE NULL
+                END AS net_technical_margin_pct,
                 CASE
                     WHEN market_issued_total > 0 THEN (issued_premium / market_issued_total) * 100.0
                     ELSE NULL
@@ -849,7 +1070,19 @@ def build_gold_models(
                 CASE
                     WHEN lob_group_issued_total > 0 THEN (issued_premium / lob_group_issued_total) * 100.0
                     ELSE NULL
-                END AS market_share_lob_group_pct
+                END AS market_share_lob_group_pct,
+                CASE
+                    WHEN net_market_issued_total > 0 THEN (retained_issued_premium / net_market_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_total_pct,
+                CASE
+                    WHEN net_lob_issued_total > 0 THEN (retained_issued_premium / net_lob_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_lob_pct,
+                CASE
+                    WHEN net_lob_group_issued_total > 0 THEN (retained_issued_premium / net_lob_group_issued_total) * 100.0
+                    ELSE NULL
+                END AS net_market_share_lob_group_pct
             FROM with_shares
             ORDER BY ref_anomes DESC, issued_premium DESC, coenti, coramo
             """

@@ -50,6 +50,30 @@
           </div>
 
           <div class="command-actions">
+            <div class="basis-switcher" role="tablist" aria-label="Base de resseguro">
+              <span class="basis-label">Base:</span>
+              <button
+                type="button"
+                role="tab"
+                class="basis-btn is-active"
+                aria-selected="true"
+                data-basis="gross"
+                title="Prêmios, sinistros e índices brutos de resseguro cedido"
+              >
+                Bruto (Gross)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="basis-btn"
+                aria-selected="false"
+                data-basis="net"
+                title="Prêmios retidos, sinistros líquidos e índices líquidos de resseguro cedido"
+              >
+                Net Resseguro
+              </button>
+            </div>
+
             <div class="mode-switcher" role="tablist" aria-label="Modo de visualização do painel">
               <button
                 type="button"
@@ -423,6 +447,17 @@
           </article>
         </div>
 
+        <div class="entity-reinsurance-strip panel-card" id="entity-reinsurance-card">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Resseguro Cedido &amp; Retenção (Bruto vs Cessão vs Net)</h3>
+              <p class="panel-sub">Comparativo direto da carteira no período selecionado entre base bruta e líquida de resseguro cedido</p>
+            </div>
+            <span class="panel-badge" id="entity-reins-badge">Base Bruta</span>
+          </div>
+          <div class="kpi-grid-6" id="entity-reins-kpis"></div>
+        </div>
+
         <div class="charts-grid-2">
           <article class="panel-card chart-card">
             <div class="panel-head">
@@ -639,6 +674,14 @@
                 <button type="button" class="seg-btn" data-vitrine-view="seguradoras">
                   Seguradoras
                 </button>
+              </div>
+            </div>
+
+            <div class="vitrine-control-block">
+              <span class="control-label">Base Resseguro</span>
+              <div class="segmented">
+                <button type="button" class="seg-btn is-active" data-basis="gross">Bruto</button>
+                <button type="button" class="seg-btn" data-basis="net">Net Resseguro</button>
               </div>
             </div>
 

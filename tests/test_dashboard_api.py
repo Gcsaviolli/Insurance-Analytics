@@ -236,6 +236,69 @@ def test_api_overview_periods_unified_combined_ratio_and_filters(live_api: str) 
     assert all(r["lob_group_code"] == "05" for r in ov_2026["by_ramo"])
 
 
+def test_api_gross_vs_net_reinsurance_basis(live_api: str) -> None:
+    # Gross (default) vs Net of Ceded Reinsurance for Dez/2025
+    _, _, _, ov_gross = _get_json(
+        live_api,
+        "/api/overview?period=2025-12&group_mode=curated&basis=gross",
+    )
+    _, _, ms_net_cold, ov_net = _get_json(
+        live_api,
+        "/api/overview?period=2025-12&group_mode=curated&basis=net",
+    )
+    assert ms_net_cold < 250.0
+    _, _, ms_net_warm, _ = _get_json(
+        live_api,
+        "/api/overview?period=2025-12&group_mode=curated&basis=net",
+    )
+    assert ms_net_warm < 100.0
+
+    kg = ov_gross["kpis"]
+    kn = ov_net["kpis"]
+    assert kg["basis"] == "gross"
+    assert kn["basis"] == "net"
+    assert ov_net["filters"]["basis"] == "net"
+
+    # Comparative fields present on BOTH gross and net responses
+    comp_keys = {
+        "basis",
+        "gross_issued_premium",
+        "retained_issued_premium",
+        "ceded_reinsurance_premium",
+        "retention_ratio_pct",
+        "gross_loss_ratio_pct",
+        "net_loss_ratio_pct",
+        "gross_combined_ratio_pct",
+        "net_combined_ratio_pct",
+    }
+    assert comp_keys <= set(kg.keys())
+    assert comp_keys <= set(kn.keys())
+    assert comp_keys <= set(ov_net["by_macro_lob"][0].keys())
+    assert comp_keys <= set(ov_net["by_ramo"][0].keys())
+    assert comp_keys <= set(ov_net["ranking_entities"][0].keys())
+    assert comp_keys <= set(ov_net["ranking_groups"][0].keys())
+
+    # Exact Dez/2025 Gross vs Net benchmarks matching gold.gold_lob_reference_periods
+    assert kg["issued_premium"] == pytest.approx(204_983_798_989.90, rel=1e-4)
+    assert kn["issued_premium"] == pytest.approx(175_770_000_000.0, rel=5e-3)
+    assert kn["issued_premium"] == kn["retained_issued_premium"]
+    assert kg["retention_ratio_pct"] == pytest.approx(85.75, abs=0.1)
+    assert kn["retention_ratio_pct"] == kg["retention_ratio_pct"]
+    assert kg["loss_ratio_pct"] == pytest.approx(40.82, abs=0.05)
+    assert kn["loss_ratio_pct"] == pytest.approx(37.83, abs=0.05)
+    assert kn["combined_ratio_pct"] == pytest.approx(70.90, abs=0.05)
+    assert kn["technical_margin_pct"] == pytest.approx(29.10, abs=0.05)
+    assert kn["combined_ratio_pct"] + kn["technical_margin_pct"] == pytest.approx(100.0, abs=0.05)
+
+    # Entity X-Ray supports basis=net with summary & comparative fields
+    _, _, _, ent_net = _get_json(live_api, "/api/entity?coenti=05886&period=2025-12&basis=net")
+    assert ent_net["basis"] == "net"
+    assert comp_keys <= set(ent_net["summary"].keys())
+    assert comp_keys <= set(ent_net["lob_breakdown"][0].keys())
+    assert ent_net["summary"]["issued_premium"] == ent_net["summary"]["retained_issued_premium"]
+    assert ent_net["summary"]["retention_ratio_pct"] is not None
+
+
 def test_api_entity_xray_periods_and_404(live_api: str) -> None:
     _get_json(live_api, "/api/entity?coenti=05886&period=2025-12")
     status, _, elapsed_ms, data = _get_json(live_api, "/api/entity?coenti=5886&period=2025-12")

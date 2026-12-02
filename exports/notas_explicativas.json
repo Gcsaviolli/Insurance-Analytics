@@ -80,6 +80,14 @@
     "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
   },
   {
+    "id": "metric_gross_vs_net_reinsurance",
+    "title": "Base Bruta (Gross) vs Liquida de Resseguro Cedido (Net) e Taxa de Retencao",
+    "scope": "metric",
+    "target": "reinsurance_basis",
+    "body": "A visao Gross vs Net integra Ses_seguros e ses_valoresmovramos (cmpid 12009 Premios Emitidos Brutos, 12032 Premios de Resseguro Cedidos, 12045 Premios Retidos, 12181 Premios Ganhos, 12216 Sinistros Ocorridos Brutos e 12231 Sinistros Retidos). Na base Net, net_earned_premium = earned_premiums - reinsurance_expense e net_incurred_claims = incurred_claims - reinsurance_revenue, preservando net_combined_ratio_pct + net_technical_margin_pct = 100,0%. Pela convencao contabil FIP/SUSEP, a comissao de resseguro cedido reduz Despesas com Resseguros (cmpid 12031) e nao Custos de Aquisicao (cmpid 12478), o que eleva matematicamente o indice de despesa comercial Net em carteiras muito cedidas sem distorcer o Resultado Tecnico. A Taxa de Retencao (retained_issued_premium / issued_premium * 100) costuma superar 95% em ramos massificados (Automovel, Vida) e ser bem menor em ramos de alta severidade ou catastrofe (Grandes Riscos, Riscos Especiais, Garantia e Rural), refletindo a transferencia de risco de cauda para resseguradores.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
+  },
+  {
     "id": "entity_05886_porto_seguro",
     "title": "Porto Seguro Cia de Seguros Gerais (05886): Migracao Azul e Itau Auto/Res",
     "scope": "entity",

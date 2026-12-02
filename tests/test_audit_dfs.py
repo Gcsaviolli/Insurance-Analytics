@@ -89,14 +89,23 @@ def test_explanatory_notes_markdown_and_json():
     assert ";" not in md_text, "NOTAS_EXPLICATIVAS.md must not contain semicolons"
 
     notes = json.loads(json_path.read_text(encoding="utf-8"))
-    assert isinstance(notes, list) and len(notes) >= 10
+    assert isinstance(notes, list) and len(notes) >= 16
     required_keys = {"id", "title", "scope", "target", "body", "source"}
     ids = set()
+    by_id = {}
     for note in notes:
         assert set(note.keys()) == required_keys
         assert note["id"] not in ids
         ids.add(note["id"])
+        by_id[note["id"]] = note
         assert note["scope"] in VALID_SCOPES
         assert note["title"].strip() and note["body"].strip() and note["source"].strip()
         assert "\u2014" not in note["body"], f"Em-dash found in note {note['id']}"
         assert ";" not in note["body"], f"Semicolon found in note {note['id']}"
+
+    assert "metric_gross_vs_net_reinsurance" in by_id
+    reins_note = by_id["metric_gross_vs_net_reinsurance"]
+    assert reins_note["scope"] == "metric"
+    assert reins_note["target"] == "reinsurance_basis"
+    for token in ("12009", "12032", "12045", "12181", "12216", "12231", "12031", "12478"):
+        assert token in reins_note["body"], f"Missing FIP code {token} in reinsurance note"
