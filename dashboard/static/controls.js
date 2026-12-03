@@ -196,75 +196,93 @@
     return box;
   }
 
+  const SUG_LIMIT = 30;
+  let sugShowAll = false;
+  let sugQuery = null;
+
+  // One flat list, like a dropdown. Typing ranks matches: exact code, then names that
+  // start with the text, then a word that starts with it, then any match.
   function buildSuggestions(q) {
     const ia = IA();
     const ov = ia.state.overview || {};
     const nq = norm(q.trim());
-    const match = (...parts) => !nq || norm(parts.join(' ')).includes(nq);
-    const limit = nq ? 6 : 4;
-
-    const ents = (ov.ranking_entities || [])
-      .filter((e) => match(e.coenti, e.entity_name, e.group_name))
-      .slice(0, limit)
-      .map((e) => ({
-        kind: 'entity',
+    // `extra` (e.g. the group of a company) only counts as a plain match, so a company is
+    // not ranked above another just because of its group's name.
+    const score = (code, names, extra = '') => {
+      if (!nq) return 0;
+      const c = norm(code);
+      if (c === nq) return 0;
+      const n = norm(names.join(' '));
+      if (names.some((x) => norm(x).startsWith(nq)) || c.startsWith(nq)) return 1;
+      const esc = nq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`(^|[^a-z0-9])${esc}`).test(n)) return 2;
+      return n.includes(nq) || c.includes(nq) || norm(extra).includes(nq) ? 3 : -1;
+    };
+    const items = [];
+    (ov.ranking_entities || []).forEach((e, k) => {
+      const sc = score(e.coenti, [e.entity_name], e.group_name);
+      if (sc < 0) return;
+      items.push({
+        kind: 'entity', tag: 'Seguradora', sc, order: 0, k,
         label: ia.cleanText(e.entity_name),
-        meta: `#${e.rank} · SUSEP ${e.coenti} · ${ia.fmtCurrencyCompact(e.issued_premium)}`,
+        meta: `#${e.rank} · ${e.coenti} · ${ia.fmtCurrencyCompact(e.issued_premium)}`,
         row: e,
-      }));
-    const grps = (ov.ranking_groups || [])
-      .filter((g) => match(g.group_id, g.group_name))
-      .slice(0, limit)
-      .map((g) => ({
-        kind: 'group',
+      });
+    });
+    (ov.ranking_groups || []).forEach((g, k) => {
+      const sc = score(g.group_id, [g.group_name]);
+      if (sc < 0) return;
+      items.push({
+        kind: 'group', tag: 'Grupo', sc, order: 1, k,
         label: ia.cleanText(g.group_name),
         meta: `#${g.rank} · ${ia.fmtInt(g.entity_count)} ${g.entity_count === 1 ? 'companhia' : 'companhias'}`,
         row: g,
-      }));
-    const ramos = [...(ov.by_ramo || [])]
+      });
+    });
+    [...(ov.by_ramo || [])]
       .sort((a, b) => (ia.num(b.issued_premium) || 0) - (ia.num(a.issued_premium) || 0))
-      .filter((r) => match(r.coramo, r.ramo_name, r.lob_group_name))
-      .slice(0, limit)
-      .map((r) => ({
-        kind: 'ramo',
-        label: ia.cleanText(r.ramo_name),
-        meta: `${ia.cleanText(r.lob_group_name)} · ${ia.fmtCurrencyCompact(r.issued_premium)}`,
-        row: r,
-      }));
-    return [
-      ['Seguradoras', ents, (ov.ranking_entities || []).length],
-      ['Grupos econômicos', grps, (ov.ranking_groups || []).length],
-      ['Ramos SUSEP', ramos, (ov.by_ramo || []).length],
-    ];
+      .forEach((r, k) => {
+        const sc = score(r.coramo, [r.ramo_name], r.lob_group_name);
+        if (sc < 0) return;
+        items.push({
+          kind: 'ramo', tag: 'Ramo', sc, order: 2, k,
+          label: ia.cleanText(r.ramo_name),
+          meta: `${ia.cleanText(r.lob_group_name)} · ${ia.fmtCurrencyCompact(r.issued_premium)}`,
+          row: r,
+        });
+      });
+    return items.sort((x, y) => x.sc - y.sc || x.order - y.order || x.k - y.k);
   }
 
   function renderSuggestions() {
     const ia = IA();
     const input = document.getElementById('filter-search');
     const box = suggestionBox();
-    if (!input || !box) return;
+    if (!input || !box || input.disabled) return;
     const q = input.value || '';
-    const sections = buildSuggestions(q);
-    sugItems = [];
+    if (q !== sugQuery) {
+      sugQuery = q;
+      sugShowAll = false;
+    }
+    const all = buildSuggestions(q);
+    sugItems = sugShowAll ? all : all.slice(0, SUG_LIMIT);
     sugIndex = -1;
-    const html = sections
-      .filter(([, items]) => items.length)
-      .map(([title, items, total]) => {
-        const rows = items
-          .map((it) => {
-            const i = sugItems.push(it) - 1;
-            return `<button type="button" class="sug-item sug-${it.kind}" role="option" data-sug="${i}">
-              <span class="sug-label">${ia.escapeHtml(it.label)}</span>
-              <span class="sug-meta">${ia.escapeHtml(it.meta)}</span></button>`;
-          })
-          .join('');
-        const hint = q.trim() ? '' : ` · ${ia.fmtInt(total)} no total`;
-        return `<div class="sug-section"><div class="sug-title">${title}${hint}</div>${rows}</div>`;
-      })
+    if (!all.length) {
+      box.innerHTML = '<div class="sug-empty">Nada encontrado nesta competência.</div>';
+      box.hidden = false;
+      return;
+    }
+    const rows = sugItems
+      .map((it, i) => `<button type="button" class="sug-item sug-${it.kind}" role="option" data-sug="${i}">
+          <span class="sug-tag">${it.tag}</span>
+          <span class="sug-label">${ia.escapeHtml(it.label)}</span>
+          <span class="sug-meta">${ia.escapeHtml(it.meta)}</span></button>`)
       .join('');
-    box.innerHTML = html
-      ? `${q.trim() ? '' : '<div class="sug-tip">Digite para filtrar. Nome, código SUSEP, grupo ou ramo.</div>'}${html}`
-      : '<div class="sug-tip">Nada encontrado nesta competência.</div>';
+    const more = all.length > sugItems.length
+      ? `<button type="button" class="sug-more" data-sug-more="1">Mostrar todas (${ia.fmtInt(all.length)})</button>`
+      : '';
+    box.innerHTML = `<div class="sug-list">${rows}</div>
+      <div class="sug-foot"><span>${ia.fmtInt(sugItems.length)} de ${ia.fmtInt(all.length)}</span>${more}</div>`;
     box.hidden = false;
   }
 
@@ -272,6 +290,8 @@
     const box = document.getElementById('search-suggestions');
     if (box) box.hidden = true;
     sugIndex = -1;
+    sugShowAll = false;
+    sugQuery = null;
   }
 
   function highlight(i) {
@@ -347,6 +367,12 @@
       }
     });
     document.addEventListener('mousedown', (ev) => {
+      if (ev.target.closest('#search-suggestions [data-sug-more]')) {
+        ev.preventDefault(); // keep focus in the box
+        sugShowAll = true;
+        renderSuggestions();
+        return;
+      }
       const item = ev.target.closest('#search-suggestions .sug-item');
       if (item) {
         ev.preventDefault(); // keep focus in the box until the choice is applied

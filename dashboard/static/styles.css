@@ -2374,24 +2374,43 @@ html[data-theme='light'] .tab-btn {
 /* Global search suggestions */
 .has-suggestions { position: relative; }
 .search-suggestions {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
-  width: max(100%, 460px); max-height: 420px; overflow-y: auto;
-  background: var(--card-gradient, #0f1726); background-color: #0d1422;
-  border: 1px solid var(--violet-border, rgba(96,165,250,.3)); border-radius: 11px;
-  box-shadow: var(--shadow-lift, 0 18px 40px rgba(0,0,0,.45)); padding: 6px;
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 60;
+  width: max(100%, 580px); max-width: calc(100vw - 24px); max-height: 400px;
+  display: flex; flex-direction: column;
+  background-color: #0d1422;
+  border: 1px solid var(--violet-border, rgba(96,165,250,.3)); border-radius: 6px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.4); padding: 0; overflow: hidden;
 }
+.search-suggestions[hidden] { display: none; }
 html[data-theme="light"] .search-suggestions { background-color: #fff; }
-.sug-tip { font-size: 12px; color: var(--ink-muted); padding: 6px 10px 8px; }
-.sug-section + .sug-section { border-top: 1px solid var(--violet-border, rgba(255,255,255,.08)); margin-top: 4px; padding-top: 4px; }
-.sug-title { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); padding: 6px 10px 4px; font-family: var(--font-mono, monospace); }
+.sug-list { overflow-y: auto; flex: 1 1 auto; }
+.sug-empty { font-size: 12px; color: var(--ink-muted); padding: 9px 10px; }
 .sug-item {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-  width: 100%; text-align: left; background: transparent; border: 0; border-radius: 7px;
-  padding: 7px 10px; cursor: pointer; color: var(--ink);
+  display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  width: 100%; text-align: left; background: transparent; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--violet-border, rgba(255,255,255,.06));
+  padding: 6px 10px; cursor: pointer; color: var(--ink);
 }
+.sug-item:last-child { border-bottom: 0; }
 .sug-item:hover, .sug-item.is-active { background: var(--violet-bg, rgba(59,130,246,.14)); }
+.sug-tag {
+  font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--gold);
+  font-family: var(--font-mono, monospace); white-space: nowrap;
+}
 .sug-label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sug-meta { font-size: 11.5px; color: var(--ink-muted); white-space: nowrap; font-family: var(--font-mono, monospace); }
+.sug-meta { font-size: 11px; color: var(--ink-muted); white-space: nowrap; font-family: var(--font-mono, monospace); }
+.sug-foot {
+  flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 6px 10px; font-size: 11.5px; color: var(--ink-muted);
+  border-top: 1px solid var(--violet-border, rgba(255,255,255,.12));
+  background: rgba(124, 58, 237, 0.08);
+}
+.sug-more {
+  background: transparent; border: 1px solid rgba(167, 139, 250, 0.6); border-radius: 5px;
+  color: #ddd6fe; font-size: 11.5px; padding: 3px 9px; cursor: pointer;
+}
+.sug-more:hover { background: rgba(124, 58, 237, 0.16); }
+html[data-theme="light"] .sug-more { color: #5b21b6; border-color: rgba(91, 33, 182, 0.5); }
 
 /* Public version strip */
 .public-strip {
