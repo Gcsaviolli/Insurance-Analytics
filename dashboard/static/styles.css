@@ -2617,8 +2617,14 @@ select.filter-select {
   cursor: not-allowed;
   border-style: dashed !important;
 }
-select.filter-select:disabled {
+select.filter-select:disabled,
+input.filter-input:disabled {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z' fill='none' stroke='%23c4b5fd' stroke-width='2'/%3E%3C/svg%3E") !important;
+}
+input.filter-input:disabled {
+  background-repeat: no-repeat !important;
+  background-position: right 0.6rem center !important;
+  padding-right: 1.9rem !important;
 }
 
 /* botão secundário: contorno roxo, texto lilás */

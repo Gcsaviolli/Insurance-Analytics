@@ -3201,6 +3201,20 @@
       macroSel.disabled = onLob;
       macroSel.title = onLob ? 'Na versão pública, LoB Analytics mostra o mercado total' : '';
     }
+    const searchInput = document.getElementById('filter-search');
+    if (searchInput) {
+      searchInput.disabled = onLob;
+      searchInput.title = onLob ? 'Na versão pública, LoB Analytics mostra o mercado total' : '';
+      if (onLob) {
+        searchInput.blur();
+        const box = document.getElementById('search-suggestions');
+        if (box) box.hidden = true;
+        if (searchInput.value || state.search) {
+          searchInput.value = '';
+          state.search = '';
+        }
+      }
+    }
     let note = document.getElementById('lob-public-lock');
     const panel = document.getElementById('tab-panel-lob');
     if (!note && panel) {
