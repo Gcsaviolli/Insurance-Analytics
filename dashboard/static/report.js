@@ -200,17 +200,11 @@
         : 'Mercado total';
     return `
       <div class="report-header panel-card">
-        <div class="report-nav">
-          <button type="button" class="btn-secondary btn-sm" data-report-go="${prev ? esc(prev.period_id) : ''}" ${prev ? '' : 'disabled'}>
-            &lsaquo; ${prev ? esc(ia.formatPeriodLabel(prev)) : ''}
-          </button>
+        <div class="report-nav report-nav-single">
           <div class="report-title-block">
             <h2 class="report-title">${esc(f.period_label || ia.currentPeriodLabel())}</h2>
             <p class="panel-sub">${scope} · ${basisLbl} · ${n(k.months_included) || '?'} meses${prior ? ` · vs ${esc(ia.fmtAnomes(prior.replace("-", "")))}` : ''}</p>
           </div>
-          <button type="button" class="btn-secondary btn-sm" data-report-go="${next ? esc(next.period_id) : ''}" ${next ? '' : 'disabled'}>
-            ${next ? esc(ia.formatPeriodLabel(next)) : ''} &rsaquo;
-          </button>
         </div>
         <div class="report-badges">
           ${auditBadge}
@@ -454,12 +448,14 @@
 
   function groupsHtml(ov) {
     const ia = IA();
-    const isGroups = local.rankView === 'groups';
+    // Follows the global "Agrupamento" filter (no second switch here)
+    const isGroups = ia.state.aggregation !== 'entities';
     const src = isGroups ? ov.ranking_groups || [] : ov.ranking_entities || [];
     const labelFn = (r) => (isGroups ? r.group_name : r.entity_name);
     const sorted = sortRows(src, local.rankSortKey, local.rankSortDir, labelFn);
     const shown = local.rankShowAll ? sorted : sorted.slice(0, 20);
-    const body = shown.map((r) => `<tr class="${isGroups ? '' : 'is-clickable'}" ${isGroups ? '' : `data-report-entity="${esc(r.coenti)}"`}>
+    local.shownRankRows = shown;
+    const body = shown.map((r, i) => `<tr class="is-clickable" ${isGroups ? `data-report-group="${i}"` : `data-report-entity="${esc(r.coenti)}"`}>
       <td class="num-col">${ia.fmtInt(r.rank)}</td>
       <td>${esc(labelFn(r))}${isGroups && n(r.entity_count) > 1 ? ` <span class="report-muted">(${ia.fmtInt(r.entity_count)})</span>` : ''}</td>
       <td class="num-col">${money(r.issued_premium)}</td>
@@ -471,12 +467,9 @@
       <td class="num-col">${pct(r.roi_annualized_pct)}</td>
       <td class="num-col ${ia.solvencyClass(r.solvency_ratio_pct)}">${pct(r.solvency_ratio_pct, 0)}</td>
     </tr>`).join('');
-    return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : 'Clique numa companhia para ver todos os dados dela.')}
+    return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : '')}
       <div class="report-toolbar">
-        <div class="segmented segmented-xs" role="tablist" aria-label="Ranking por grupo ou companhia">
-          <button type="button" class="seg-btn seg-btn-xs ${isGroups ? 'is-active' : ''}" data-report-rank-view="groups">Grupos (${ia.fmtInt((ov.ranking_groups || []).length)})</button>
-          <button type="button" class="seg-btn seg-btn-xs ${isGroups ? '' : 'is-active'}" data-report-rank-view="entities">Companhias (${ia.fmtInt((ov.ranking_entities || []).length)})</button>
-        </div>
+        <span class="count-pill">${ia.fmtInt(src.length)} ${isGroups ? 'grupos' : 'companhias'} · clique para ver os dados</span>
         <button type="button" class="btn-secondary btn-sm" id="btn-report-rank-all">${local.rankShowAll ? 'Mostrar 20' : `Mostrar todos (${src.length})`}</button>
       </div>
       <div class="table-scroll"><table class="analytical-table">
@@ -498,7 +491,7 @@
       ['Equação patrimonial (ativo = passivo)',
         `${ia.fmtInt(bs.balanced_entities)} de ${ia.fmtInt(bs.checked_entities)} companhias (${pct(bs.balanced_pct, 1)})`],
       ['Escada da DRE fecha sem resíduo', dre.is_exact === true ? 'Sim' : dre.is_exact === false ? 'Não' : 'N/D'],
-      ['Ses_seguros x ses_valoresmovramos x Quadro 23', cross.is_reconciled === true ? 'Conciliado' : cross.is_reconciled === false ? 'Divergente' : 'N/D'],
+      ['Bases por ramo conferem com a DRE', cross.is_reconciled === true ? 'Conciliado' : cross.is_reconciled === false ? 'Divergente' : 'N/D'],
       ['Auditoria contra DFs publicadas', dfs.is_df_audit_base ? 'Aplicável nesta data-base' : 'Não se aplica (mês intermediário)'],
     ];
     const rows = items.map(([label, txt]) => `<tr><td>${esc(label)}</td><td class="num-col">${esc(txt)}</td></tr>`).join('');
@@ -507,7 +500,6 @@
         <div class="table-scroll"><table class="analytical-table"><tbody>${rows}</tbody></table></div>
         <div class="architectural-notice">${esc(dfs.message || '')}</div>
       </div>
-      <div class="report-toolbar"><button type="button" class="btn-secondary btn-sm" data-report-tab="validations">Abrir aba Validations</button></div>
     </section>`;
   }
 
@@ -676,6 +668,9 @@
       } else if (t.id === 'btn-report-rank-all') {
         local.rankShowAll = !local.rankShowAll;
         render();
+      } else if (t.hasAttribute('data-report-group')) {
+        const row = (local.shownRankRows || [])[Number(t.getAttribute('data-report-group'))];
+        if (row) ia.handleRankingRowClick(row);
       } else if (t.hasAttribute('data-report-entity')) {
         ia.state.selectedCoenti = t.getAttribute('data-report-entity');
         ia.switchAnalyticalTab('entity');

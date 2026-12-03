@@ -13,7 +13,7 @@
     year: null,
     period: '', // e.g. '2025-12', '2026-06', '2026-09'
     basis: 'gross', // 'gross' | 'net'
-    aggregation: 'entities', // 'entities' | 'curated' | 'as_reported'
+    aggregation: 'curated', // 'entities' | 'curated' | 'as_reported'
     lobGroup: '',
     coramo: '',
     search: '',
@@ -283,14 +283,14 @@
   function chartPalette() {
     const isLight = state.theme === 'light';
     return {
-      text: isLight ? '#1e293b' : '#e2e8f0',
-      muted: isLight ? '#64748b' : '#94a3b8',
-      grid: isLight ? 'rgba(15, 23, 42, 0.09)' : 'rgba(148, 163, 184, 0.13)',
-      tooltipBg: isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(10, 16, 27, 0.96)',
-      tooltipBorder: isLight ? 'rgba(15, 23, 42, 0.18)' : 'rgba(212, 163, 89, 0.45)',
+      text: isLight ? '#2e1065' : '#ede9fe',
+      muted: isLight ? '#5b4b8a' : '#bcb0e0',
+      grid: isLight ? 'rgba(76, 29, 149, 0.1)' : 'rgba(167, 139, 250, 0.14)',
+      tooltipBg: isLight ? 'rgba(255, 255, 255, 0.97)' : 'rgba(18, 12, 33, 0.97)',
+      tooltipBorder: isLight ? 'rgba(109, 40, 217, 0.3)' : 'rgba(177, 151, 252, 0.5)',
       gold: isLight ? '#b47b26' : '#d4a359',
       goldSoft: isLight ? '#d49a42' : '#e6be7a',
-      cyan: isLight ? '#2563eb' : '#60a5fa',
+      cyan: isLight ? '#7c3aed' : '#c4b5fd',
       emerald: isLight ? '#059669' : '#34d399',
       coral: isLight ? '#dc2626' : '#f87171',
       amber: isLight ? '#d97706' : '#fbbf24',
@@ -525,7 +525,7 @@
       state.aggregation === 'entities'
         ? 'Seguradoras'
         : state.aggregation === 'curated'
-          ? 'Grupos Curados'
+          ? 'Grupos econômicos'
           : 'Grupos SUSEP';
     const lobLabel = state.coramo
       ? `Ramo ${state.coramo}`
@@ -733,7 +733,7 @@
         tip: tipPremio,
       },
       {
-        label: 'Resultado Técnico (Headline)',
+        label: 'Resultado técnico',
         val: fmtCurrencyCompact(techRes),
         valCls: techRes === null ? '' : techRes >= 0 ? 'val-pos' : 'val-neg',
         highlight: true,
@@ -747,7 +747,7 @@
         tip: tipLoss,
       },
       {
-        label: isNet ? 'Índice Combinado Net' : 'Índice Combinado Unificado',
+        label: isNet ? 'Índice combinado retido' : 'Índice combinado',
         val: fmtPct(combRatio),
         sub: `<span>Com.: ${fmtPct(commRatio)}${otherRatio !== null && Math.abs(otherRatio) >= 0.05 ? ` | Out.: ${fmtPct(otherRatio)}` : ''}</span>${altCombRatio !== null ? ` · <span>${isNet ? 'Bruto' : 'Net'}: ${fmtPct(altCombRatio, 1)}</span>` : ''}`,
         tip: tipComb,
@@ -798,17 +798,25 @@
     const isEntity = state.aggregation === 'entities';
 
     // 1. Top 15 Horizontal Bar (selectable: Prêmio Emitido vs Resultado Técnico) + Loss Ratio
-    const isTechMetric = state.top15Metric === 'underwriting_result';
-    const metricLabel = isTechMetric ? 'Resultado Técnico (R$ bi)' : 'Prêmio Emitido (R$ bi)';
+    const TOP15_METRICS = {
+      issued_premium: { label: 'Prêmio', unit: 'R$ bi', color: pal.gold },
+      contribution_margin: { label: 'Margem de contribuição', unit: 'R$ bi', color: pal.emerald },
+      dre_technical_result: { label: 'Resultado técnico', unit: 'R$ bi', color: pal.emerald },
+      dre_net_income: { label: 'Lucro', unit: 'R$ bi', color: pal.violet || pal.gold },
+      roi_annualized_pct: { label: 'ROI', unit: '%', color: pal.violet || pal.gold },
+    };
+    const mKey = TOP15_METRICS[state.top15Metric] ? state.top15Metric : 'issued_premium';
+    const metric = TOP15_METRICS[mKey];
+    const isPctMetric = metric.unit === '%';
+    const isTechMetric = mKey !== 'issued_premium';
+    const metricLabel = `${metric.label} (${metric.unit})`;
     const top15Title = document.getElementById('chart-top15-title');
     if (top15Title) {
-      const noun = isEntity ? 'Seguradoras' : 'Grupos Econômicos';
-      top15Title.textContent = isTechMetric
-        ? `Top 15 ${noun} · Resultado Técnico & Sinistralidade`
-        : `Top 15 ${noun} · Prêmio & Sinistralidade`;
+      const noun = isEntity ? 'Seguradoras' : 'Grupos';
+      top15Title.textContent = `Top 15 ${noun} · ${metric.label} e sinistralidade`;
     }
     const sortedForTop15 = isTechMetric
-      ? [...rows].sort((a, b) => num(b.underwriting_result, -1e18) - num(a.underwriting_result, -1e18))
+      ? [...rows].sort((a, b) => num(b[mKey], -1e18) - num(a[mKey], -1e18))
       : rows;
     const top15 = sortedForTop15.slice(0, 15).reverse();
     const cTop = getOrInitChart('chart-top15');
@@ -829,7 +837,7 @@
               const name = cleanText(isEntity ? r.entity_name : r.group_name);
               return `<strong>#${r.rank} ${escapeHtml(name)}</strong><br/>
                 Prêmio Emitido: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
-                Resultado Técnico: <b>${fmtCurrencyCompact(r.underwriting_result)}</b><br/>
+                ${mKey === 'issued_premium' ? '' : `${metric.label}: <b>${isPctMetric ? fmtPct(r[mKey], 1) : fmtCurrencyCompact(r[mKey])}</b><br/>`}
                 Market Share: <b>${fmtPct(r.market_share_pct, 2)}</b><br/>
                 Sinistralidade: <b>${fmtPct(r.loss_ratio_pct, 1)}</b><br/>
                 Índ. Combinado: <b>${fmtPct(r.combined_ratio_pct, 1)}</b>`;
@@ -849,7 +857,7 @@
             {
               type: 'value',
               position: 'bottom',
-              name: 'R$ bi',
+              name: metric.unit,
               nameLocation: 'end',
               nameGap: 6,
               nameTextStyle: { color: pal.muted, fontSize: 10 },
@@ -879,10 +887,10 @@
               name: metricLabel,
               type: 'bar',
               barMaxWidth: 14,
-              itemStyle: { color: isTechMetric ? pal.emerald : pal.gold, borderRadius: [0, 4, 4, 0] },
+              itemStyle: { color: metric.color, borderRadius: [0, 4, 4, 0] },
               data: top15.map((r) => {
-                const rawV = isTechMetric ? num(r.underwriting_result, 0) : num(r.issued_premium, 0);
-                return Number((rawV / 1e9).toFixed(3));
+                const rawV = num(r[mKey], 0);
+                return isPctMetric ? Number(rawV.toFixed(1)) : Number((rawV / 1e9).toFixed(3));
               }),
             },
             {
@@ -1344,7 +1352,6 @@
     { key: 'expense_ratio_pct', label: 'Índ. Despesas %', align: 'right' },
     { key: 'combined_ratio_pct', label: 'Índ. Combinado %', align: 'right' },
     { key: 'entity_count', label: 'Nº Seguradoras', align: 'right' },
-    { key: '', label: 'Ação', align: 'right' },
   ];
 
   const GRANULAR_RAMO_COLS = [
@@ -1662,11 +1669,6 @@
           <td class="num-col">${fmtPct(m.expense_ratio_pct, 1)}</td>
           <td class="num-col"><span class="ratio-pill ${combinedRatioClass(m.combined_ratio_pct)}">${fmtPct(m.combined_ratio_pct, 1)}</span></td>
           <td class="num-col">${fmtInt(m.entity_count)}</td>
-          <td class="num-col">
-            <button type="button" class="btn-secondary btn-sm" data-jump-leaders="${escapeHtml(code)}">
-              Ver Líderes
-            </button>
-          </td>
         </tr>`;
       })
       .join('');
@@ -3481,14 +3483,14 @@
         } else {
           state.period = '';
         }
-        state.aggregation = 'entities';
+        state.aggregation = 'curated';
         state.lobGroup = '';
         state.coramo = '';
         state.search = '';
         state.ramoDrilldownGroup = '';
         state.ramoSearch = '';
         if (yearSel) yearSel.value = state.period || String(latestFull);
-        if (aggSel) aggSel.value = 'entities';
+        if (aggSel) aggSel.value = 'curated';
         if (macroSel) macroSel.value = '';
         if (searchInput) searchInput.value = '';
         const rSearch = document.getElementById('ramo-table-search');

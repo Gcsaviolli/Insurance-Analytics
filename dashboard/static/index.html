@@ -21,7 +21,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/styles.css?v=2026-12-03m" />
+    <link rel="stylesheet" href="/static/styles.css?v=2026-12-03o" />
     <script
       src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
       onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
@@ -96,9 +96,9 @@
           <div class="filter-field">
             <label for="filter-aggregation" class="filter-label">Agrupamento</label>
             <select id="filter-aggregation" class="filter-select">
-              <option value="entities" selected>Seguradoras (Entidade)</option>
-              <option value="curated">Grupos Econômicos (Curado)</option>
-              <option value="as_reported">Grupos SUSEP (Oficial)</option>
+              <option value="curated" selected>Grupos econômicos</option>
+              <option value="as_reported">Grupos SUSEP (oficial)</option>
+              <option value="entities">Seguradoras</option>
             </select>
           </div>
 
@@ -239,10 +239,10 @@
               </div>
               <div class="segmented segmented-xs" role="tablist" aria-label="Métrica do gráfico Top 15">
                 <button type="button" class="seg-btn seg-btn-xs is-active" data-top15-metric="issued_premium">Prêmio</button>
-                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="contribution_margin">Margem Contrib.</button>
-                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_technical_result">RT DRE</button>
-                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_net_income">Res. Exerc.</button>
-                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="roi_annualized_pct">ROI %</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="contribution_margin">Margem</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_technical_result">Resultado técnico</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_net_income">Lucro</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="roi_annualized_pct">ROI</button>
               </div>
             </div>
             <div id="chart-top15" class="echart-box echart-tall"></div>
@@ -406,17 +406,8 @@
             </p>
           </div>
           <div class="entity-selector-controls">
-            <div class="filter-field">
-              <label for="entity-search-filter" class="filter-label">Busca Rápida</label>
-              <input
-                type="search"
-                id="entity-search-filter"
-                class="filter-input input-compact"
-                placeholder="Filtrar nome ou código..."
-              />
-            </div>
             <div class="filter-field entity-select-wrap">
-              <label for="entity-select" class="filter-label entity-a-label">Entidade principal (azul)</label>
+              <label for="entity-select" class="filter-label entity-a-label">Entidade principal (roxo)</label>
               <select id="entity-select" class="filter-select select-entity-a"></select>
             </div>
             <div class="filter-field entity-select-wrap">
@@ -424,12 +415,6 @@
               <select id="entity-compare-select" class="filter-select select-entity-b">
                 <option value="">Nenhuma (Visão Individual)</option>
               </select>
-            </div>
-            <div class="filter-field">
-              <span class="filter-label" aria-hidden="true">&nbsp;</span>
-              <button type="button" id="btn-compare-top2" class="btn-secondary btn-sm" title="Compara a 1ª e a 2ª maiores do ranking atual">
-                Top #1 vs #2
-              </button>
             </div>
           </div>
         </div>
@@ -581,11 +566,11 @@
         <!-- SUB-NAVIGATION FILTER FOR VALIDATIONS -->
         <div class="validations-subnav panel-card">
           <div class="segmented" role="tablist" aria-label="Seções de validação">
-            <button type="button" class="seg-btn is-active" data-val-sec="all">Visão Completa</button>
-            <button type="button" class="seg-btn" data-val-sec="cross">Saldos Gross, Resseguro &amp; DRE</button>
-            <button type="button" class="seg-btn" data-val-sec="dfs">DFs Publicadas (Jun &amp; Dez)</button>
-            <button type="button" class="seg-btn" data-val-sec="groups">Grupos Econômicos (771)</button>
-            <button type="button" class="seg-btn" data-val-sec="notes">Notas Explicativas</button>
+            <button type="button" class="seg-btn is-active" data-val-sec="all">Tudo</button>
+            <button type="button" class="seg-btn" data-val-sec="cross">Bases internas</button>
+            <button type="button" class="seg-btn" data-val-sec="dfs">Demonstrações publicadas</button>
+            <button type="button" class="seg-btn" data-val-sec="groups">Grupos econômicos</button>
+            <button type="button" class="seg-btn" data-val-sec="notes">Notas</button>
           </div>
           <span class="panel-badge" id="validations-period-pill">Competência</span>
         </div>
@@ -620,10 +605,10 @@
           <div class="audit-toolbar">
             <div class="segmented" role="tablist" aria-label="Filtro por status de reconciliação">
               <button type="button" class="seg-btn is-active" data-dfs-status="">Todos</button>
-              <button type="button" class="seg-btn" data-dfs-status="BATIDO">BATIDO</button>
-              <button type="button" class="seg-btn" data-dfs-status="DIFERENCA_EXPLICADA">DIFERENCA_EXPLICADA</button>
-              <button type="button" class="seg-btn" data-dfs-status="DIVERGENTE">DIVERGENTE</button>
-              <button type="button" class="seg-btn" data-dfs-status="NAO_COMPARAVEL">NAO_COMPARAVEL</button>
+              <button type="button" class="seg-btn" data-dfs-status="BATIDO">Batido</button>
+              <button type="button" class="seg-btn" data-dfs-status="DIFERENCA_EXPLICADA">Diferença explicada</button>
+              <button type="button" class="seg-btn" data-dfs-status="DIVERGENTE">Divergente</button>
+              <button type="button" class="seg-btn" data-dfs-status="NAO_COMPARAVEL">Não comparável</button>
             </div>
             <div class="audit-search-box">
               <input
@@ -661,11 +646,11 @@
 
           <div class="audit-toolbar">
             <div class="segmented" role="tablist" aria-label="Filtro por regra">
-              <button type="button" class="seg-btn is-active" data-audit-rule="">Todas as Regras</button>
-              <button type="button" class="seg-btn" data-audit-rule="susep_official">susep_official</button>
-              <button type="button" class="seg-btn" data-audit-rule="independent_split">independent_split</button>
-              <button type="button" class="seg-btn" data-audit-rule="manual_override">manual_override</button>
-              <button type="button" class="seg-btn" data-audit-rule="cnpj_qsa">cnpj_qsa</button>
+              <button type="button" class="seg-btn is-active" data-audit-rule="">Todas</button>
+              <button type="button" class="seg-btn" data-audit-rule="susep_official">Oficial SUSEP</button>
+              <button type="button" class="seg-btn" data-audit-rule="independent_split">Separação independente</button>
+              <button type="button" class="seg-btn" data-audit-rule="manual_override">Ajuste manual</button>
+              <button type="button" class="seg-btn" data-audit-rule="cnpj_qsa">CNPJ e sócios</button>
             </div>
             <div class="audit-search-box">
               <input
@@ -740,10 +725,10 @@
       <div class="drawer-body" id="drawer-body-content"></div>
     </aside>
 
-    <script src="/static/static-api.js?v=2026-12-03m" defer></script>
-    <script src="/static/app.js?v=2026-12-03m" defer></script>
-    <script src="/static/report.js?v=2026-12-03m" defer></script>
-    <script src="/static/controls.js?v=2026-12-03m" defer></script>
-    <script src="/static/validations.js?v=2026-12-03m" defer></script>
+    <script src="/static/static-api.js?v=2026-12-03o" defer></script>
+    <script src="/static/app.js?v=2026-12-03o" defer></script>
+    <script src="/static/report.js?v=2026-12-03o" defer></script>
+    <script src="/static/controls.js?v=2026-12-03o" defer></script>
+    <script src="/static/validations.js?v=2026-12-03o" defer></script>
   </body>
 </html>
