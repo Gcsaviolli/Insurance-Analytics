@@ -69,9 +69,16 @@ def test_reconciliacao_dfs_csv_and_json_consistency():
             assert r["explanation"].strip(), (
                 f"Non-BATIDO row missing explanation: {r['coenti']} {r['line_item']}"
             )
+        assert "\u2014" not in r["explanation"]
+        assert ";" not in r["explanation"]
 
     payload = json.loads(json_path.read_text(encoding="utf-8"))
     assert payload["status_counts"] == counts
+    assert payload["applicable_months"] == [6, 12]
+    assert payload.get("non_audit_months_policy", "").strip()
+    assert "\u2014" not in payload["non_audit_months_policy"]
+    assert ";" not in payload["non_audit_months_policy"]
+    assert "latam intelligence" not in json_path.read_text(encoding="utf-8").lower()
     assert len(payload["reconciliation_rows"]) == len(rows)
     assert len(payload["ses_vs_df_bridge"]) >= 5
     assert payload["sample_summary"]["entities_with_official_dfs_downloaded"] >= 5
@@ -87,9 +94,10 @@ def test_explanatory_notes_markdown_and_json():
     assert len(md_text) > 1000
     assert "\u2014" not in md_text, "NOTAS_EXPLICATIVAS.md must not contain em-dashes"
     assert ";" not in md_text, "NOTAS_EXPLICATIVAS.md must not contain semicolons"
+    assert "latam intelligence" not in md_text.lower()
 
     notes = json.loads(json_path.read_text(encoding="utf-8"))
-    assert isinstance(notes, list) and len(notes) >= 16
+    assert isinstance(notes, list) and len(notes) >= 18
     required_keys = {"id", "title", "scope", "target", "body", "source"}
     ids = set()
     by_id = {}
@@ -100,12 +108,26 @@ def test_explanatory_notes_markdown_and_json():
         by_id[note["id"]] = note
         assert note["scope"] in VALID_SCOPES
         assert note["title"].strip() and note["body"].strip() and note["source"].strip()
-        assert "\u2014" not in note["body"], f"Em-dash found in note {note['id']}"
-        assert ";" not in note["body"], f"Semicolon found in note {note['id']}"
+        assert "\u2014" not in note["title"] and "\u2014" not in note["body"]
+        assert ";" not in note["title"] and ";" not in note["body"]
+        assert "latam intelligence" not in (note["title"] + " " + note["body"]).lower()
 
-    assert "metric_gross_vs_net_reinsurance" in by_id
+    for required_id in (
+        "global_monthly_vs_df_validations",
+        "metric_dre_ladder_vs_contribution_margin",
+        "metric_gross_vs_net_reinsurance",
+        "metric_entity_roi_and_reinsurance_bridge",
+    ):
+        assert required_id in by_id, f"Missing required note: {required_id}"
+
     reins_note = by_id["metric_gross_vs_net_reinsurance"]
     assert reins_note["scope"] == "metric"
     assert reins_note["target"] == "reinsurance_basis"
     for token in ("12009", "12032", "12045", "12181", "12216", "12231", "12031", "12478"):
         assert token in reins_note["body"], f"Missing FIP code {token} in reinsurance note"
+
+    roi_note = by_id["metric_entity_roi_and_reinsurance_bridge"]
+    assert roi_note["scope"] == "metric"
+    assert "avg_equity" in roi_note["body"]
+    assert "gross_contribution_margin" in roi_note["body"]
+    assert "net_contribution_margin" in roi_note["body"]

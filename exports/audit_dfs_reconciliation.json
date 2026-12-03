@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T21:44:54+00:00",
+  "generated_at": "2026-12-02T23:53:15+00:00",
   "country_code": "BR",
   "regulator": "SUSEP",
   "currency": "BRL",
@@ -204,7 +204,8 @@
       "reconstructed_operating_result": 2658583922.37,
       "df_operating_result": 2658027000.0,
       "bridge_residual_brl": -556922.37,
-      "bridge_residual_pct": -0.021
+      "bridge_residual_pct": -0.021,
+      "ses_seguros_net_contribution_margin": 4928169014.32
     },
     {
       "coenti": "06785",
@@ -219,7 +220,8 @@
       "reconstructed_operating_result": 6346487481.98,
       "df_operating_result": 6347171000.0,
       "bridge_residual_brl": 683518.02,
-      "bridge_residual_pct": 0.0108
+      "bridge_residual_pct": 0.0108,
+      "ses_seguros_net_contribution_margin": 6571835016.98
     },
     {
       "coenti": "06190",
@@ -234,7 +236,8 @@
       "reconstructed_operating_result": 2116392378.6,
       "df_operating_result": 2156349000.0,
       "bridge_residual_brl": 39956621.4,
-      "bridge_residual_pct": 1.853
+      "bridge_residual_pct": 1.853,
+      "ses_seguros_net_contribution_margin": 2603768684.99
     },
     {
       "coenti": "05312",
@@ -249,7 +252,8 @@
       "reconstructed_operating_result": 1345316264.34,
       "df_operating_result": 1352901000.0,
       "bridge_residual_brl": 7584735.66,
-      "bridge_residual_pct": 0.5606
+      "bridge_residual_pct": 0.5606,
+      "ses_seguros_net_contribution_margin": 3305602925.99
     },
     {
       "coenti": "06238",
@@ -264,7 +268,8 @@
       "reconstructed_operating_result": 266584411.96,
       "df_operating_result": 278213000.0,
       "bridge_residual_brl": 11628588.04,
-      "bridge_residual_pct": 4.1797
+      "bridge_residual_pct": 4.1797,
+      "ses_seguros_net_contribution_margin": 917057397.83
     }
   ],
   "reconciliation_rows": [
@@ -1085,7 +1090,7 @@
       "diff_abs": 2270142014.32,
       "diff_pct": 85.407,
       "status": "NAO_COMPARAVEL",
-      "explanation": "Conceitos estruturalmente distintos: o Resultado Tecnico do Ses_seguros reflete apenas a margem de subscricao por ramo (Premios Ganhos - Sinistros - Desp. Comercializacao - Resseguro/Outras Despesas Tecnicas) e NAO inclui Outras Rec/Desp Operacionais (R$ -262,548,387), Despesas Administrativas (R$ -2,467,642,858), Despesas com Tributos (R$ -474,729,131), Resultado Financeiro (R$ 714,585,941) nem Resultado Patrimonial (R$ 220,749,343). Aplicando a ponte completa, o residuo frente ao Resultado Operacional da DF cai para R$ -556,922."
+      "explanation": "Conceitos estruturalmente distintos: no Ses_seguros por ramo apura-se a Margem de Contribuicao pos-resseguro (equivalente ao Resultado Tecnico de seguros antes de itens corporativos), que NAO inclui Outras Rec/Desp Operacionais DO (R$ -262,548,387), Despesas Administrativas DA (R$ -2,467,642,858), Despesas com Tributos (R$ -474,729,131), Resultado Financeiro (R$ 714,585,941) nem Resultado Patrimonial (R$ 220,749,343). Aplicando a escada completa do Quadro 23 ate o Resultado Operacional da DF, o residuo cai para R$ -556,922."
     },
     {
       "coenti": "06785",
@@ -1163,7 +1168,7 @@
       "diff_abs": 224664016.98,
       "diff_pct": 3.5396,
       "status": "NAO_COMPARAVEL",
-      "explanation": "Conceitos estruturalmente distintos: o Resultado Tecnico do Ses_seguros reflete apenas a margem de subscricao por ramo (Premios Ganhos - Sinistros - Desp. Comercializacao - Resseguro/Outras Despesas Tecnicas) e NAO inclui Outras Rec/Desp Operacionais (R$ -98,788,886), Despesas Administrativas (R$ -835,328,830), Despesas com Tributos (R$ -553,666,565), Resultado Financeiro (R$ 1,275,773,548) nem Resultado Patrimonial (R$ -13,336,802). Aplicando a ponte completa, o residuo frente ao Resultado Operacional da DF cai para R$ 683,518."
+      "explanation": "Conceitos estruturalmente distintos: no Ses_seguros por ramo apura-se a Margem de Contribuicao pos-resseguro (equivalente ao Resultado Tecnico de seguros antes de itens corporativos), que NAO inclui Outras Rec/Desp Operacionais DO (R$ -98,788,886), Despesas Administrativas DA (R$ -835,328,830), Despesas com Tributos (R$ -553,666,565), Resultado Financeiro (R$ 1,275,773,548) nem Resultado Patrimonial (R$ -13,336,802). Aplicando a escada completa do Quadro 23 ate o Resultado Operacional da DF, o residuo cai para R$ 683,518."
     },
     {
       "coenti": "06190",
@@ -1241,7 +1246,7 @@
       "diff_abs": 447419684.99,
       "diff_pct": 20.7489,
       "status": "NAO_COMPARAVEL",
-      "explanation": "Conceitos estruturalmente distintos: o Resultado Tecnico do Ses_seguros reflete apenas a margem de subscricao por ramo (Premios Ganhos - Sinistros - Desp. Comercializacao - Resseguro/Outras Despesas Tecnicas) e NAO inclui Outras Rec/Desp Operacionais (R$ -208,474,726), Despesas Administrativas (R$ -854,001,314), Despesas com Tributos (R$ -376,271,829), Resultado Financeiro (R$ 761,142,385) nem Resultado Patrimonial (R$ 190,229,178). Aplicando a ponte completa, o residuo frente ao Resultado Operacional da DF cai para R$ 39,956,621."
+      "explanation": "Conceitos estruturalmente distintos: no Ses_seguros por ramo apura-se a Margem de Contribuicao pos-resseguro (equivalente ao Resultado Tecnico de seguros antes de itens corporativos), que NAO inclui Outras Rec/Desp Operacionais DO (R$ -208,474,726), Despesas Administrativas DA (R$ -854,001,314), Despesas com Tributos (R$ -376,271,829), Resultado Financeiro (R$ 761,142,385) nem Resultado Patrimonial (R$ 190,229,178). Aplicando a escada completa do Quadro 23 ate o Resultado Operacional da DF, o residuo cai para R$ 39,956,621."
     },
     {
       "coenti": "05312",
@@ -1319,7 +1324,7 @@
       "diff_abs": 1952701925.99,
       "diff_pct": 144.3344,
       "status": "NAO_COMPARAVEL",
-      "explanation": "Conceitos estruturalmente distintos: o Resultado Tecnico do Ses_seguros reflete apenas a margem de subscricao por ramo (Premios Ganhos - Sinistros - Desp. Comercializacao - Resseguro/Outras Despesas Tecnicas) e NAO inclui Outras Rec/Desp Operacionais (R$ -701,862,946), Despesas Administrativas (R$ -1,596,833,426), Despesas com Tributos (R$ -216,382,501), Resultado Financeiro (R$ 510,232,778) nem Resultado Patrimonial (R$ 44,559,433). Aplicando a ponte completa, o residuo frente ao Resultado Operacional da DF cai para R$ 7,584,736."
+      "explanation": "Conceitos estruturalmente distintos: no Ses_seguros por ramo apura-se a Margem de Contribuicao pos-resseguro (equivalente ao Resultado Tecnico de seguros antes de itens corporativos), que NAO inclui Outras Rec/Desp Operacionais DO (R$ -701,862,946), Despesas Administrativas DA (R$ -1,596,833,426), Despesas com Tributos (R$ -216,382,501), Resultado Financeiro (R$ 510,232,778) nem Resultado Patrimonial (R$ 44,559,433). Aplicando a escada completa do Quadro 23 ate o Resultado Operacional da DF, o residuo cai para R$ 7,584,736."
     },
     {
       "coenti": "06238",
@@ -1397,7 +1402,12 @@
       "diff_abs": 638844397.83,
       "diff_pct": 229.6242,
       "status": "NAO_COMPARAVEL",
-      "explanation": "Conceitos estruturalmente distintos: o Resultado Tecnico do Ses_seguros reflete apenas a margem de subscricao por ramo (Premios Ganhos - Sinistros - Desp. Comercializacao - Resseguro/Outras Despesas Tecnicas) e NAO inclui Outras Rec/Desp Operacionais (R$ -116,571,903), Despesas Administrativas (R$ -624,145,961), Despesas com Tributos (R$ -116,296,859), Resultado Financeiro (R$ 204,968,732) nem Resultado Patrimonial (R$ 1,573,004). Aplicando a ponte completa, o residuo frente ao Resultado Operacional da DF cai para R$ 11,628,588."
+      "explanation": "Conceitos estruturalmente distintos: no Ses_seguros por ramo apura-se a Margem de Contribuicao pos-resseguro (equivalente ao Resultado Tecnico de seguros antes de itens corporativos), que NAO inclui Outras Rec/Desp Operacionais DO (R$ -116,571,903), Despesas Administrativas DA (R$ -624,145,961), Despesas com Tributos (R$ -116,296,859), Resultado Financeiro (R$ 204,968,732) nem Resultado Patrimonial (R$ 1,573,004). Aplicando a escada completa do Quadro 23 ate o Resultado Operacional da DF, o residuo cai para R$ 11,628,588."
     }
-  ]
+  ],
+  "applicable_months": [
+    6,
+    12
+  ],
+  "non_audit_months_policy": "A reconciliacao contra Demonstracoes Financeiras publicadas aplica-se exclusivamente as datas-base Junho (1S, ref_month=6) e Dezembro (Anual, ref_month=12), nas quais ha obrigacao regulatoria de publicacao auditada/revisada. Competencias mensais intermediarias (Jan a Mai e Jul a Nov) passam por validacao interna automatizada 100% FIP/SUSEP (Quadro 22A=22P, Escada DRE Quadro 23 e Ses_seguros x ses_valoresmovramos x Bloco Seguros Q23), sem apontar falsas divergencias."
 }

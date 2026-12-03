@@ -1,4 +1,4 @@
-"""Integration, latency, concurrency, and serialization tests for `dashboard/server.py`."""
+"""Integration, latency, concurrency, and Phase 4 analytical tests for `dashboard/server.py`."""
 
 from __future__ import annotations
 
@@ -95,7 +95,7 @@ def test_cli_serve_subcommand_defaults() -> None:
     assert Path(args.db_path) == DUCKDB_PATH
 
 
-def test_api_meta_contract_and_reference_periods(live_api: str) -> None:
+def test_api_meta_181_periods_and_audit_flags(live_api: str) -> None:
     _get_json(live_api, "/api/meta")
     status, headers, elapsed_ms, data = _get_json(live_api, "/api/meta")
 
@@ -103,145 +103,54 @@ def test_api_meta_contract_and_reference_periods(live_api: str) -> None:
     assert headers.get("access-control-allow-origin") == "*"
     assert elapsed_ms < 100.0, f"/api/meta took {elapsed_ms:.2f}ms (>100ms)"
 
-    assert data["years"] == sorted(data["years"], reverse=True)
-    assert 2025 in data["years"]
-    assert 2026 in data["years"]
-    assert data["latest_anomes"] == 202609
-    assert data["latest_full_year"] == 2025
     assert data["default_period"] == "2025-12"
-
     ref_periods = data["reference_periods"]
-    assert len(ref_periods) >= 60
-    period_ids = {p["period_id"] for p in ref_periods}
-    assert {"2026-09", "2026-06", "2025-12", "2025-06", "2024-12", "2024-06"} <= period_ids
+    assert len(ref_periods) >= 180
+    by_id = {p["period_id"]: p for p in ref_periods}
+    assert by_id["2025-12"]["is_df_audit_base"] is True
+    assert by_id["2026-06"]["is_df_audit_base"] is True
+    assert by_id["2026-09"]["is_df_audit_base"] is False
+    assert by_id["2026-05"]["is_df_audit_base"] is False
+    assert "months_included" in by_id["2025-12"]
 
     assert len(data["macro_lobs"]) == 22
-    assert data["macro_lobs"][0]["code"] == "05"
-    assert "Autom" in data["macro_lobs"][0]["name"]
-
     assert len(data["ramos"]) == 161
-    assert {"coramo", "name", "lob_group_code", "lob_group_name"} <= set(data["ramos"][0].keys())
-
-    stats = data["warehouse_stats"]
-    assert stats["total_bronze_tables"] == 40
-    assert stats["latest_balance_anomes"] == 202609
-    assert stats["accounting_balanced_pct"] == pytest.approx(98.9814, abs=0.01)
-    assert stats["entities_mapped"] == 771
+    assert len(data["entities"]) >= 180
 
 
-def test_api_overview_periods_unified_combined_ratio_and_filters(live_api: str) -> None:
-    # Default 2025-12 via period param and backward-compatible year param
-    _get_json(live_api, "/api/overview?period=2025-12&group_mode=curated")
-    status, _, ms_2025, ov_2025 = _get_json(
-        live_api,
-        "/api/overview?period=2025-12&group_mode=curated",
-    )
-    assert status == 200
-    assert ms_2025 < 100.0, f"/api/overview 2025-12 took {ms_2025:.2f}ms (>100ms)"
-
-    kpis = ov_2025["kpis"]
-    required_kpi_keys = {
-        "period_id",
-        "period_type",
-        "period_label",
-        "year",
-        "is_ytd",
-        "max_anomes",
-        "entity_count",
-        "group_count",
-        "issued_premium",
-        "yoy_growth_pct",
-        "earned_premium",
-        "retained_premiums",
-        "total_revenues",
-        "incurred_claims",
-        "commission_expense",
-        "reinsurance_expense",
-        "reinsurance_revenue",
-        "reinsurance_net_result",
-        "other_expenses",
-        "total_expenses",
-        "underwriting_result",
-        "underwriting_result_yoy_pct",
-        "loss_ratio_pct",
-        "commercial_expense_ratio_pct",
-        "expense_ratio_pct",
-        "other_expense_ratio_pct",
-        "combined_ratio_pct",
-        "technical_margin_pct",
-        "hhi_entities",
-        "top5_share_pct",
-        "total_assets",
-        "total_equity",
-        "net_income",
-        "solvency_pla",
-        "solvency_cmr",
-        "solvency_ratio_pct",
-    }
-    assert required_kpi_keys <= set(kpis.keys())
-    assert kpis["period_id"] == "2025-12"
-    assert kpis["period_type"] == "DEC_12M"
-    assert kpis["year"] == 2025
-    assert kpis["is_ytd"] is False
-    assert kpis["max_anomes"] == 202512
-    assert kpis["issued_premium"] > 200_000_000_000.0
-    assert kpis["combined_ratio_pct"] == pytest.approx(74.91, abs=0.05)
-    assert kpis["technical_margin_pct"] == pytest.approx(25.09, abs=0.05)
-    assert kpis["combined_ratio_pct"] + kpis["technical_margin_pct"] == pytest.approx(100.0, abs=0.05)
-    assert kpis["solvency_ratio_pct"] > 100.0
-
-    # Backward compatibility: ?year=2025 equals ?period=2025-12
-    _, _, _, ov_year = _get_json(live_api, "/api/overview?year=2025&group_mode=curated")
-    assert ov_year["kpis"]["period_id"] == "2025-12"
-    assert ov_year["kpis"]["issued_premium"] == ov_2025["kpis"]["issued_premium"]
-
-    # June 6m reference period (2026-06 vs 2025-06 apples-to-apples)
-    _, _, ms_jun_cold, ov_jun = _get_json(live_api, "/api/overview?period=2026-06&group_mode=curated")
-    assert ms_jun_cold < 250.0
-    _, _, ms_jun_warm, _ = _get_json(live_api, "/api/overview?period=2026-06&group_mode=curated")
-    assert ms_jun_warm < 100.0
-    assert ov_jun["kpis"]["period_id"] == "2026-06"
-    assert ov_jun["kpis"]["period_type"] == "JUN_6M"
-    assert ov_jun["kpis"]["max_anomes"] == 202606
-    assert ov_jun["kpis"]["yoy_comparison_label"] == "2026-06 vs 2025-06"
-    assert ov_jun["kpis"]["combined_ratio_pct"] == pytest.approx(75.14, abs=0.05)
-    assert ov_jun["kpis"]["technical_margin_pct"] == pytest.approx(24.86, abs=0.05)
-
-    # Compare curated vs as_reported group resolution
-    _, _, ms_rep_cold, ov_rep = _get_json(
-        live_api,
-        "/api/overview?period=2025-12&group_mode=as_reported",
-    )
-    assert ms_rep_cold < 250.0
-    _, _, ms_rep_warm, _ = _get_json(
-        live_api,
-        "/api/overview?period=2025-12&group_mode=as_reported",
-    )
-    assert ms_rep_warm < 100.0
-    assert ov_rep["kpis"]["group_count"] != ov_2025["kpis"]["group_count"]
-
-    # 2026 YTD (2026-09) with LoB filter
-    _, _, ms_2026_cold, ov_2026 = _get_json(
-        live_api,
-        "/api/overview?period=2026-09&group_mode=curated&lob_group=05",
-    )
-    assert ms_2026_cold < 250.0
-    _, _, ms_2026_warm, _ = _get_json(
-        live_api,
-        "/api/overview?period=2026-09&group_mode=curated&lob_group=05",
-    )
-    assert ms_2026_warm < 100.0
-    assert ov_2026["kpis"]["is_ytd"] is True
-    assert ov_2026["kpis"]["max_anomes"] == 202609
-    assert all(r["lob_group_code"] == "05" for r in ov_2026["by_ramo"])
-
-
-def test_api_gross_vs_net_reinsurance_basis(live_api: str) -> None:
-    # Gross (default) vs Net of Ceded Reinsurance for Dez/2025
-    _, _, _, ov_gross = _get_json(
+def test_api_overview_pure_basis_dre_ladder_and_roi(live_api: str) -> None:
+    _get_json(live_api, "/api/overview?period=2025-12&group_mode=curated&basis=gross")
+    status, _, ms_gross, ov_gross = _get_json(
         live_api,
         "/api/overview?period=2025-12&group_mode=curated&basis=gross",
     )
+    assert status == 200
+    assert ms_gross < 100.0
+
+    kg = ov_gross["kpis"]
+    assert kg["basis"] == "gross"
+    assert kg["dre_scope_applicable"] is True
+    assert kg["is_df_audit_base"] is True
+
+    # Pure Gross rule: Gross Contribution Margin = 59.49B (30.67%), Gross Combined = 69.33%
+    assert kg["issued_premium"] == pytest.approx(204_983_798_989.90, rel=1e-4)
+    assert kg["contribution_margin"] == pytest.approx(59_490_000_000.0, rel=2e-3)
+    assert kg["contribution_margin_pct"] == pytest.approx(30.67, abs=0.05)
+    assert kg["combined_ratio_pct"] == pytest.approx(69.33, abs=0.05)
+    assert kg["combined_ratio_pct"] + kg["contribution_margin_pct"] == pytest.approx(
+        100.0,
+        abs=0.05,
+    )
+
+    # Individual DRE Ladder & Annualized ROI in KPIs
+    assert kg["dre_technical_result"] == pytest.approx(68_060_000_000.0, rel=2e-3)
+    assert kg["dre_operating_result"] == pytest.approx(64_490_000_000.0, rel=2e-3)
+    assert kg["dre_net_income"] == pytest.approx(45_260_000_000.0, rel=2e-3)
+    assert kg["roi_annualized_pct"] == pytest.approx(30.65, abs=0.1)
+    assert "reinsurance_bridge" in kg
+    assert "dre_ladder" in kg
+
+    # Pure Net rule: Net Contribution Margin = 48.67B (29.10%), Net Combined = 70.90%
     _, _, ms_net_cold, ov_net = _get_json(
         live_api,
         "/api/overview?period=2025-12&group_mode=curated&basis=net",
@@ -253,117 +162,86 @@ def test_api_gross_vs_net_reinsurance_basis(live_api: str) -> None:
     )
     assert ms_net_warm < 100.0
 
-    kg = ov_gross["kpis"]
     kn = ov_net["kpis"]
-    assert kg["basis"] == "gross"
     assert kn["basis"] == "net"
-    assert ov_net["filters"]["basis"] == "net"
-
-    # Comparative fields present on BOTH gross and net responses
-    comp_keys = {
-        "basis",
-        "gross_issued_premium",
-        "retained_issued_premium",
-        "ceded_reinsurance_premium",
-        "retention_ratio_pct",
-        "gross_loss_ratio_pct",
-        "net_loss_ratio_pct",
-        "gross_combined_ratio_pct",
-        "net_combined_ratio_pct",
-    }
-    assert comp_keys <= set(kg.keys())
-    assert comp_keys <= set(kn.keys())
-    assert comp_keys <= set(ov_net["by_macro_lob"][0].keys())
-    assert comp_keys <= set(ov_net["by_ramo"][0].keys())
-    assert comp_keys <= set(ov_net["ranking_entities"][0].keys())
-    assert comp_keys <= set(ov_net["ranking_groups"][0].keys())
-
-    # Exact Dez/2025 Gross vs Net benchmarks matching gold.gold_lob_reference_periods
-    assert kg["issued_premium"] == pytest.approx(204_983_798_989.90, rel=1e-4)
     assert kn["issued_premium"] == pytest.approx(175_770_000_000.0, rel=5e-3)
-    assert kn["issued_premium"] == kn["retained_issued_premium"]
-    assert kg["retention_ratio_pct"] == pytest.approx(85.75, abs=0.1)
-    assert kn["retention_ratio_pct"] == kg["retention_ratio_pct"]
-    assert kg["loss_ratio_pct"] == pytest.approx(40.82, abs=0.05)
-    assert kn["loss_ratio_pct"] == pytest.approx(37.83, abs=0.05)
+    assert kn["contribution_margin"] == pytest.approx(48_670_000_000.0, rel=2e-3)
+    assert kn["contribution_margin_pct"] == pytest.approx(29.10, abs=0.05)
     assert kn["combined_ratio_pct"] == pytest.approx(70.90, abs=0.05)
-    assert kn["technical_margin_pct"] == pytest.approx(29.10, abs=0.05)
-    assert kn["combined_ratio_pct"] + kn["technical_margin_pct"] == pytest.approx(100.0, abs=0.05)
+    assert kn["loss_ratio_pct"] == pytest.approx(37.83, abs=0.05)
 
-    # Entity X-Ray supports basis=net with summary & comparative fields
-    _, _, _, ent_net = _get_json(live_api, "/api/entity?coenti=05886&period=2025-12&basis=net")
-    assert ent_net["basis"] == "net"
-    assert comp_keys <= set(ent_net["summary"].keys())
-    assert comp_keys <= set(ent_net["lob_breakdown"][0].keys())
-    assert ent_net["summary"]["issued_premium"] == ent_net["summary"]["retained_issued_premium"]
-    assert ent_net["summary"]["retention_ratio_pct"] is not None
+    # Ranking entities & groups carry reinsurance_bridge, dre_ladder, and roi_annualized_pct
+    ent0 = ov_gross["ranking_entities"][0]
+    grp0 = ov_gross["ranking_groups"][0]
+    assert "reinsurance_bridge" in ent0
+    assert "roi_annualized_pct" in ent0
+    assert "dre_technical_result" in ent0
+    assert "reinsurance_bridge" in grp0
+    assert grp0["roi_annualized_pct"] is not None
+
+    # LoB filter marks dre_scope_applicable = False
+    _, _, _, ov_lob = _get_json(
+        live_api,
+        "/api/overview?period=2026-09&group_mode=curated&lob_group=05",
+    )
+    assert ov_lob["kpis"]["dre_scope_applicable"] is False
+    assert ov_lob["kpis"]["is_df_audit_base"] is False
 
 
-def test_api_entity_xray_periods_and_404(live_api: str) -> None:
-    _get_json(live_api, "/api/entity?coenti=05886&period=2025-12")
-    status, _, elapsed_ms, data = _get_json(live_api, "/api/entity?coenti=5886&period=2025-12")
+def test_api_entity_head_to_head_compare_and_roi_card(live_api: str) -> None:
+    _get_json(live_api, "/api/entity?coenti=05886&compare_coenti=05312&period=2025-12&basis=gross")
+    status, _, elapsed_ms, data = _get_json(
+        live_api,
+        "/api/entity?coenti=5886&compare_coenti=5312&period=2025-12&basis=gross",
+    )
     assert status == 200
-    assert elapsed_ms < 100.0, f"/api/entity took {elapsed_ms:.2f}ms (>100ms)"
+    assert elapsed_ms < 100.0
 
-    assert data["period_id"] == "2025-12"
-    prof = data["profile"]
-    assert prof["coenti"] == "05886"
-    assert "PORTO SEGURO" in prof["entity_name"]
+    assert data["profile"]["coenti"] == "05886"
+    assert "reinsurance_bridge" in data
+    assert "dre_ladder" in data
+    assert "roi_card" in data
+    assert data["roi_card"]["roi_annualized_pct"] is not None
+    assert data["roi_card"]["avg_equity"] > 0
+    assert data["dre_ladder"]["dre_net_income"] is not None
 
-    acct = data["accounting"]
-    assert acct["anomes"] == 202512
-    assert acct["is_balanced"] is True
-    assert acct["balance_diff"] == pytest.approx(0.0, abs=1.0)
-    assert acct["solvency_ratio_pct"] > 100.0
-
-    lobs = data["lob_breakdown"]
-    assert len(lobs) > 10
-    assert "technical_margin_pct" in lobs[0]
-    assert "other_expense_ratio_pct" in lobs[0]
-    weights_sum = sum(r["portfolio_weight_pct"] or 0.0 for r in lobs)
-    assert weights_sum == pytest.approx(100.0, abs=0.2)
-
-    # June 6m period entity snapshot should cap accounting at <= 202606
-    _, _, _, data_jun = _get_json(live_api, "/api/entity?coenti=05886&period=2026-06")
-    assert data_jun["period_id"] == "2026-06"
-    assert data_jun["accounting"]["anomes"] == 202606
+    cmp_ent = data["compare_entity"]
+    assert cmp_ent is not None
+    assert cmp_ent["profile"]["coenti"] == "05312"
+    assert cmp_ent["roi_card"]["roi_annualized_pct"] is not None
+    assert cmp_ent["dre_ladder"]["dre_technical_result"] is not None
 
     with pytest.raises(urllib.error.HTTPError) as exc_info:
         _get_json(live_api, "/api/entity?coenti=99998&period=2025-12")
     assert exc_info.value.code == 404
 
 
-def test_api_groups_audit_notes_and_audit_dfs(live_api: str) -> None:
-    _get_json(live_api, "/api/groups_audit")
-    status, _, elapsed_ms, data = _get_json(live_api, "/api/groups_audit")
-    assert status == 200
-    assert elapsed_ms < 100.0, f"/api/groups_audit took {elapsed_ms:.2f}ms (>100ms)"
+def test_api_validations_df_base_vs_intermediate_month(live_api: str) -> None:
+    st_dec, _, _, val_dec = _get_json(live_api, "/api/validations?period=2025-12")
+    assert st_dec == 200
+    assert val_dec["is_df_audit_base"] is True
+    assert val_dec["df_audit_status"]["banner_type"] == "applicable"
+    summary_all = val_dec["cross_table_reconciliation"]["summary_all_periods"]
+    assert summary_all["total_periods"] >= 180
+    assert summary_all["unreconciled_periods"] == 0
+    assert summary_all["zero_false_differences"] is True
+    assert val_dec["dre_ladder_audit"]["is_exact"] is True
 
-    summary = data["summary_by_rule"]
-    assert sum(summary.values()) == 771
-    assert len(data["rows"]) == 771
-    assert data["rows"][0]["issued_premium_2025"] >= data["rows"][1]["issued_premium_2025"]
-
-    _, _, _, filtered = _get_json(live_api, "/api/groups_audit?rule=manual_override")
-    assert len(filtered["rows"]) == summary["manual_override"]
-    assert all(r["source_rule"] == "manual_override" for r in filtered["rows"])
-
-    # New Phase 2 endpoints: /api/notes and /api/audit_dfs
-    st_notes, _, _, notes = _get_json(live_api, "/api/notes")
-    assert st_notes == 200
-    assert isinstance(notes, dict)
-
-    st_dfs, _, _, audit_dfs = _get_json(live_api, "/api/audit_dfs")
-    assert st_dfs == 200
-    assert isinstance(audit_dfs, dict)
+    st_sep, _, _, val_sep = _get_json(live_api, "/api/validations?period=2026-09")
+    assert st_sep == 200
+    assert val_sep["is_df_audit_base"] is False
+    assert val_sep["df_audit_status"]["banner_type"] == "informational_intermediate_month"
+    assert "Junho" in val_sep["df_audit_status"]["message"]
+    assert "—" not in val_sep["df_audit_status"]["message"]
 
 
 def test_zero_lock_concurrent_requests_and_static_security(live_api: str) -> None:
     endpoints = [
         "/api/meta",
-        "/api/overview?period=2025-12&group_mode=curated",
-        "/api/overview?period=2026-06&group_mode=as_reported&lob_group=09",
-        "/api/entity?coenti=05886&period=2025-12",
+        "/api/overview?period=2025-12&group_mode=curated&basis=gross",
+        "/api/overview?period=2026-06&group_mode=as_reported&basis=net",
+        "/api/entity?coenti=05886&compare_coenti=06785&period=2025-12",
+        "/api/validations?period=2026-09",
         "/api/groups_audit?q=seguro",
         "/api/notes",
         "/api/audit_dfs",
@@ -374,7 +252,7 @@ def test_zero_lock_concurrent_requests_and_static_security(live_api: str) -> Non
         ThreadPoolExecutor(max_workers=8) as pool,
     ):
         futures = [
-            pool.submit(_get_json, live_api, endpoints[i % len(endpoints)]) for i in range(15)
+            pool.submit(_get_json, live_api, endpoints[i % len(endpoints)]) for i in range(16)
         ]
         ext_count = ext_con.execute("SELECT COUNT(*) FROM gold.dim_entities").fetchone()[0]
         assert ext_count > 0

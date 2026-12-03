@@ -1,78 +1,102 @@
-# Notas Explicativas e Metodologia de Auditoria (SUSEP SES vs Demonstracoes Financeiras)
+# Notas Explicativas e Metodologia de Auditoria (Insurance Analytics)
 
-Este documento consolida a metodologia contabil, as definicoes oficiais de indicadores e os achados da auditoria de reconciliacao entre o warehouse analitico (`Insurance Analytics`, construido a partir da `BaseCompleta.zip` do Sistema de Estatisticas da SUSEP / FIP) e as Demonstracoes Financeiras (DFs) individuais oficiais publicadas pelas seguradoras brasileiras.
+Este documento consolida a metodologia contabil e atuarial, a arquitetura de indicadores e os achados da auditoria de reconciliacao entre o warehouse analitico (`Insurance Analytics`, construido a partir da `BaseCompleta.zip` do Sistema de Estatisticas da SUSEP / FIP) e as Demonstracoes Financeiras (DFs) individuais oficiais publicadas pelas seguradoras brasileiras.
 
-## 1. Fonte de Dados, Padrao Contabil e Convencoes de Data-Base
+## 1. Fonte de Dados, Padrao Contabil e Convencoes de Competencia
 
-- **Fonte primaria do warehouse**: Sistema de Estatisticas da SUSEP (SES), alimentado pelo Formulario de Informacoes Periodicas (FIP) enviado mensalmente pelas entidades supervisionadas.
-- **Padrao contabil**: Praticas contabeis adotadas no Brasil aplicaveis as instituicoes autorizadas a funcionar pela SUSEP (BR GAAP SUSEP, Circular SUSEP n 648/2021 e alteracoes). O pronunciamento CPC 50 (IFRS 17, Contratos de Seguro) ainda nao foi referendado pela SUSEP para fins regulatorios individuais. Por essa razao, os numeros do SES e das DFs individuais publicadas em jornal ou portal de RI seguem o BR GAAP SUSEP, podendo diferir das demonstracoes consolidadas em IFRS 17 divulgadas por holdings listadas na B3 ou controladoras no exterior.
-- **Convencoes de data-base (fluxo vs estoque)**:
-  - **Dezembro (`DEC_12M`, ex.: `2025-12`)**: contas de resultado (`Ses_seguros` e Quadro 23) representam o acumulado anual de 12 meses (janeiro a dezembro). Contas patrimoniais (Quadro 22A e 22P) representam a posicao de estoque em 31 de dezembro.
-  - **Junho (`JUN_6M`, ex.: `2026-06`)**: contas de resultado representam o acumulado do primeiro semestre (6 meses, janeiro a junho). Contas patrimoniais representam a posicao de estoque em 30 de junho.
-  - **Ultimo YTD (`LATEST_YTD`, ex.: `2026-09`)**: acumulado do ano corrente ate o mes mais recente disponivel na base SES.
-  - **Tabela de referencia**: a camada Gold materializa `gold.gold_lob_reference_periods` contendo todos os fechamentos de dezembro (12m) e junho (6m) de cada ano historico, alem do YTD mais recente, garantindo comparabilidade direta com os ciclos de publicacao de DFs anuais e semestrais.
+- **Fonte primaria do warehouse**: Sistema de Estatisticas da SUSEP (SES), alimentado pelo Formulario de Informacoes Periodicas (FIP) enviado mensalmente pelas entidades supervisionadas (seguradoras, entidades abertas de previdencia complementar, sociedades de capitalizacao e resseguradores locais).
+- **Padrao contabil**: Praticas contabeis adotadas no Brasil aplicaveis as instituicoes autorizadas a funcionar pela SUSEP (BR GAAP SUSEP, Circular SUSEP n 648/2021 e alteracoes). O pronunciamento CPC 50 (IFRS 17, Contratos de Seguro) ainda nao foi referendado pela SUSEP para fins regulatorios individuais. Por essa razao, os numeros do SES e das DFs individuais publicadas seguem o BR GAAP SUSEP, podendo diferir das demonstracoes consolidadas em IFRS 17 divulgadas por holdings listadas na B3 ou controladoras no exterior.
+- **Convencoes de competencia acumulada (YTD) e posicao patrimonial**:
+  - **Competencias mensais (`YTD_MM`, ex.: `2026-09`)**: todas as competencias mensais em `gold_lob_reference_periods` e `gold_dre_entity_periods` expressam valores de resultado acumulados no ano (`Jan..MM`, como ja reportado nativamente no Quadro 23 do `ses_balanco`) e saldos patrimoniais de estoque no fechamento do mes. Quando a SUSEP divulga um novo mes no SES, o pipeline incorpora automaticamente a nova competencia `YYYY-MM`.
+  - **Junho (`JUN_6M`, `ref_month = 6`) e Dezembro (`DEC_12M`, `ref_month = 12`)**: representam os marcos regulatorios semestral (6 meses, `Jan..Jun`) e anual (12 meses, `Jan..Dez`), marcados com `is_df_audit_base = TRUE` (`applicable_months = [6, 12]`), pois sao as unicas datas-base com publicacao obrigatoria de Demonstracoes Financeiras individuais auditadas ou revisadas.
 
-## 2. Definicoes Oficiais de Metricas (Camada Gold)
+## 2. Arquitetura de Indicadores: Margem de Contribuicao por LoB vs Escada DRE Individual
 
-Todas as metricas de subscricao por ramo (`gold_lob_monthly`, `gold_lob_yearly` e `gold_lob_reference_periods`) seguem a formula unificada abaixo, com protecao contra divisao por zero quando `earned_premiums <= 0`:
+Para evitar qualquer ambiguidade conceitual entre estatisticas tecnicas por ramo e demonstracoes contabeis societarias da companhia, o `Insurance Analytics` separa rigorosamente dois niveis analiticos:
 
-- **Premio Emitido (`issued_premium`)**: soma dos premios diretos emitidos (liquidos de cancelamentos e restituicoes), cosseguro aceito e variacao de RVNE registrados no `Ses_seguros` por ramo.
-- **Premio Ganho (`earned_premiums`)**: premio emitido ajustado pela variacao das provisoes tecnicas de premios (PPNG e RVNE), refletindo a receita efetivamente apropriada ao periodo de vigencia do risco.
-- **Sinistros Ocorridos (`incurred_claims`) e Sinistralidade (`loss_ratio_pct`)**: soma de indenizacoes avisadas, despesas com sinistros, variacao de PSL/IBNR/IBNER e salvados/ressarcidos. A sinistralidade equivale a `incurred_claims / earned_premiums * 100`.
-- **Despesas de Comercializacao (`commission_expense`) e Indice de Despesa Comercial (`commercial_expense_ratio_pct`)**: comissoes sobre premios emitidos, agenciamento, variacao de custos de aquisicao diferidos (DAC) e outros custos de aquisicao. O indice equivale a `commission_expense / earned_premiums * 100`.
-- **Outras Despesas Tecnicas (`other_expenses`) e Indice de Outras Despesas (`other_expense_ratio_pct`)**: resultado liquido de resseguro `(reinsurance_expense - reinsurance_revenue)` somado ao resultado tecnico liquido de operacoes de capitalizacao vinculadas `(incurred_claims_cap - claims_recovery_cap)`. O indice equivale a `other_expenses / earned_premiums * 100`.
-- **Resultado Tecnico (`underwriting_result`) e Margem Tecnica (`technical_margin_pct`)**: `earned_premiums - incurred_claims - commission_expense - other_expenses`. A margem tecnica equivale a `underwriting_result / earned_premiums * 100`.
-- **Indice Combinado (`combined_ratio_pct`)**: soma unificada `(incurred_claims + commission_expense + other_expenses) / earned_premiums * 100`. Por construcao, vale a identidade contabil exata `combined_ratio_pct + technical_margin_pct = 100,0%`. Importante: este Indice Combinado tecnico do `Ses_seguros` nao inclui despesas administrativas nem tributos corporativos, que sao apurados apenas na DRE total da entidade (Quadro 23 / DF publicada).
+### 2.1 Nivel Ramo / LoB (`Ses_seguros` + `ses_valoresmovramos`): Ponte Pura de 3 Colunas (Bruto, Resseguro e Retido)
 
-### 2.1 Visao Bruta (Gross) vs Liquida de Resseguro Cedido (Net)
+No nivel de ramo de seguro (`gold_lob_monthly`, `gold_lob_yearly` e `gold_lob_reference_periods`), nao ha rateio de despesas administrativas, tributos corporativos ou resultado financeiro. O resultado apurado por ramo denomina-se **Margem de Contribuicao** (mantendo `underwriting_result` apenas como alias técnico retrocompativel) e estrutura-se em uma ponte pura de 3 colunas para que a visao Bruta jamais misture efeitos pos-resseguro:
 
-A partir da integracao entre `Ses_seguros` e a tabela de movimentacao por ramo `ses_valoresmovramos`, o warehouse e o dashboard oferecem alternancia direta entre a base **Bruta (Gross)** e a base **Liquida de Resseguro Cedido (Net)**:
+1. **Coluna 1 - Base Bruta (`Gross`, 100% pre-resseguro)**:
+   - **Premio Emitido Bruto (`gross_issued_premium`, `cmpid 12009`)**: producao direta somada a cosseguro aceito e variacao de RVNE, antes de qualquer cessao de resseguro.
+   - **Premio Ganho Bruto (`gross_earned_premium`, `cmpid 12181`)**: premio emitido bruto ajustado pela variacao das provisoes tecnicas de premios (PPNG e RVNE).
+   - **Sinistros Ocorridos Brutos (`gross_incurred_claims`, `cmpid 12216`)**: indenizacoes avisadas, despesas com sinistros, variacao de PSL/IBNR/IBNER e salvados/ressarcidos antes de recuperacoes de resseguro.
+   - **Custos de Aquisicao (`gross_commission_expense`, `cmpid 12478`)**: comissoes de corretagem, agenciamento e variacao de DAC.
+   - **Margem de Contribuicao Bruta (`gross_contribution_margin`)**: `gross_earned_premium - gross_incurred_claims - gross_commission_expense - gross_other_cap_net`.
+   - **Indicadores Brutos Puros**: `gross_loss_ratio_pct = gross_incurred_claims / gross_earned_premium * 100`, `gross_commercial_ratio_pct = gross_commission_expense / gross_earned_premium * 100`, `gross_combined_ratio_pct = (gross_incurred_claims + gross_commission_expense + gross_other_cap_net) / gross_earned_premium * 100` e `gross_contribution_margin_pct = gross_contribution_margin / gross_earned_premium * 100`, garantindo a identidade exata `gross_combined_ratio_pct + gross_contribution_margin_pct = 100,0%`.
+2. **Coluna 2 - Ponte de Efeito do Resseguro Cedido**:
+   - **Premio de Resseguro Cedido (`ceded_reinsurance_premium`, `cmpid 12032`)**: premio transferido a resseguradores (com fallback pre-2007 para `GREATEST(reinsurance_expense, 0)`).
+   - **Despesa de Premio Cedido Ganho (`ceded_earned_reinsurance_expense`, `cmpid 12031`)**: custo liquido de cessao apropriado ao resultado (ja deduzido das comissoes de resseguro recebidas, conforme convencao FIP/SUSEP).
+   - **Recuperacao de Sinistros de Resseguro (`ceded_claims_recovered`)**: parcela dos sinistros recuperada de resseguradores.
+   - **Impacto Liquido de Resseguro (`reinsurance_net_impact`)**: `ceded_claims_recovered - ceded_earned_reinsurance_expense`.
+   - **Taxa de Retencao (`retention_ratio_pct`)**: `retained_issued_premium / gross_issued_premium * 100`, tipicamente acima de 95% em carteiras massificadas (Automovel, Vida, Prestamista) e substancialmente menor em ramos de alta severidade ou catastrofe (Grandes Riscos Patrimoniais, Riscos Especiais, Garantia, Rural e Transporte Internacional).
+3. **Coluna 3 - Base Retida (`Net`, 100% pos-resseguro)**:
+   - **Premio Retido (`retained_issued_premium`, `cmpid 12045`)**: base do Market Share Retido (`net_market_share_*_pct`, somando 100,0000% por periodo e ramo).
+   - **Premio Ganho Retido (`net_earned_premium`)**: `gross_earned_premium - ceded_earned_reinsurance_expense`.
+   - **Sinistros Retidos (`net_incurred_claims`, alinhado a `cmpid 12231`)**: `gross_incurred_claims - ceded_claims_recovered`.
+   - **Margem de Contribuicao Retida (`net_contribution_margin`)**: `net_earned_premium - net_incurred_claims - gross_commission_expense - gross_other_cap_net`, que equivale algebricamente a `gross_contribution_margin + reinsurance_net_impact`.
+   - **Indicadores Retidos**: `net_loss_ratio_pct`, `net_commercial_expense_ratio_pct`, `net_combined_ratio_pct` e `net_contribution_margin_pct`, mantendo a identidade exata `net_combined_ratio_pct + net_contribution_margin_pct = 100,0%`. Nota tecnica: como a comissao de resseguro cedido abate `Despesas com Resseguros (12031)` e nao `Custos de Aquisicao (12478)` no plano contabil SUSEP, o indice comercial Net eleva-se matematicamente em ramos muito cedidos sem distorcer a Margem de Contribuicao Retida.
 
-- **Mapeamento FIP/SUSEP (`ses_valoresmovramos` + `Ses_seguros`)**:
-  - **Premio Emitido Bruto (`issued_premium`, `cmpid 12009`)**: producao bruta antes da cessao de resseguro.
-  - **Premio de Resseguro Cedido (`ceded_reinsurance_premium`, `cmpid 12032`)**: parcela dos premios cedida a resseguradores (com fallback para `GREATEST(reinsurance_expense, 0)` em competencias anteriores a 2007).
-  - **Premio Retido (`retained_issued_premium`, `cmpid 12045`)**: premio efetivamente retido pela seguradora (`issued_premium - ceded_reinsurance_premium`), utilizado como base para o **Market Share Net (`net_market_share_*_pct`)**, que soma exatamente 100,0000% por periodo e ramo.
-  - **Premio Ganho Net (`net_earned_premium`)**: `earned_premiums` (`12181`) menos `reinsurance_expense`, refletindo a receita de premios apropriada retida pela seguradora.
-  - **Sinistros Retidos / Ocorridos Net (`net_incurred_claims`, alinhado a `cmpid 12231`)**: `incurred_claims` (`12216`) menos `reinsurance_revenue` (recuperacoes de sinistros cedidos em resseguro).
-  - **Indicadores Net**: `net_loss_ratio_pct = net_incurred_claims / net_earned_premium * 100`, `net_commercial_expense_ratio_pct = commission_expense / net_earned_premium * 100`, `net_combined_ratio_pct = (net_incurred_claims + commission_expense + (incurred_claims_cap - claims_recovery_cap)) / net_earned_premium * 100` e `net_technical_margin_pct = net_underwriting_result / net_earned_premium * 100`, preservando a identidade exata `net_combined_ratio_pct + net_technical_margin_pct = 100,0%`.
-- **Convencao FIP/SUSEP para Comissao de Resseguro Cedido**: no plano contabil da SUSEP, a comissao recebida sobre resseguro cedido reduz diretamente a rubrica de **Despesas com Resseguros (`cmpid 12031` / `reinsurance_expense`)** e nao abate **Custos de Aquisicao (`cmpid 12478` / `commission_expense`)**. Por essa razao, em ramos com elevada cessao proporcional de resseguro, o indice de despesa comercial na base Net (`commission_expense / net_earned_premium`) tende a parecer mais elevado do que na base Bruta, pois o numerador mantem a comissao bruta paga a corretores enquanto o denominador e liquido de cessao. Ainda assim, o `Resultado Tecnico` e o saldo liquido de subscricao permanecem rigorosamente preservados.
-- **Significado Atuarial da Taxa de Retencao (`retention_ratio_pct`)**: definida como `retained_issued_premium / issued_premium * 100`, a taxa de retencao mede quanto do risco subscrito permanece no balanco da seguradora. Carteiras massificadas de alta frequencia e baixa severidade unitaria (como Automovel, Vida Individual e Prestamista) operam tipicamente com retencao proxima de 95% a 100%. Ja ramos de alta severidade, risco catastrotico ou grandes limites segurados (como Grandes Riscos Patrimoniais, Riscos Especiais, Seguro Garantia, Rural e Transporte Internacional) apresentam retencao substancialmente menor, pois utilizam tratados proporcionais e de excesso de danos para proteger o capital regulatorio (CMR) e reduzir a volatilidade da sinistralidade retida.
+### 2.2 Nivel Entidade / CIA (`gold_dre_entity_periods` - Quadro 23): Escada Completa da DRE Individual
 
-## 3. Reconciliacao SES vs Demonstracoes Financeiras Publicadas
+No nivel societario individual de cada companhia (seguradoras, EAPCs, capitalizacao e resseguradores locais no Quadro 23 do `ses_balanco`), o warehouse reconstroi a escada contabil completa com residuo zero em todas as entidades:
 
-A auditoria selecionou as 8 maiores seguradoras por premio emitido em 2025 nas datas-base de **Dez/2025** e **Jun/2026**. Foram baixadas e verificadas com hash SHA-256 as DFs individuais oficiais de **5 companhias** (Porto Seguro Cia de Seguros Gerais, Brasilseg, Tokio Marine, Bradesco Auto/RE e Mapfre Seguros Gerais), cobrindo **R$ 72,09 bilhoes** em premios emitidos de 2025 (**35,17%** do mercado total de R$ 204,98 bilhoes). Para Allianz Seguros e Itau Seguros os portais oficiais retornaram bloqueio WAF HTTP 403 (`BLOQUEADA`), e para Zurich Minas Brasil nao houve link publico estatico de PDF (`NAO_LOCALIZADA`).
+1. **`(=) Resultado Tecnico (Pre-DA, DO e Tributos)` (`dre_technical_result`)**: margem tecnica consolidada da entidade (incluindo seguros, previdencia, capitalizacao e resseguro local quando aplicavel) antes das despesas corporativas. Em `2025-12`, soma R$ 68,06 bilhoes no mercado supervisionado.
+2. **`(+/-) Outras Receitas e Despesas Operacionais (DO)` (`dre_other_operational_do`)**: contas operacionais acessorias nao classificadas como subscricao direta.
+3. **`(-) Despesas Administrativas (DA)` (`dre_admin_expenses_da`, `cmpid 4069 / 6569`)**: pessoal proprio, servicos de terceiros, tecnologia, localizacao e publicidade institucional.
+4. **`(-) Despesas com Tributos` (`dre_tax_expenses`, `cmpid 4070 / 6570`)**: PIS, COFINS, taxa de fiscalizacao e demais tributos sobre receitas operacionais.
+5. **`(=) Resultado Tecnico Pos-DA, DO e Tributos` (`dre_technical_post_da_do_trib`)**: resultado operacional puro da atividade securitaria antes do retorno financeiro (`dre_operating_result - dre_financial_result - dre_equity_result`).
+6. **`(+) Resultado Financeiro e Patrimonial` (`dre_financial_result + dre_equity_result`)**: rendimentos da carteira de investimentos, marcacao a mercado, atualizacao monetaria de provisoes e equivalencia patrimonial.
+7. **`(=) Resultado Operacional` (`dre_operating_result`, `cmpid 6331 / 6573`)**: soma exata `dre_technical_result + DO + DA + Tributos + Financeiro + Patrimonial`.
+8. **`(+/-) Ganhos ou Perdas com Ativos Nao Correntes` -> `(=) LAIR` (`dre_lair`, `cmpid 4079 / 6575`)**.
+9. **`(-) IR, CSLL e Participacoes sobre o Resultado` (`dre_income_taxes_and_part`)**.
+10. **`(=) Resultado do Exercicio / Lucro Liquido` (`dre_net_income`, `cmpid 518 / 6579`)**.
 
-### 3.1 Quadro 22A, 22P e 23 vs DFs Publicadas (100% Batido)
+### 2.3 Rentabilidade Anualizada sobre o Capital (`ROI %` e Decomposicao Operacional vs Financeira)
 
-Todas as **57 rubricas extraidas** das DFs oficiais (Ativo Total, Patrimonio Liquido, Premios Emitidos, Premios Ganhos, Sinistros Ocorridos, Custos de Aquisicao, Resultado de Resseguro, Despesas Administrativas, Resultado Financeiro, Resultado Operacional e Lucro Liquido) conciliaram com o Quadro 22A/22P (`gold_balance_sheet`) e o Quadro 23 (`fact_income_statement_lines`) dentro da tolerancia de 0,5% (**57 BATIDO, 0 DIVERGENTE**). As diferencas residuais ficaram entre 0,00% e 0,01%, decorrentes exclusivamente do arredondamento em milhares de reais na publicacao impressa ou digital das DFs.
+Integrando a escada DRE do Quadro 23 com o Balanco Patrimonial (`gold_balance_sheet`) e Solvencia (`gold_solvency`), o warehouse calcula para cada companhia e competencia (com fator de anualizacao `annualization_factor = 12 / ref_month`, igual a `1,0` em Dezembro, `2,0` em Junho e `12/9` em Setembro, retornando `NULL` quando `avg_equity <= 0`):
 
-### 3.2 Ponte (Bridge) entre `Ses_seguros` e DRE Publicada
+- **Patrimonio Liquido Medio (`avg_equity`)**: media aritmetica entre o PL de abertura (fechamento de dezembro do exercicio anterior) e o PL de fechamento da competencia analisada (com fallback para o PL de fechamento quando nao houver saldo de abertura).
+- **`ROI Anualizado (%)` (`roi_annualized_pct`)**: `(dre_net_income * annualization_factor) / avg_equity * 100`, medindo o retorno liquido anualizado sobre o patrimonio liquido / capital investido dos acionistas.
+- **`ROA Anualizado (%)` (`roa_annualized_pct`)**: `(dre_net_income * annualization_factor) / total_assets * 100`.
+- **Decomposicao Pre-IR/CSLL do ROI**:
+  - **Contribuicao Tecnica/Operacional ao ROI (`technical_roi_before_tax_pct`)**: `(dre_technical_post_da_do_trib * annualization_factor) / avg_equity * 100`, evidenciando quanto de retorno sobre o capital foi gerado ou consumido pela operacao securitaria pura ja deduzida de DA, DO e tributos operacionais.
+  - **Contribuicao Financeira/Patrimonial ao ROI (`financial_roi_before_tax_pct`)**: `((dre_financial_result + dre_equity_result) * annualization_factor) / avg_equity * 100`, isolando o retorno proporcionado pelo float financeiro e participacoes societarias sobre o capital proprio.
 
-Ao comparar o agregado por ramo (`Ses_seguros` / `gold_lob_*`) com as DFs publicadas nas 5 combinacoes completas de entidade-periodo:
+## 3. Politica de Validacoes Mensais vs Reconciliacao com DFs Publicadas (Junho e Dezembro)
 
-1. **Premios Emitidos, Premios Ganhos, Sinistros Ocorridos e Custos de Aquisicao**: conciliaram **20 em 20 (100% BATIDO)** dentro de 0,5%.
-2. **Resultado de Resseguro**: apresentou 4 diferencas explicadas (`DIFERENCA_EXPLICADA`: Porto Seguro +1,45%, Tokio Marine -3,87%, Bradesco Auto/RE -97,82% sobre base reduzida de R$ 7,8 milhoes e Mapfre 1S26 -1,50%). A causa e estrutural: o `Ses_seguros` reporta receitas e despesas de resseguro alocadas por ramo, enquanto a DRE consolidada no Quadro 23 inclui tambem outros resultados de resseguro nao alocados por ramo (como participacao em lucros e variacoes de provisoes de resseguro).
-3. **Resultado Tecnico (`Ses_seguros`) vs Resultado Operacional (DF)**: classificados como `NAO_COMPARAVEL` (5 casos), pois o Resultado Tecnico mede apenas a margem de subscricao por ramo e exclui 5 blocos corporativos do Quadro 23: Outras Receitas e Despesas Operacionais, Despesas Administrativas, Despesas com Tributos, Resultado Financeiro e Resultado Patrimonial. Quando esses 5 blocos sao adicionados ao Resultado Tecnico do `Ses_seguros`, a ponte reconstroi o Resultado Operacional da DF com residuo de apenas -0,02% na Porto Seguro, +0,01% na Brasilseg, +0,56% na Bradesco Auto/RE, +1,85% na Tokio Marine e +4,18% na Mapfre 1S26 (refletindo exatamente a parcela de resseguro nao alocada por ramo).
+O sistema de validacoes opera em dois regimes complementares para assegurar rigor contabil sem gerar alertas falsos:
 
-## 4. Excecoes Historicas de Equacao Contabil (`Ativo = Passivo + PL`)
+### 3.1 Validacoes Internas Automatizadas em Todas as Competencias Mensais (`Jan..Dez`)
 
-O controle automatizado `gold.audit_accounting_balance` (exportado em `exports/accounting_audit_summary.json`) verificou **55.663 entidade-meses** historicos desde 1999 com tolerancia de R$ 1,00:
+Em **todos os meses** (inclusive competencias intermediarias como `2026-09`), a tabela `gold.audit_gross_reinsurance_totals` e os controles de integridade verificam quatro identidades no mesmo escopo contabil (sem misturar previdencia/capitalizacao com ramos de seguros):
 
-- **Balanceados**: 55.096 registros (**98,98%**).
-- **Excecoes historicas**: **567 registros** apresentaram diferenca superior a R$ 1,00 entre Ativo Total e Passivo + Patrimonio Liquido no arquivo bruto do FIP/SES (maior desvio historico de R$ 637,69 milhoes em `201110` na entidade `06751`).
-- Nenhuma das 5 entidades auditadas nas datas-base de Dez/2025 e Jun/2026 apresentou descasamento contabil relevante.
+1. **Equacao Patrimonial (`22A = 22P`)**: `Ativo Total == Passivo + Patrimonio Liquido` (55.096 de 55.663 entidade-meses historicos fechados dentro de R$ 1,00, equivalendo a 98,98% de conformidade, com 567 excecoes historicas do proprio arquivo bruto da SUSEP documentadas em `exports/accounting_audit_summary.json`).
+2. **Identidade Interna da Escada DRE (`Quadro 23`)**: `dre_technical_result + DO + DA + Tributos + Financeiro + Patrimonial == dre_operating_result` e `LAIR + IR/CSLL/Part. == dre_net_income`.
+3. **Cruzamento `Ses_seguros` x `ses_valoresmovramos`**: `issued_premium == cmpid 12009`, `12009 - 12032 == 12045` (Premio Retido) e `incurred_claims - reinsurance_revenue == cmpid 12231` (Sinistro Retido).
+4. **Cruzamento `Ses_seguros` YTD x Bloco Seguros do `Quadro 23`**: reconciliacao direta contra as contas exclusivas de seguros do Quadro 23 (`6183` Premio Emitido, `4027` Premio Ganho, `11232` Sinistros e `11237` Custos de Aquisicao), evitando falsas diferencas com entidades de previdencia, capitalizacao ou resseguro local.
 
-## 5. Metodologia de Grupos Economicos
+### 3.2 Reconciliacao Externa contra DFs Publicadas (`applicable_months = [6, 12]`)
 
-O cadastro oficial da SUSEP (`ses_grupos_economicos`) agrupa diversas seguradoras nao vinculadas sob codigos genericos (`01225` e `99999`) e frequentemente apresenta defasagem em operacoes de M&A. Para preservar transparencia, o warehouse oferece duas visoes:
+A reconciliacao contra Demonstracoes Financeiras publicadas em jornal ou portal de RI aplica-se **exclusivamente** aos fechamentos de **Junho (1S)** e **Dezembro (Anual)**. Em meses intermediarios (`Jan..Mai` e `Jul..Nov`), nao existe obrigacao regulatoria SUSEP de publicacao de DFs individuais auditadas, de modo que a tela `Validations` sinaliza contextualmente a nao aplicabilidade sem apontar divergencias inexistentes.
 
-- **`as_reported`**: agrupamento oficial exatamente como publicado pela SUSEP (68 grupos distintos).
-- **`curated`**: resolucao em 3 camadas (codigo oficial SUSEP, desmembramento de independentes `01225`/`99999` e **35 overrides publicos verificados** em `config/group_overrides.yaml`, todos com `effective_from`, `reason` e `evidence`, cobrindo grupos como HDI/Talanx + Yelum + Allseg, Porto Seguro + Azul + Itau Auto/Res, Zurich + Zurich Santander e Caixa Seguridade). A trilha completa por entidade esta auditada em `exports/economic_groups_audit.csv`.
+Na amostra das **Top 8 seguradoras por premio emitido em 2025**, foram baixadas e verificadas com hash SHA-256 as DFs individuais oficiais de **5 companhias** (Porto Seguro Cia de Seguros Gerais, Brasilseg, Tokio Marine, Bradesco Auto/RE e Mapfre Seguros Gerais), cobrindo **R$ 72,09 bilhoes** em premios emitidos de 2025 (**35,17%** do mercado total de R$ 204,98 bilhoes). Allianz Seguros e Itau Seguros apresentaram bloqueio WAF HTTP 403 (`BLOQUEADA`) e Zurich Minas Brasil nao disponibilizou link estatico publico (`NAO_LOCALIZADA`):
 
-## 6. Notas Especificas por Entidade (Achados das DFs Auditadas)
+- **Quadro 22A, 22P e 23 vs DFs Publicadas**: **57 de 57 rubricas BATIDO (100,0%, 0 DIVERGENTE)** dentro da tolerancia de 0,5% (diferencas entre 0,00% e 0,01%, restritas ao arredondamento de R$ mil da publicacao).
+- **`Ses_seguros` vs DFs Publicadas**: **21 BATIDO** (100% em Premios Emitidos, Premios Ganhos, Sinistros Ocorridos e Custos de Aquisicao), **4 DIFERENCA_EXPLICADA** em `Resultado de Resseguro` (rubricas corporativas de resseguro nao alocadas por ramo no `Ses_seguros`) e **5 NAO_COMPARAVEL** no confronto direto entre `Margem de Contribuicao (Ses_seguros)` e `Resultado Operacional (DF)`, cuja ponte completa pelo Quadro 23 reduz o residuo a -0,02% na Porto Seguro, +0,01% na Brasilseg e +0,56% na Bradesco Auto/RE.
 
-- **Porto Seguro Companhia de Seguros Gerais (`05886`, Dez/2025)**: ao longo de 2025, a companhia concentrou novas emissoes e renovacoes da marca Azul e seguros residenciais da controlada Itau Auto e Residencia, elevando premios emitidos em 31,2% para R$ 22,24 bilhoes. Em 05/01/2026, obteve autorizacao da SUSEP para incorporacao societaria da controlada Itau Auto e Residencia.
-- **Brasilseg Companhia de Seguros (`06785`, Dez/2025)**: as despesas financeiras de 2025 foram positivamente impactadas pela aplicacao retroativa (em 1S25) da Lei n 14.905/2024, adotando a taxa SELIC deduzida do IPCA como indice unico de atualizacao monetaria de provisoes de sinistros a liquidar e contingencias. A companhia distribuiu R$ 4,93 bilhoes em dividendos no exercicio.
-- **Tokio Marine Seguradora S.A. (`06190`, Dez/2025)**: a Nota Explicativa 2 destaca expressamente que o CPC 50 / IFRS 17 ainda nao esta referendado pela SUSEP. Em 31/03/2025 (AGO/E), realizou aumento de capital de R$ 831,4 milhoes mediante capitalizacao de reservas de lucros.
-- **Bradesco Auto/RE Companhia de Seguros (`05312`, Dez/2025)**: realizou reducao de capital social de R$ 150,0 milhoes em 2025, sem cancelamento de acoes, aprovada pela Portaria CGRAJ/SUSEP n 2.561 de 09/06/2025, para ajuste de capital proprio excedente.
-- **Mapfre Seguros Gerais S.A. (`06238`, Jun/2026 e Balanco Dez/2025)**: as demonstracoes financeiras intermediarias do 1S26 (30/06/2026) foram auditadas pela KPMG em 26/08/2026 em base BR GAAP SUSEP, conciliando integralmente com o Quadro 22 e o Quadro 23 do SES, bem como o balanco comparativo de 31/12/2025.
+## 4. Metodologia de Grupos Economicos
+
+O warehouse mantem duas visoes complementares para os **771 codigos de entidades**:
+
+- **`as_reported`**: agrupamento oficial do cadastro SUSEP (68 grupos distintos).
+- **`curated`**: resolucao auditada em 3 camadas (codigo oficial SUSEP, desmembramento dos codigos genericos de independentes `01225`/`99999` e **35 overrides publicos verificados** em `config/group_overrides.yaml`, todos documentados com `effective_from`, `reason` e `evidence` em `exports/economic_groups_audit.csv`).
+
+## 5. Notas Especificas por Entidade (Achados das DFs Auditadas)
+
+- **Porto Seguro Companhia de Seguros Gerais (`05886`, Dez/2025)**: concentrou em 2025 novas emissoes e renovacoes da marca Azul e seguros residenciais da controlada Itau Auto e Residencia (+31,2% em premios emitidos, atingindo R$ 22,24 bilhoes) e obteve em 05/01/2026 autorizacao da SUSEP para incorporacao societaria da Itau Auto e Residencia.
+- **Brasilseg Companhia de Seguros (`06785`, Dez/2025)**: aplicou retroativamente no 1S25 a Lei n 14.905/2024 (SELIC deduzida do IPCA para atualizacao monetaria de provisoes de sinistros a liquidar e contingencias), reduzindo despesas financeiras no exercicio, e distribuiu R$ 4,93 bilhoes em dividendos em 2025.
+- **Tokio Marine Seguradora S.A. (`06190`, Dez/2025)**: destaca na Nota Explicativa 2 que o CPC 50 / IFRS 17 nao esta referendado pela SUSEP e registrou aumento de capital de R$ 831,4 milhoes em 31/03/2025 mediante capitalizacao de reservas de lucros.
+- **Bradesco Auto/RE Companhia de Seguros (`05312`, Dez/2025)**: efetuou reducao de capital social de R$ 150,0 milhoes em 2025 (Portaria CGRAJ/SUSEP n 2.561 de 09/06/2025), sem cancelamento de acoes, para ajuste de capital proprio excedente.
+- **Mapfre Seguros Gerais S.A. (`06238`, Jun/2026 e Balanco Dez/2025)**: teve suas demonstracoes intermediarias do 1S26 (30/06/2026) auditadas pela KPMG em 26/08/2026 em base BR GAAP SUSEP, conciliando integralmente com o Quadro 22 e o Quadro 23 do SES, assim como o balanco comparativo de 31/12/2025.

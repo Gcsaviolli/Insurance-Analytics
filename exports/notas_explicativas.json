@@ -1,18 +1,26 @@
 [
   {
     "id": "global_source_and_dates",
-    "title": "Fonte SUSEP SES, Padrao Contabil e Convencoes de Data-Base",
+    "title": "Fonte SUSEP SES, Padrao Contabil e Competencias Mensais YTD",
     "scope": "global",
     "target": null,
-    "body": "Os dados do warehouse derivam do Sistema de Estatisticas da SUSEP (SES / FIP) em base BR GAAP SUSEP (Circular SUSEP n 648/2021). O CPC 50 (IFRS 17) ainda nao foi referendado pela SUSEP para demonstracoes regulatorias individuais. Convencoes de periodo: Dezembro (DEC_12M) representa o acumulado anual de 12 meses (Jan-Dez), Junho (JUN_6M) representa o acumulado semestral de 6 meses (Jan-Jun), e o YTD mais recente cobre janeiro ate o ultimo mes disponivel. O Balanco Patrimonial reflete sempre a posicao de estoque na data-base.",
+    "body": "Os dados do warehouse derivam do Sistema de Estatisticas da SUSEP (SES / FIP) em base BR GAAP SUSEP (Circular SUSEP n 648/2021). O CPC 50 (IFRS 17) ainda nao foi referendado pela SUSEP para demonstracoes regulatorias individuais. Todas as competencias mensais (YYYY-MM) expressam resultados acumulados no ano (YTD Jan..MM) e posicao patrimonial de estoque no fim do mes, destacando Junho (JUN_6M, 1S) e Dezembro (DEC_12M, 12m) como marcos de auditoria externa.",
     "source": "docs_susep/NOTAS_EXPLICATIVAS.md#1"
   },
   {
-    "id": "global_ses_vs_df_bridge",
-    "title": "Diferenca Estrutural e Ponte (Bridge) entre Ses_seguros e DFs Publicadas",
+    "id": "global_monthly_vs_df_validations",
+    "title": "Regime de Validacao Mensal Interna vs Auditoria de DFs Publicadas (Jun e Dez)",
     "scope": "global",
     "target": null,
-    "body": "Na auditoria das Top 8 seguradoras (5 DFs oficiais baixadas cobrindo 35,17% do mercado de 2025), 100% das 57 linhas do Quadro 22/23 conciliaram com as DFs publicadas dentro de 0,5%. No Ses_seguros (visao por ramo), Premios Emitidos, Premios Ganhos, Sinistros e Custos de Aquisicao conciliaram 100% (20/20), enquanto Resultado de Resseguro apresentou 4 diferencas explicadas por rubricas nao alocadas por ramo. O Resultado Tecnico do Ses_seguros nao e comparavel diretamente ao Resultado Operacional da DF porque exclui Outras Rec/Desp Operacionais, Despesas Administrativas, Tributos, Resultado Financeiro e Resultado Patrimonial.",
+    "body": "A reconciliacao contra Demonstracoes Financeiras publicadas aplica-se apenas as datas-base Junho (ref_month=6, 1S) e Dezembro (ref_month=12, Anual), marcadas com is_df_audit_base=true (applicable_months=[6, 12]). Nas competencias intermediarias (Jan a Mai e Jul a Nov), o sistema executa validacao interna automatizada 100% FIP/SUSEP no mesmo escopo contabil (Quadro 22A=22P, identidade da escada DRE Quadro 23 e cruzamento Ses_seguros x ses_valoresmovramos x Bloco Seguros Q23), sem apontar falsas divergencias.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#3"
+  },
+  {
+    "id": "global_ses_vs_df_bridge",
+    "title": "Ponte Auditada entre Margem de Contribuicao (Ses_seguros), DRE Q23 e DFs Publicadas",
+    "scope": "global",
+    "target": null,
+    "body": "Na auditoria das Top 8 seguradoras (5 DFs oficiais baixadas cobrindo 35,17% do mercado de 2025), 100% das 57 rubricas do Quadro 22/23 conciliaram com as DFs publicadas dentro de 0,5% (0 DIVERGENTE). No Ses_seguros por ramo, Premios Emitidos, Premios Ganhos, Sinistros e Custos de Aquisicao bateram 100% (20/20), enquanto a Margem de Contribuicao por ramo conecta-se ao Resultado Operacional e ao Resultado do Exercicio da DF pela escada completa do Quadro 23 (somando DO, DA, Tributos, Financeiro e Patrimonial).",
     "source": "exports/audit_dfs_reconciliation.json"
   },
   {
@@ -33,59 +41,75 @@
   },
   {
     "id": "metric_issued_premium",
-    "title": "Premio Emitido (issued_premium)",
+    "title": "Premio Emitido Bruto (gross_issued_premium) vs Premio Retido (retained_issued_premium)",
     "scope": "metric",
     "target": "issued_premium",
-    "body": "Soma dos premios diretos emitidos liquidos de cancelamentos e restituicoes, cosseguro aceito e variacao de RVNE reportados no Ses_seguros por ramo. Em Dez/2025 e Jun/2026, conciliou 100% com a linha de Premios Emitidos das DFs individuais auditadas.",
-    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+    "body": "O Premio Emitido Bruto (cmpid 12009) soma premios diretos liquidos de cancelamentos, cosseguro aceito e variacao de RVNE antes do resseguro. Deduzindo o Premio de Resseguro Cedido (cmpid 12032), obtem-se o Premio Retido (cmpid 12045), base do Market Share Net. Nas DFs individuais auditadas, a linha de Premios Emitidos conciliou 100% com o warehouse.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
   },
   {
     "id": "metric_earned_premiums",
-    "title": "Premio Ganho (earned_premiums)",
+    "title": "Premio Ganho Bruto (gross_earned_premium) e Retido (net_earned_premium)",
     "scope": "metric",
     "target": "earned_premiums",
-    "body": "Premio emitido ajustado pela variacao das provisoes tecnicas de premios (PPNG e RVNE), representando a receita efetivamente apropriada ao periodo de cobertura do risco. Serve de denominador oficial para Sinistralidade, Despesa Comercial, Indice Combinado e Margem Tecnica.",
-    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+    "body": "O Premio Ganho Bruto (cmpid 12181) ajusta o premio emitido pela variacao de PPNG e RVNE e serve de denominador exclusivo para todos os indices da coluna Bruta. Ja o Premio Ganho Retido (earned_premiums menos despesa de resseguro cedido) serve de denominador exclusivo para os indices da coluna Retida (Net).",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
   },
   {
     "id": "metric_loss_ratio",
-    "title": "Sinistralidade (loss_ratio_pct)",
+    "title": "Sinistralidade Bruta (gross_loss_ratio_pct) e Retida (net_loss_ratio_pct)",
     "scope": "metric",
     "target": "loss_ratio_pct",
-    "body": "Calculada como incurred_claims / earned_premiums * 100 (com guarda para earned_premiums <= 0). Inclui indenizacoes avisadas, despesas com sinistros, variacao de PSL/IBNR/IBNER e recuperacoes de salvados e ressarcidos.",
-    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+    "body": "Na base Bruta, equivale a gross_incurred_claims / gross_earned_premium * 100 (100% pre-resseguro). Na base Retida (Net), equivale a net_incurred_claims / net_earned_premium * 100, deduzindo as recuperacoes de sinistros de resseguro no numerador e o premio cedido ganho no denominador.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
   },
   {
     "id": "metric_commercial_expense",
-    "title": "Despesa Comercial / Custos de Aquisicao (commercial_expense_ratio_pct)",
+    "title": "Despesa Comercial / Custos de Aquisicao (gross_commercial_ratio_pct e net_commercial_expense_ratio_pct)",
     "scope": "metric",
     "target": "commercial_expense_ratio_pct",
-    "body": "Calculada como commission_expense / earned_premiums * 100. Contempla comissoes sobre premios emitidos, agenciamento, variacao do custo de aquisicao diferido (DAC) e outros custos de aquisicao.",
-    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+    "body": "Contempla comissoes sobre premios emitidos, agenciamento, variacao do custo de aquisicao diferido (DAC) e outros custos de aquisicao (cmpid 12478), divididos pelo Premio Ganho Bruto na visao Gross ou pelo Premio Ganho Retido na visao Net.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
   },
   {
     "id": "metric_underwriting_result",
-    "title": "Resultado Tecnico (underwriting_result) e Margem Tecnica",
+    "title": "Margem de Contribuicao por Ramo (contribution_margin)",
     "scope": "metric",
-    "target": "underwriting_result",
-    "body": "Definido no Ses_seguros como earned_premiums - incurred_claims - commission_expense - other_expenses, onde other_expenses soma o resultado liquido de resseguro por ramo e o saldo tecnico de capitalizacao vinculada. A Margem Tecnica (underwriting_result / earned_premiums * 100) soma exatamente 100,0% com o Indice Combinado. Nao inclui despesas administrativas, tributos corporativos nem resultado financeiro.",
-    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+    "target": "contribution_margin",
+    "body": "Substitui no nivel de ramo (LoB) a antiga nomenclatura generica de Resultado Tecnico para explicitar que o Ses_seguros apura a margem de subscricao antes de DA, DO, tributos e resultado financeiro. Apresenta versao Bruta pre-resseguro (gross_contribution_margin) e versao Retida pos-resseguro (net_contribution_margin = gross_contribution_margin + reinsurance_net_impact, mantida tambem no alias underwriting_result).",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
+  },
+  {
+    "id": "metric_dre_ladder_vs_contribution_margin",
+    "title": "Escada DRE Individual: Resultado Tecnico (Pre-DA/DO/Trib), Operacional e Resultado do Exercicio",
+    "scope": "metric",
+    "target": "dre_technical_result",
+    "body": "Nas DREs individuais do Quadro 23 (gold_dre_entity_periods), o warehouse reconstroi a escada societaria completa de cada CIA com residuo zero: Resultado Tecnico Pre-DA/DO/Tributos (R$ 68,06 bi no mercado em 2025-12) -> (+/-) Outras Receitas/Despesas Operacionais (DO) -> (-) Despesas Administrativas (DA) -> (-) Despesas com Tributos -> (=) Resultado Tecnico Pos-DA/DO/Tributos -> (+) Resultado Financeiro e Patrimonial -> (=) Resultado Operacional -> (+/-) Nao Correntes (= LAIR) -> (-) IR/CSLL e Participacoes -> (=) Resultado do Exercicio (Lucro Liquido).",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.2"
   },
   {
     "id": "metric_combined_ratio",
-    "title": "Indice Combinado Tecnico Unificado (combined_ratio_pct)",
+    "title": "Indice Combinado Puro na Base Bruta e na Base Retida (combined_ratio_pct)",
     "scope": "metric",
     "target": "combined_ratio_pct",
-    "body": "Formula unificada em todas as tabelas Gold e no dashboard: (incurred_claims + commission_expense + other_expenses) / earned_premiums * 100. Garante a identidade exata combined_ratio_pct + technical_margin_pct = 100,0%. Difere do Indice Combinado gerencial das DFs publicadas porque o Ses_seguros nao contem despesas administrativas nem tributos corporativos alocados por ramo.",
-    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2"
+    "body": "Na base Bruta (100% pre-resseguro), gross_combined_ratio_pct = (gross_incurred_claims + gross_commission_expense + gross_other_cap_net) / gross_earned_premium * 100, somando exatamente 100,0% com gross_contribution_margin_pct. Na base Retida (100% pos-resseguro), net_combined_ratio_pct = (net_incurred_claims + gross_commission_expense + gross_other_cap_net) / net_earned_premium * 100, somando exatamente 100,0% com net_contribution_margin_pct.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
   },
   {
     "id": "metric_gross_vs_net_reinsurance",
-    "title": "Base Bruta (Gross) vs Liquida de Resseguro Cedido (Net) e Taxa de Retencao",
+    "title": "Mapeamento FIP/SUSEP de Resseguro Cedido e Taxa de Retencao",
     "scope": "metric",
     "target": "reinsurance_basis",
-    "body": "A visao Gross vs Net integra Ses_seguros e ses_valoresmovramos (cmpid 12009 Premios Emitidos Brutos, 12032 Premios de Resseguro Cedidos, 12045 Premios Retidos, 12181 Premios Ganhos, 12216 Sinistros Ocorridos Brutos e 12231 Sinistros Retidos). Na base Net, net_earned_premium = earned_premiums - reinsurance_expense e net_incurred_claims = incurred_claims - reinsurance_revenue, preservando net_combined_ratio_pct + net_technical_margin_pct = 100,0%. Pela convencao contabil FIP/SUSEP, a comissao de resseguro cedido reduz Despesas com Resseguros (cmpid 12031) e nao Custos de Aquisicao (cmpid 12478), o que eleva matematicamente o indice de despesa comercial Net em carteiras muito cedidas sem distorcer o Resultado Tecnico. A Taxa de Retencao (retained_issued_premium / issued_premium * 100) costuma superar 95% em ramos massificados (Automovel, Vida) e ser bem menor em ramos de alta severidade ou catastrofe (Grandes Riscos, Riscos Especiais, Garantia e Rural), refletindo a transferencia de risco de cauda para resseguradores.",
+    "body": "Integra Ses_seguros e ses_valoresmovramos (cmpid 12009 Premios Emitidos Brutos, 12032 Premios de Resseguro Cedidos, 12045 Premios Retidos, 12181 Premios Ganhos, 12216 Sinistros Ocorridos Brutos e 12231 Sinistros Retidos). Pela convencao contabil FIP/SUSEP, a comissao de resseguro cedido reduz Despesas com Resseguros (cmpid 12031) e nao Custos de Aquisicao (cmpid 12478), elevando matematicamente o indice comercial Net em carteiras muito cedidas sem alterar a Margem de Contribuicao Retida. A Taxa de Retencao (12045 / 12009) supera 95% em ramos massificados e reduz-se em ramos de grandes riscos e catastrofe.",
     "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.1"
+  },
+  {
+    "id": "metric_entity_roi_and_reinsurance_bridge",
+    "title": "Ponte de 3 Colunas (Bruto -> Resseguro -> Net) e ROI Anualizado (%) com Decomposicao",
+    "scope": "metric",
+    "target": "roi_annualized_pct",
+    "body": "(a) Ponte de 3 colunas: separa de forma estanque a coluna Bruta 100% pre-resseguro (gross_issued_premium, gross_earned_premium, gross_incurred_claims e gross_contribution_margin), a coluna de Efeito do Resseguro (premio cedido 12032, premio cedido ganho, sinistros recuperados e reinsurance_net_impact) e a coluna Retida 100% pos-resseguro (premio retido 12045, net_earned_premium, net_incurred_claims e net_contribution_margin), evitando qualquer mistura de efeitos pos-resseguro nos indicadores Brutos. (b) ROI Anualizado (%): calculado para cada CIA como (dre_net_income * (12 / ref_month)) / avg_equity * 100 sobre o Patrimonio Liquido Medio (abertura em Dez anterior e fechamento da competencia, NULL se avg_equity <= 0), decompondo-se antes de IR/CSLL em Retorno Operacional/Tecnico (dre_technical_post_da_do_trib anualizado / PL Medio) e Retorno Financeiro/Patrimonial ((dre_financial_result + dre_equity_result) anualizado / PL Medio).",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#2.3"
   },
   {
     "id": "entity_05886_porto_seguro",

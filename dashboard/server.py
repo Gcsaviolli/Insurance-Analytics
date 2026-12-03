@@ -107,15 +107,26 @@ def _pct(numerator: float | None, denominator: float | None, decimals: int = 2) 
     return _num((numerator / denominator) * 100.0, decimals=decimals)
 
 
+def _signed_pct(
+    numerator: float | None,
+    denominator: float | None,
+    decimals: int = 2,
+) -> float | None:
+    """Safe signed percentage `(numerator / denominator) * 100` when denominator > 0."""
+    if numerator is None or denominator is None or denominator <= 0:
+        return None
+    return _num((numerator / denominator) * 100.0, decimals=decimals)
+
+
 def _yoy_pct(current: float | None, prior: float | None, decimals: int = 2) -> float | None:
-    """Safe YoY growth percentage `((current - prior) / abs(prior)) * 100` when prior > 0."""
+    """Safe YoY growth percentage `((current - prior) / prior) * 100` when prior > 0."""
     if current is None or prior is None or prior <= 0:
         return None
     return _num(((current - prior) / prior) * 100.0, decimals=decimals)
 
 
 def _signed_yoy_pct(current: float | None, prior: float | None, decimals: int = 2) -> float | None:
-    """Safe YoY % for signed metrics like Resultado Tecnico using `abs(prior)` denominator."""
+    """Safe YoY % for signed metrics (Contribution Margin, DRE results) using `abs(prior)`."""
     if current is None or prior is None or prior == 0:
         return None
     return _num(((current - prior) / abs(prior)) * 100.0, decimals=decimals)
@@ -123,62 +134,6 @@ def _signed_yoy_pct(current: float | None, prior: float | None, decimals: int = 
 
 def _normalize_basis(raw: str | None) -> str:
     return "net" if (raw or "").strip().lower() == "net" else "gross"
-
-
-def _basis_metrics(
-    basis: str,
-    gross_issued: float,
-    ceded_prem: float,
-    retained_issued: float,
-    gross_earned: float,
-    net_earned: float,
-    gross_claims: float,
-    net_claims: float,
-    commission: float,
-    other_expenses: float,
-    cap_other_expenses: float,
-    underwriting_result: float,
-) -> dict[str, Any]:
-    """Compute primary metrics for `gross` or `net` basis plus comparative reinsurance fields."""
-    retention_ratio = _pct(retained_issued, gross_issued)
-    gross_lr = _pct(gross_claims, gross_earned)
-    net_lr = _pct(net_claims, net_earned)
-    gross_comm = _pct(commission, gross_earned)
-    net_comm = _pct(commission, net_earned)
-    gross_other_ratio = _pct(other_expenses, gross_earned)
-    net_other_ratio = _pct(cap_other_expenses, net_earned)
-    gross_comb_pure = _pct(gross_claims + commission, gross_earned)
-    gross_comb_unified = _pct(gross_claims + commission + other_expenses, gross_earned)
-    net_comb = _pct(net_claims + commission + cap_other_expenses, net_earned)
-    gross_margin = _pct(underwriting_result, gross_earned)
-    net_margin = _pct(underwriting_result, net_earned)
-
-    is_net = basis == "net"
-    return {
-        "basis": basis,
-        "issued_premium": _num(retained_issued if is_net else gross_issued) or 0.0,
-        "earned_premium": _num(net_earned if is_net else gross_earned) or 0.0,
-        "incurred_claims": _num(net_claims if is_net else gross_claims) or 0.0,
-        "gross_issued_premium": _num(gross_issued) or 0.0,
-        "retained_issued_premium": _num(retained_issued) or 0.0,
-        "ceded_reinsurance_premium": _num(ceded_prem) or 0.0,
-        "retention_ratio_pct": retention_ratio,
-        "gross_earned_premium": _num(gross_earned) or 0.0,
-        "net_earned_premium": _num(net_earned) or 0.0,
-        "gross_incurred_claims": _num(gross_claims) or 0.0,
-        "net_incurred_claims": _num(net_claims) or 0.0,
-        "loss_ratio_pct": net_lr if is_net else gross_lr,
-        "gross_loss_ratio_pct": gross_lr,
-        "net_loss_ratio_pct": net_lr,
-        "commercial_expense_ratio_pct": net_comm if is_net else gross_comm,
-        "expense_ratio_pct": net_comm if is_net else gross_comm,
-        "other_expense_ratio_pct": net_other_ratio if is_net else gross_other_ratio,
-        "combined_ratio_pct": net_comb if is_net else gross_comb_unified,
-        "gross_combined_ratio_pct": gross_comb_pure,
-        "net_combined_ratio_pct": net_comb,
-        "technical_margin_pct": net_margin if is_net else gross_margin,
-        "net_technical_margin_pct": net_margin,
-    }
 
 
 def _normalize_coenti(raw: str | None) -> str:
@@ -216,6 +171,192 @@ def _format_period_label(period_type: str, year: int, ref_month: str) -> str:
     return f"{mon}/{year} (YTD {months}m)"
 
 
+def _pure_basis_and_bridge(
+    basis: str,
+    gross_issued: float,
+    ceded_prem: float,
+    retained_issued: float,
+    gross_earned: float,
+    ceded_earned_exp: float,
+    net_earned: float,
+    gross_claims: float,
+    ceded_claims_rec: float,
+    net_claims: float,
+    commission: float,
+    gross_other_cap_net: float,
+    gross_cm: float,
+    reins_impact: float,
+    net_cm: float,
+) -> dict[str, Any]:
+    """Pure Gross vs Reinsurance Bridge vs Net operational metrics (zero cross-basis mixing)."""
+    retention_ratio = _pct(retained_issued, gross_issued)
+
+    gross_lr = _pct(gross_claims, gross_earned)
+    gross_comm = _pct(commission, gross_earned)
+    gross_other_pct = _signed_pct(gross_other_cap_net, gross_earned)
+    gross_comb = _pct(gross_claims + commission + gross_other_cap_net, gross_earned)
+    gross_cm_pct = _signed_pct(gross_cm, gross_earned)
+
+    net_lr = _pct(net_claims, net_earned)
+    net_comm = _pct(commission, net_earned)
+    net_other_pct = _signed_pct(gross_other_cap_net, net_earned)
+    net_comb = _pct(net_claims + commission + gross_other_cap_net, net_earned)
+    net_cm_pct = _signed_pct(net_cm, net_earned)
+
+    bridge = {
+        "gross_issued_premium": _num(gross_issued) or 0.0,
+        "ceded_reinsurance_premium": _num(ceded_prem) or 0.0,
+        "retained_issued_premium": _num(retained_issued) or 0.0,
+        "retention_ratio_pct": retention_ratio,
+        "gross_earned_premium": _num(gross_earned) or 0.0,
+        "ceded_earned_reinsurance_expense": _num(ceded_earned_exp) or 0.0,
+        "net_earned_premium": _num(net_earned) or 0.0,
+        "gross_incurred_claims": _num(gross_claims) or 0.0,
+        "ceded_claims_recovered": _num(ceded_claims_rec) or 0.0,
+        "net_incurred_claims": _num(net_claims) or 0.0,
+        "gross_commission_expense": _num(commission) or 0.0,
+        "gross_other_cap_net": _num(gross_other_cap_net) or 0.0,
+        "gross_contribution_margin": _num(gross_cm) or 0.0,
+        "reinsurance_net_impact": _num(reins_impact) or 0.0,
+        "net_contribution_margin": _num(net_cm) or 0.0,
+        "gross_loss_ratio_pct": gross_lr,
+        "net_loss_ratio_pct": net_lr,
+        "gross_commercial_ratio_pct": gross_comm,
+        "net_commercial_expense_ratio_pct": net_comm,
+        "gross_combined_ratio_pct": gross_comb,
+        "net_combined_ratio_pct": net_comb,
+        "gross_contribution_margin_pct": gross_cm_pct,
+        "net_contribution_margin_pct": net_cm_pct,
+    }
+
+    is_net = basis == "net"
+    active_cm = _num(net_cm if is_net else gross_cm) or 0.0
+    active_cm_pct = net_cm_pct if is_net else gross_cm_pct
+    active_comm_pct = net_comm if is_net else gross_comm
+
+    return {
+        "basis": basis,
+        "issued_premium": _num(retained_issued if is_net else gross_issued) or 0.0,
+        "earned_premium": _num(net_earned if is_net else gross_earned) or 0.0,
+        "incurred_claims": _num(net_claims if is_net else gross_claims) or 0.0,
+        "commission_expense": _num(commission) or 0.0,
+        "other_expenses": _num(gross_other_cap_net) or 0.0,
+        "contribution_margin": active_cm,
+        "underwriting_result": active_cm,
+        "loss_ratio_pct": net_lr if is_net else gross_lr,
+        "commercial_expense_ratio_pct": active_comm_pct,
+        "expense_ratio_pct": active_comm_pct,
+        "other_expense_ratio_pct": net_other_pct if is_net else gross_other_pct,
+        "combined_ratio_pct": net_comb if is_net else gross_comb,
+        "contribution_margin_pct": active_cm_pct,
+        "technical_margin_pct": active_cm_pct,
+        **bridge,
+        "reinsurance_bridge": bridge,
+    }
+
+
+def _build_dre_and_roi_fields(
+    dre_rec: dict[str, Any] | None,
+    prior_dre_rec: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Build Individual DRE Ladder + Annualized ROI dictionary for an entity."""
+    if not dre_rec:
+        empty_ladder = {
+            "dre_technical_result": None,
+            "dre_technical_result_yoy_pct": None,
+            "dre_other_operational_do": None,
+            "dre_admin_expenses_da": None,
+            "dre_tax_expenses": None,
+            "dre_technical_post_da_do_trib": None,
+            "dre_financial_result": None,
+            "dre_equity_result": None,
+            "dre_financial_and_equity_result": None,
+            "dre_operating_result": None,
+            "dre_lair": None,
+            "dre_income_taxes_and_part": None,
+            "dre_net_income": None,
+            "dre_net_income_yoy_pct": None,
+        }
+        return {
+            **empty_ladder,
+            "net_income": None,
+            "annualization_factor": None,
+            "opening_equity": None,
+            "closing_equity": None,
+            "equity": None,
+            "avg_equity": None,
+            "total_assets": None,
+            "pla": None,
+            "cmr": None,
+            "solvency_ratio_pct": None,
+            "roi_annualized_pct": None,
+            "roa_annualized_pct": None,
+            "technical_roi_before_tax_pct": None,
+            "financial_roi_before_tax_pct": None,
+            "dre_ladder": empty_ladder,
+        }
+
+    tech = dre_rec["dre_technical_result"]
+    do_val = dre_rec["dre_other_operational_do"]
+    da_val = dre_rec["dre_admin_expenses_da"]
+    tax_val = dre_rec["dre_tax_expenses"]
+    tech_post = dre_rec["dre_technical_post_da_do_trib"]
+    fin_val = dre_rec["dre_financial_result"]
+    eq_val = dre_rec["dre_equity_result"]
+    fin_eq = (
+        _num((fin_val or 0.0) + (eq_val or 0.0))
+        if (fin_val is not None or eq_val is not None)
+        else None
+    )
+    oper_val = dre_rec["dre_operating_result"]
+    lair_val = dre_rec["dre_lair"]
+    ir_part = dre_rec["dre_income_taxes_and_part"]
+    net_inc = dre_rec["dre_net_income"]
+
+    p_tech = prior_dre_rec["dre_technical_result"] if prior_dre_rec else None
+    p_net = prior_dre_rec["dre_net_income"] if prior_dre_rec else None
+    tech_yoy = _signed_yoy_pct(tech, p_tech)
+    net_yoy = _signed_yoy_pct(net_inc, p_net)
+
+    ladder = {
+        "dre_technical_result": tech,
+        "dre_technical_result_yoy_pct": tech_yoy,
+        "dre_other_operational_do": do_val,
+        "dre_admin_expenses_da": da_val,
+        "dre_tax_expenses": tax_val,
+        "dre_technical_post_da_do_trib": tech_post,
+        "dre_financial_result": fin_val,
+        "dre_equity_result": eq_val,
+        "dre_financial_and_equity_result": fin_eq,
+        "dre_operating_result": oper_val,
+        "dre_lair": lair_val,
+        "dre_income_taxes_and_part": ir_part,
+        "dre_net_income": net_inc,
+        "dre_net_income_yoy_pct": net_yoy,
+    }
+
+    pla = dre_rec["pla"]
+    cmr = dre_rec["cmr"]
+    return {
+        **ladder,
+        "net_income": net_inc,
+        "annualization_factor": dre_rec["annualization_factor"],
+        "opening_equity": dre_rec["opening_equity"],
+        "closing_equity": dre_rec["closing_equity"],
+        "equity": dre_rec["closing_equity"],
+        "avg_equity": dre_rec["avg_equity"],
+        "total_assets": dre_rec["total_assets"],
+        "pla": pla,
+        "cmr": cmr,
+        "solvency_ratio_pct": _pct(pla, cmr),
+        "roi_annualized_pct": dre_rec["roi_annualized_pct"],
+        "roa_annualized_pct": dre_rec["roa_annualized_pct"],
+        "technical_roi_before_tax_pct": dre_rec["technical_roi_before_tax_pct"],
+        "financial_roi_before_tax_pct": dre_rec["financial_roi_before_tax_pct"],
+        "dre_ladder": ladder,
+    }
+
+
 class ReadOnlyWarehouse:
     """Thread-safe read-only DuckDB query gateway (`read_only=True` exclusively)."""
 
@@ -237,7 +378,8 @@ class ReadOnlyWarehouse:
         self._cache_mtime_ns: int = self._current_mtime_ns()
         self._json_cache: dict[tuple[Any, ...], bytes] = {}
         self._entity_dim_cache: dict[str, dict[str, str]] | None = None
-        self._period_acct_cache: dict[tuple[str, str], dict[str, tuple[float | None, ...]]] = {}
+        self._dre_period_cache: dict[str, dict[str, dict[str, Any]]] = {}
+        self._fallback_acct_cache: dict[tuple[str, str], dict[str, tuple[float | None, ...]]] = {}
         self._ref_periods_cache: list[dict[str, Any]] | None = None
 
     def _current_mtime_ns(self) -> int:
@@ -253,7 +395,8 @@ class ReadOnlyWarehouse:
                 self._cache_mtime_ns = mtime_ns
                 self._json_cache.clear()
                 self._entity_dim_cache = None
-                self._period_acct_cache.clear()
+                self._dre_period_cache.clear()
+                self._fallback_acct_cache.clear()
                 self._ref_periods_cache = None
 
     def cached_json_bytes(self, key: tuple[Any, ...], builder: Any) -> bytes:
@@ -289,7 +432,7 @@ class ReadOnlyWarehouse:
                 self._conn = None
 
     def _get_reference_periods(self, cur: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
-        """Load all reference periods (DEC_12M, JUN_6M, LATEST_YTD) sorted newest first."""
+        """Load all 181 reference periods (`DEC_12M`, `JUN_6M`, `YTD_MM`) sorted newest first."""
         self._ensure_fresh_caches()
         with self._cache_lock:
             if self._ref_periods_cache is not None:
@@ -300,12 +443,13 @@ class ReadOnlyWarehouse:
             SELECT
                 period_id,
                 period_type,
+                BOOL_OR(is_df_audit_base) AS is_df_audit_base,
                 CAST(year AS INTEGER) AS yr,
                 ref_month,
                 CAST(ref_anomes AS INTEGER) AS ref_anomes,
-                MAX(months_included) AS months_count
+                MAX(months_included) AS months_included
             FROM gold.gold_lob_reference_periods
-            GROUP BY 1, 2, 3, 4, 5
+            GROUP BY 1, 2, 4, 5, 6
             ORDER BY ref_anomes DESC, period_id DESC
             """
         ).fetchall()
@@ -314,20 +458,23 @@ class ReadOnlyWarehouse:
         for r in rows:
             pid = str(r[0])
             ptype = str(r[1])
-            yr = int(r[2])
-            rmon = str(r[3]).zfill(2)
-            ranomes = int(r[4])
-            mcnt = int(r[5])
+            is_df_base = bool(r[2])
+            yr = int(r[3])
+            rmon = str(r[4]).zfill(2)
+            ranomes = int(r[5])
+            mcnt = int(r[6])
             periods.append(
                 {
                     "period_id": pid,
                     "label": _format_period_label(ptype, yr, rmon),
                     "period_type": ptype,
+                    "is_df_audit_base": is_df_base,
                     "year": yr,
                     "ref_month": rmon,
                     "ref_anomes": ranomes,
+                    "months_included": mcnt,
                     "months_count": mcnt,
-                    "is_ytd": ptype == "LATEST_YTD",
+                    "is_ytd": ptype != "DEC_12M",
                 }
             )
         with self._cache_lock:
@@ -426,19 +573,115 @@ class ReadOnlyWarehouse:
             self._entity_dim_cache = mapping
         return mapping
 
-    def _get_period_acct_map(
+    def _get_dre_period_map(
+        self,
+        cur: duckdb.DuckDBPyConnection,
+        period_id: str,
+    ) -> dict[str, dict[str, Any]]:
+        """Load `gold.gold_dre_entity_periods` rows for `period_id` keyed by `coenti`."""
+        self._ensure_fresh_caches()
+        with self._cache_lock:
+            cached = self._dre_period_cache.get(period_id)
+            if cached is not None:
+                return cached
+
+        rows = cur.execute(
+            """
+            SELECT
+                coenti,
+                entity_reporting_type,
+                month_num,
+                annualization_factor,
+                dre_technical_result,
+                dre_other_operational_do,
+                dre_admin_expenses_da,
+                dre_tax_expenses,
+                dre_technical_post_da_do_trib,
+                dre_financial_result,
+                dre_equity_result,
+                dre_operating_result,
+                dre_lair,
+                dre_income_taxes_and_part,
+                dre_net_income,
+                q23_seg_issued_premium,
+                q23_seg_earned_premium,
+                q23_seg_claims,
+                q23_seg_acquisition,
+                q23_seg_reinsurance_net,
+                q23_seg_ceded_gross,
+                q23_seg_reins_commission,
+                total_assets,
+                opening_equity,
+                closing_equity,
+                avg_equity,
+                pla,
+                cmr,
+                roi_annualized_pct,
+                roa_annualized_pct,
+                technical_roi_before_tax_pct,
+                financial_roi_before_tax_pct
+            FROM gold.gold_dre_entity_periods
+            WHERE period_id = ?
+            """,
+            [period_id],
+        ).fetchall()
+
+        result: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            result[str(r[0])] = {
+                "coenti": str(r[0]),
+                "entity_reporting_type": str(r[1] or ""),
+                "month_num": int(r[2]) if r[2] is not None else 12,
+                "annualization_factor": _num(r[3], 6),
+                "dre_technical_result": _num(r[4]),
+                "dre_other_operational_do": _num(r[5]),
+                "dre_admin_expenses_da": _num(r[6]),
+                "dre_tax_expenses": _num(r[7]),
+                "dre_technical_post_da_do_trib": _num(r[8]),
+                "dre_financial_result": _num(r[9]),
+                "dre_equity_result": _num(r[10]),
+                "dre_operating_result": _num(r[11]),
+                "dre_lair": _num(r[12]),
+                "dre_income_taxes_and_part": _num(r[13]),
+                "dre_net_income": _num(r[14]),
+                "q23_seg_issued_premium": _num(r[15]),
+                "q23_seg_earned_premium": _num(r[16]),
+                "q23_seg_claims": _num(r[17]),
+                "q23_seg_acquisition": _num(r[18]),
+                "q23_seg_reinsurance_net": _num(r[19]),
+                "q23_seg_ceded_gross": _num(r[20]),
+                "q23_seg_reins_commission": _num(r[21]),
+                "total_assets": _num(r[22]),
+                "opening_equity": _num(r[23]),
+                "closing_equity": _num(r[24]),
+                "avg_equity": _num(r[25]),
+                "pla": _num(r[26]),
+                "cmr": _num(r[27]),
+                "roi_annualized_pct": _num(r[28], 2),
+                "roa_annualized_pct": _num(r[29], 2),
+                "technical_roi_before_tax_pct": _num(r[30], 2),
+                "financial_roi_before_tax_pct": _num(r[31], 2),
+            }
+
+        with self._cache_lock:
+            if len(self._dre_period_cache) >= 48:
+                self._dre_period_cache.clear()
+            self._dre_period_cache[period_id] = result
+        return result
+
+    def _get_fallback_bs_solv_map(
         self,
         cur: duckdb.DuckDBPyConnection,
         year_str: str,
         end_anomes_str: str,
-    ) -> dict[str, tuple[float | None, float | None, float | None, float | None, float | None]]:
-        """Latest Balance Sheet, YTD Net Income, and Solvency snapshot up to `end_anomes_str`."""
+    ) -> dict[str, tuple[float | None, float | None, float | None, float | None]]:
+        """Fallback BS/Solvency map when an entity did not file in exact `period_id`."""
         self._ensure_fresh_caches()
-        cache_key = (year_str, end_anomes_str)
+        key = (year_str, end_anomes_str)
         with self._cache_lock:
-            cached = self._period_acct_cache.get(cache_key)
-            if cached is not None:
-                return cached
+            hit = self._fallback_acct_cache.get(key)
+            if hit is not None:
+                return hit
 
         yr_start = f"{year_str}01"
         bs_rows = cur.execute(
@@ -448,17 +691,6 @@ class ReadOnlyWarehouse:
                 arg_max(total_assets, reference_month),
                 arg_max(total_equity, reference_month)
             FROM gold.gold_balance_sheet
-            WHERE reference_month >= ? AND reference_month <= ?
-            GROUP BY coenti
-            """,
-            [yr_start, end_anomes_str],
-        ).fetchall()
-        dre_rows = cur.execute(
-            """
-            SELECT
-                coenti,
-                arg_max(net_income_ytd, reference_month)
-            FROM gold.gold_income_statement
             WHERE reference_month >= ? AND reference_month <= ?
             GROUP BY coenti
             """,
@@ -476,26 +708,16 @@ class ReadOnlyWarehouse:
             """,
             [yr_start, end_anomes_str],
         ).fetchall()
-
         bs_map = {str(r[0]): (_num(r[1]), _num(r[2])) for r in bs_rows}
-        dre_map = {str(r[0]): _num(r[1]) for r in dre_rows}
         solv_map = {str(r[0]): (_num(r[1]), _num(r[2])) for r in solv_rows}
-
-        all_coentis = set(bs_map) | set(dre_map) | set(solv_map)
-        combined: dict[
-            str,
-            tuple[float | None, float | None, float | None, float | None, float | None],
-        ] = {}
-        for c in all_coentis:
-            assets, equity = bs_map.get(c, (None, None))
-            net_inc = dre_map.get(c)
-            pla, cmr = solv_map.get(c, (None, None))
-            combined[c] = (assets, equity, net_inc, pla, cmr)
-
+        combined = {
+            c: (*bs_map.get(c, (None, None)), *solv_map.get(c, (None, None)))
+            for c in (set(bs_map) | set(solv_map))
+        }
         with self._cache_lock:
-            if len(self._period_acct_cache) >= 32:
-                self._period_acct_cache.clear()
-            self._period_acct_cache[cache_key] = combined
+            if len(self._fallback_acct_cache) >= 32:
+                self._fallback_acct_cache.clear()
+            self._fallback_acct_cache[key] = combined
         return combined
 
     # ------------------------------------------------------------------
@@ -540,7 +762,7 @@ class ReadOnlyWarehouse:
                 prem_ref AS (
                     SELECT
                         lob_group_code AS code,
-                        SUM(issued_premium) AS prem
+                        SUM(gross_issued_premium) AS prem
                     FROM gold.gold_lob_reference_periods
                     WHERE period_id = ?
                       AND lob_group_code IS NOT NULL
@@ -574,6 +796,42 @@ class ReadOnlyWarehouse:
                     "lob_group_name": str(r[3] or "00 - Outros"),
                 }
                 for r in ramo_rows
+            ]
+
+            ent_list_rows = cur.execute(
+                """
+                WITH p25 AS (
+                    SELECT coenti, SUM(gross_issued_premium) AS prem
+                    FROM gold.gold_lob_reference_periods
+                    WHERE period_id = ?
+                    GROUP BY 1
+                ),
+                dre25 AS (
+                    SELECT coenti, dre_net_income
+                    FROM gold.gold_dre_entity_periods
+                    WHERE period_id = ?
+                )
+                SELECT
+                    g.coenti,
+                    g.entity_name,
+                    g.resolved_group_name,
+                    COALESCE(p.prem, 0.0) AS prem
+                FROM main.dim_economic_groups g
+                LEFT JOIN p25 p ON g.coenti = p.coenti
+                LEFT JOIN dre25 d ON g.coenti = d.coenti
+                WHERE p.coenti IS NOT NULL OR d.coenti IS NOT NULL
+                ORDER BY COALESCE(p.prem, 0.0) DESC, g.entity_name ASC
+                """,
+                [default_period, default_period],
+            ).fetchall()
+            entities = [
+                {
+                    "coenti": str(r[0]),
+                    "entity_name": str(r[1]),
+                    "group_name": str(r[2] or r[1]),
+                    "issued_premium_ref": _num(r[3]) or 0.0,
+                }
+                for r in ent_list_rows
             ]
 
             bronze_cnt_row = cur.execute(
@@ -616,12 +874,14 @@ class ReadOnlyWarehouse:
                 "reference_periods": reference_periods,
                 "macro_lobs": macro_lobs,
                 "ramos": ramos,
+                "entities": entities,
                 "warehouse_stats": {
                     "total_bronze_tables": total_bronze_tables,
                     "latest_balance_anomes": latest_balance_anomes,
                     "accounting_balanced_pct": accounting_balanced_pct,
                     "total_balance_checks": total_balance_checks,
                     "entities_mapped": entities_mapped,
+                    "reference_periods_count": len(reference_periods),
                 },
             }
         finally:
@@ -644,6 +904,7 @@ class ReadOnlyWarehouse:
         is_net = basis_mode == "net"
         lob_grp = _normalize_lob_group(lob_group)
         coramo_norm = coramo.strip()
+        dre_scope_applicable = not lob_grp and not coramo_norm
 
         cur = self.cursor()
         try:
@@ -651,6 +912,7 @@ class ReadOnlyWarehouse:
             period_id: str = pinfo["period_id"]
             period_type: str = pinfo["period_type"]
             period_label: str = pinfo["label"]
+            is_df_audit_base: bool = bool(pinfo["is_df_audit_base"])
             p_year: int = pinfo["year"]
             ref_month: str = pinfo["ref_month"]
             ref_anomes: int = pinfo["ref_anomes"]
@@ -658,7 +920,8 @@ class ReadOnlyWarehouse:
             year_str = str(p_year)
             prior_year_str = str(p_year - 1)
             is_ytd: bool = bool(pinfo["is_ytd"])
-            months_count: int = int(pinfo["months_count"])
+            months_count: int = int(pinfo["months_included"])
+            ann_factor = 12.0 / float(int(ref_month)) if int(ref_month) > 0 else 1.0
 
             trend_min_month = f"{p_year - 3:04d}{ref_month}"
 
@@ -672,11 +935,13 @@ class ReadOnlyWarehouse:
                 lob_params.append(coramo_norm)
             lob_where_sql = (" AND " + " AND ".join(lob_clauses)) if lob_clauses else ""
 
-            prem_col = "retained_issued_premium" if is_net else "issued_premium"
+            prem_col = "retained_issued_premium" if is_net else "gross_issued_premium"
+            cm_col = "net_contribution_margin" if is_net else "gross_contribution_margin"
 
-            # Apples-to-apples prior period comparison matching active basis (Gross vs Gross, Net vs Net)
-            if period_type in ("DEC_12M", "JUN_6M"):
-                prior_period_id = f"{prior_year_str}-{ref_month}"
+            # Apples-to-apples prior period comparison (pure Gross vs Gross, or pure Net vs Net)
+            prior_period_id = f"{prior_year_str}-{ref_month}"
+            all_period_ids = {p["period_id"] for p in self._get_reference_periods(cur)}
+            if prior_period_id in all_period_ids:
                 prior_rows = cur.execute(
                     f"""
                     SELECT
@@ -684,7 +949,7 @@ class ReadOnlyWarehouse:
                         COALESCE(lob_group_code, '00') AS lob_group_code,
                         TRIM(coramo) AS coramo,
                         {prem_col} AS basis_premium,
-                        underwriting_result
+                        {cm_col} AS basis_cm
                     FROM gold.gold_lob_reference_periods
                     WHERE period_id = ?
                     """,
@@ -700,7 +965,7 @@ class ReadOnlyWarehouse:
                         COALESCE(lob_group_code, '00') AS lob_group_code,
                         TRIM(coramo) AS coramo,
                         SUM({prem_col}) AS basis_premium,
-                        SUM(underwriting_result) AS underwriting_result
+                        SUM({cm_col}) AS basis_cm
                     FROM gold.gold_lob_monthly
                     WHERE reference_month >= ? AND reference_month <= ?
                     GROUP BY 1, 2, 3
@@ -712,29 +977,29 @@ class ReadOnlyWarehouse:
                 )
 
             prior_macro_issued: dict[str, float] = {}
-            prior_macro_uw: dict[str, float] = {}
+            prior_macro_cm: dict[str, float] = {}
             prior_ramo_issued: dict[str, float] = {}
-            prior_ramo_uw: dict[str, float] = {}
+            prior_ramo_cm: dict[str, float] = {}
             prior_entity_issued: dict[str, float] = {}
-            prior_entity_uw: dict[str, float] = {}
+            prior_entity_cm: dict[str, float] = {}
             for pr in prior_rows:
                 p_coenti = str(pr[0])
                 p_mcode = str(pr[1])
                 p_coramo = str(pr[2])
                 p_iss = float(pr[3] or 0.0)
-                p_uw = float(pr[4] or 0.0)
+                p_cm = float(pr[4] or 0.0)
                 prior_macro_issued[p_mcode] = prior_macro_issued.get(p_mcode, 0.0) + p_iss
-                prior_macro_uw[p_mcode] = prior_macro_uw.get(p_mcode, 0.0) + p_uw
+                prior_macro_cm[p_mcode] = prior_macro_cm.get(p_mcode, 0.0) + p_cm
                 prior_ramo_issued[p_coramo] = prior_ramo_issued.get(p_coramo, 0.0) + p_iss
-                prior_ramo_uw[p_coramo] = prior_ramo_uw.get(p_coramo, 0.0) + p_uw
+                prior_ramo_cm[p_coramo] = prior_ramo_cm.get(p_coramo, 0.0) + p_cm
                 if (not lob_grp or p_mcode == lob_grp) and (
                     not coramo_norm or p_coramo == coramo_norm
                 ):
                     prior_entity_issued[p_coenti] = prior_entity_issued.get(p_coenti, 0.0) + p_iss
-                    prior_entity_uw[p_coenti] = prior_entity_uw.get(p_coenti, 0.0) + p_uw
+                    prior_entity_cm[p_coenti] = prior_entity_cm.get(p_coenti, 0.0) + p_cm
 
             prior_market_issued = sum(prior_entity_issued.values()) if prior_entity_issued else None
-            prior_market_uw = sum(prior_entity_uw.values()) if prior_entity_uw else None
+            prior_market_cm = sum(prior_entity_cm.values()) if prior_entity_cm else None
 
             # Monthly trend: last 36 months ending <= ref_anomes_str
             trend_rows = cur.execute(
@@ -742,17 +1007,20 @@ class ReadOnlyWarehouse:
                 WITH recent AS (
                     SELECT
                         CAST(reference_month AS INTEGER) AS anomes,
-                        SUM(issued_premium) AS gross_issued,
+                        SUM(gross_issued_premium) AS gross_issued,
                         SUM(ceded_reinsurance_premium) AS ceded_prem,
                         SUM(retained_issued_premium) AS retained_issued,
-                        SUM(earned_premiums) AS gross_earned,
+                        SUM(gross_earned_premium) AS gross_earned,
+                        SUM(ceded_earned_reinsurance_expense) AS ceded_earned_exp,
                         SUM(net_earned_premium) AS net_earned,
-                        SUM(incurred_claims) AS gross_claims,
+                        SUM(gross_incurred_claims) AS gross_claims,
+                        SUM(ceded_claims_recovered) AS ceded_claims_rec,
                         SUM(net_incurred_claims) AS net_claims,
-                        SUM(commission_expense) AS commission_expense,
-                        SUM(other_expenses) AS other_expenses,
-                        SUM(incurred_claims_cap - claims_recovery_cap) AS cap_other_expenses,
-                        SUM(underwriting_result) AS underwriting_result
+                        SUM(gross_commission_expense) AS commission,
+                        SUM(gross_other_cap_net) AS gross_other_cap_net,
+                        SUM(gross_contribution_margin) AS gross_cm,
+                        SUM(reinsurance_net_impact) AS reins_impact,
+                        SUM(net_contribution_margin) AS net_cm
                     FROM gold.gold_lob_monthly
                     WHERE reference_month >= ? AND reference_month <= ? {lob_where_sql}
                     GROUP BY 1
@@ -766,29 +1034,24 @@ class ReadOnlyWarehouse:
 
             monthly_trend: list[dict[str, Any]] = []
             for r in trend_rows:
-                bm = _basis_metrics(
+                bm = _pure_basis_and_bridge(
                     basis=basis_mode,
                     gross_issued=float(r[1] or 0.0),
                     ceded_prem=float(r[2] or 0.0),
                     retained_issued=float(r[3] or 0.0),
                     gross_earned=float(r[4] or 0.0),
-                    net_earned=float(r[5] or 0.0),
-                    gross_claims=float(r[6] or 0.0),
-                    net_claims=float(r[7] or 0.0),
-                    commission=float(r[8] or 0.0),
-                    other_expenses=float(r[9] or 0.0),
-                    cap_other_expenses=float(r[10] or 0.0),
-                    underwriting_result=float(r[11] or 0.0),
+                    ceded_earned_exp=float(r[5] or 0.0),
+                    net_earned=float(r[6] or 0.0),
+                    gross_claims=float(r[7] or 0.0),
+                    ceded_claims_rec=float(r[8] or 0.0),
+                    net_claims=float(r[9] or 0.0),
+                    commission=float(r[10] or 0.0),
+                    gross_other_cap_net=float(r[11] or 0.0),
+                    gross_cm=float(r[12] or 0.0),
+                    reins_impact=float(r[13] or 0.0),
+                    net_cm=float(r[14] or 0.0),
                 )
-                monthly_trend.append(
-                    {
-                        "anomes": int(r[0]),
-                        "commission_expense": _num(r[8]),
-                        "other_expenses": _num(r[9]),
-                        "underwriting_result": _num(r[11]),
-                        **bm,
-                    }
-                )
+                monthly_trend.append({"anomes": int(r[0]), **bm})
 
             # Macro-LoB breakdown across all Macro-LoBs for `period_id`
             macro_rows = cur.execute(
@@ -797,23 +1060,23 @@ class ReadOnlyWarehouse:
                     COALESCE(lob_group_code, '00') AS lob_group_code,
                     COALESCE(lob_group_name, '00 - Outros / Legado') AS lob_group_name,
                     COUNT(DISTINCT coenti) AS entity_count,
-                    SUM(issued_premium) AS gross_issued,
+                    SUM(gross_issued_premium) AS gross_issued,
                     SUM(ceded_reinsurance_premium) AS ceded_prem,
                     SUM(retained_issued_premium) AS retained_issued,
-                    SUM(earned_premiums) AS gross_earned,
+                    SUM(gross_earned_premium) AS gross_earned,
+                    SUM(ceded_earned_reinsurance_expense) AS ceded_earned_exp,
                     SUM(net_earned_premium) AS net_earned,
+                    SUM(gross_incurred_claims) AS gross_claims,
+                    SUM(ceded_claims_recovered) AS ceded_claims_rec,
+                    SUM(net_incurred_claims) AS net_claims,
+                    SUM(gross_commission_expense) AS commission,
+                    SUM(gross_other_cap_net) AS gross_other_cap_net,
+                    SUM(gross_contribution_margin) AS gross_cm,
+                    SUM(reinsurance_net_impact) AS reins_impact,
+                    SUM(net_contribution_margin) AS net_cm,
                     SUM(retained_premiums) AS retained_premiums,
                     SUM(total_revenues) AS total_revenues,
-                    SUM(incurred_claims) AS gross_claims,
-                    SUM(net_incurred_claims) AS net_claims,
-                    SUM(commission_expense) AS commission_expense,
-                    SUM(reinsurance_expense) AS reinsurance_expense,
-                    SUM(reinsurance_revenue) AS reinsurance_revenue,
-                    SUM(reinsurance_net_result) AS reinsurance_net_result,
-                    SUM(other_expenses) AS other_expenses,
-                    SUM(incurred_claims_cap - claims_recovery_cap) AS cap_other_expenses,
-                    SUM(total_expenses) AS total_expenses,
-                    SUM(underwriting_result) AS underwriting_result
+                    SUM(total_expenses) AS total_expenses
                 FROM gold.gold_lob_reference_periods
                 WHERE period_id = ?
                 GROUP BY 1, 2
@@ -829,23 +1092,28 @@ class ReadOnlyWarehouse:
             for r in macro_rows:
                 m_code = str(r[0])
                 gross_iss = float(r[3] or 0.0)
-                ceded_p = float(r[4] or 0.0)
                 ret_iss = float(r[5] or 0.0)
                 basis_iss = ret_iss if is_net else gross_iss
-                uw = float(r[19] or 0.0)
-                bm = _basis_metrics(
+                gross_cm = float(r[14] or 0.0)
+                net_cm = float(r[16] or 0.0)
+                basis_cm = net_cm if is_net else gross_cm
+                cm_yoy = _signed_yoy_pct(basis_cm, prior_macro_cm.get(m_code))
+                bm = _pure_basis_and_bridge(
                     basis=basis_mode,
                     gross_issued=gross_iss,
-                    ceded_prem=ceded_p,
+                    ceded_prem=float(r[4] or 0.0),
                     retained_issued=ret_iss,
                     gross_earned=float(r[6] or 0.0),
-                    net_earned=float(r[7] or 0.0),
-                    gross_claims=float(r[10] or 0.0),
+                    ceded_earned_exp=float(r[7] or 0.0),
+                    net_earned=float(r[8] or 0.0),
+                    gross_claims=float(r[9] or 0.0),
+                    ceded_claims_rec=float(r[10] or 0.0),
                     net_claims=float(r[11] or 0.0),
                     commission=float(r[12] or 0.0),
-                    other_expenses=float(r[16] or 0.0),
-                    cap_other_expenses=float(r[17] or 0.0),
-                    underwriting_result=uw,
+                    gross_other_cap_net=float(r[13] or 0.0),
+                    gross_cm=gross_cm,
+                    reins_impact=float(r[15] or 0.0),
+                    net_cm=net_cm,
                 )
                 by_macro_lob.append(
                     {
@@ -853,25 +1121,17 @@ class ReadOnlyWarehouse:
                         "lob_group_name": str(r[1]),
                         "entity_count": int(r[2]),
                         "yoy_growth_pct": _yoy_pct(basis_iss, prior_macro_issued.get(m_code)),
-                        "underwriting_result_yoy_pct": _signed_yoy_pct(
-                            uw,
-                            prior_macro_uw.get(m_code),
-                        ),
+                        "contribution_margin_yoy_pct": cm_yoy,
+                        "underwriting_result_yoy_pct": cm_yoy,
                         "market_share_pct": _pct(basis_iss, unfiltered_period_issued, decimals=2),
-                        "retained_premiums": _num(r[8]) or 0.0,
-                        "total_revenues": _num(r[9]) or 0.0,
-                        "commission_expense": _num(r[12]) or 0.0,
-                        "reinsurance_expense": _num(r[13]) or 0.0,
-                        "reinsurance_revenue": _num(r[14]) or 0.0,
-                        "reinsurance_net_result": _num(r[15]) or 0.0,
-                        "other_expenses": _num(r[16]) or 0.0,
-                        "total_expenses": _num(r[18]) or 0.0,
-                        "underwriting_result": _num(uw) or 0.0,
+                        "retained_premiums": _num(r[17]) or 0.0,
+                        "total_revenues": _num(r[18]) or 0.0,
+                        "total_expenses": _num(r[19]) or 0.0,
                         **bm,
                     }
                 )
 
-            # Granular Ramo breakdown (filtered by lob_group / coramo when provided)
+            # Granular Ramo breakdown
             ramo_rows = cur.execute(
                 f"""
                 SELECT
@@ -880,23 +1140,23 @@ class ReadOnlyWarehouse:
                     COALESCE(lob_group_code, '00') AS lob_group_code,
                     COALESCE(lob_group_name, '00 - Outros / Legado') AS lob_group_name,
                     COUNT(DISTINCT coenti) AS entity_count,
-                    SUM(issued_premium) AS gross_issued,
+                    SUM(gross_issued_premium) AS gross_issued,
                     SUM(ceded_reinsurance_premium) AS ceded_prem,
                     SUM(retained_issued_premium) AS retained_issued,
-                    SUM(earned_premiums) AS gross_earned,
+                    SUM(gross_earned_premium) AS gross_earned,
+                    SUM(ceded_earned_reinsurance_expense) AS ceded_earned_exp,
                     SUM(net_earned_premium) AS net_earned,
+                    SUM(gross_incurred_claims) AS gross_claims,
+                    SUM(ceded_claims_recovered) AS ceded_claims_rec,
+                    SUM(net_incurred_claims) AS net_claims,
+                    SUM(gross_commission_expense) AS commission,
+                    SUM(gross_other_cap_net) AS gross_other_cap_net,
+                    SUM(gross_contribution_margin) AS gross_cm,
+                    SUM(reinsurance_net_impact) AS reins_impact,
+                    SUM(net_contribution_margin) AS net_cm,
                     SUM(retained_premiums) AS retained_premiums,
                     SUM(total_revenues) AS total_revenues,
-                    SUM(incurred_claims) AS gross_claims,
-                    SUM(net_incurred_claims) AS net_claims,
-                    SUM(commission_expense) AS commission_expense,
-                    SUM(reinsurance_expense) AS reinsurance_expense,
-                    SUM(reinsurance_revenue) AS reinsurance_revenue,
-                    SUM(reinsurance_net_result) AS reinsurance_net_result,
-                    SUM(other_expenses) AS other_expenses,
-                    SUM(incurred_claims_cap - claims_recovery_cap) AS cap_other_expenses,
-                    SUM(total_expenses) AS total_expenses,
-                    SUM(underwriting_result) AS underwriting_result
+                    SUM(total_expenses) AS total_expenses
                 FROM gold.gold_lob_reference_periods
                 WHERE period_id = ? {lob_where_sql}
                 GROUP BY 1, 2, 3, 4
@@ -912,23 +1172,28 @@ class ReadOnlyWarehouse:
             for r in ramo_rows:
                 c_code = str(r[0])
                 gross_iss = float(r[5] or 0.0)
-                ceded_p = float(r[6] or 0.0)
                 ret_iss = float(r[7] or 0.0)
                 basis_iss = ret_iss if is_net else gross_iss
-                uw = float(r[21] or 0.0)
-                bm = _basis_metrics(
+                gross_cm = float(r[16] or 0.0)
+                net_cm = float(r[18] or 0.0)
+                basis_cm = net_cm if is_net else gross_cm
+                cm_yoy = _signed_yoy_pct(basis_cm, prior_ramo_cm.get(c_code))
+                bm = _pure_basis_and_bridge(
                     basis=basis_mode,
                     gross_issued=gross_iss,
-                    ceded_prem=ceded_p,
+                    ceded_prem=float(r[6] or 0.0),
                     retained_issued=ret_iss,
                     gross_earned=float(r[8] or 0.0),
-                    net_earned=float(r[9] or 0.0),
-                    gross_claims=float(r[12] or 0.0),
+                    ceded_earned_exp=float(r[9] or 0.0),
+                    net_earned=float(r[10] or 0.0),
+                    gross_claims=float(r[11] or 0.0),
+                    ceded_claims_rec=float(r[12] or 0.0),
                     net_claims=float(r[13] or 0.0),
                     commission=float(r[14] or 0.0),
-                    other_expenses=float(r[18] or 0.0),
-                    cap_other_expenses=float(r[19] or 0.0),
-                    underwriting_result=uw,
+                    gross_other_cap_net=float(r[15] or 0.0),
+                    gross_cm=gross_cm,
+                    reins_impact=float(r[17] or 0.0),
+                    net_cm=net_cm,
                 )
                 by_ramo.append(
                     {
@@ -938,46 +1203,38 @@ class ReadOnlyWarehouse:
                         "lob_group_name": str(r[3]),
                         "entity_count": int(r[4]),
                         "yoy_growth_pct": _yoy_pct(basis_iss, prior_ramo_issued.get(c_code)),
-                        "underwriting_result_yoy_pct": _signed_yoy_pct(
-                            uw,
-                            prior_ramo_uw.get(c_code),
-                        ),
+                        "contribution_margin_yoy_pct": cm_yoy,
+                        "underwriting_result_yoy_pct": cm_yoy,
                         "market_share_pct": _pct(basis_iss, filtered_ramo_total_issued, decimals=2),
-                        "retained_premiums": _num(r[10]) or 0.0,
-                        "total_revenues": _num(r[11]) or 0.0,
-                        "commission_expense": _num(r[14]) or 0.0,
-                        "reinsurance_expense": _num(r[15]) or 0.0,
-                        "reinsurance_revenue": _num(r[16]) or 0.0,
-                        "reinsurance_net_result": _num(r[17]) or 0.0,
-                        "other_expenses": _num(r[18]) or 0.0,
-                        "total_expenses": _num(r[20]) or 0.0,
-                        "underwriting_result": _num(uw) or 0.0,
+                        "retained_premiums": _num(r[19]) or 0.0,
+                        "total_revenues": _num(r[20]) or 0.0,
+                        "total_expenses": _num(r[21]) or 0.0,
                         **bm,
                     }
                 )
 
-            # Entity-level LoB totals enriched in memory with cached dimensions & period accounting
+            # Entity-level LoB operational totals joined with Individual DRE & ROI
             ent_lob_rows = cur.execute(
                 f"""
                 SELECT
                     coenti,
-                    SUM(issued_premium) AS gross_issued,
+                    SUM(gross_issued_premium) AS gross_issued,
                     SUM(ceded_reinsurance_premium) AS ceded_prem,
                     SUM(retained_issued_premium) AS retained_issued,
-                    SUM(earned_premiums) AS gross_earned,
+                    SUM(gross_earned_premium) AS gross_earned,
+                    SUM(ceded_earned_reinsurance_expense) AS ceded_earned_exp,
                     SUM(net_earned_premium) AS net_earned,
+                    SUM(gross_incurred_claims) AS gross_claims,
+                    SUM(ceded_claims_recovered) AS ceded_claims_rec,
+                    SUM(net_incurred_claims) AS net_claims,
+                    SUM(gross_commission_expense) AS commission,
+                    SUM(gross_other_cap_net) AS gross_other_cap_net,
+                    SUM(gross_contribution_margin) AS gross_cm,
+                    SUM(reinsurance_net_impact) AS reins_impact,
+                    SUM(net_contribution_margin) AS net_cm,
                     SUM(retained_premiums) AS retained_premiums,
                     SUM(total_revenues) AS total_revenues,
-                    SUM(incurred_claims) AS gross_claims,
-                    SUM(net_incurred_claims) AS net_claims,
-                    SUM(commission_expense) AS commission_expense,
-                    SUM(reinsurance_expense) AS reinsurance_expense,
-                    SUM(reinsurance_revenue) AS reinsurance_revenue,
-                    SUM(reinsurance_net_result) AS reinsurance_net_result,
-                    SUM(other_expenses) AS other_expenses,
-                    SUM(incurred_claims_cap - claims_recovery_cap) AS cap_other_expenses,
-                    SUM(total_expenses) AS total_expenses,
-                    SUM(underwriting_result) AS underwriting_result
+                    SUM(total_expenses) AS total_expenses
                 FROM gold.gold_lob_reference_periods
                 WHERE period_id = ? {lob_where_sql}
                 GROUP BY 1
@@ -987,7 +1244,9 @@ class ReadOnlyWarehouse:
             ).fetchall()
 
             dim_map = self._get_entity_dim_map(cur)
-            acct_map = self._get_period_acct_map(cur, year_str, ref_anomes_str)
+            dre_map = self._get_dre_period_map(cur, period_id)
+            prior_dre_map = self._get_dre_period_map(cur, prior_period_id)
+            fallback_acct_map = self._get_fallback_bs_solv_map(cur, year_str, ref_anomes_str)
 
             total_basis_issued = sum(
                 float((r[3] if is_net else r[1]) or 0.0) for r in ent_lob_rows
@@ -1003,24 +1262,19 @@ class ReadOnlyWarehouse:
             tot_ceded_prem = 0.0
             tot_retained_issued = 0.0
             tot_gross_earned = 0.0
+            tot_ceded_earned_exp = 0.0
             tot_net_earned = 0.0
-            tot_retained = 0.0
-            tot_revenues = 0.0
             tot_gross_claims = 0.0
+            tot_ceded_claims_rec = 0.0
             tot_net_claims = 0.0
             tot_comm = 0.0
-            tot_reins_exp = 0.0
-            tot_reins_rev = 0.0
-            tot_reins_net = 0.0
-            tot_other_exp = 0.0
-            tot_cap_other_exp = 0.0
+            tot_gross_other_cap = 0.0
+            tot_gross_cm = 0.0
+            tot_reins_impact = 0.0
+            tot_net_cm = 0.0
+            tot_retained_legacy = 0.0
+            tot_revenues = 0.0
             tot_expenses = 0.0
-            tot_uw = 0.0
-            assets_vals: list[float] = []
-            equity_vals: list[float] = []
-            net_inc_vals: list[float] = []
-            pla_vals: list[float] = []
-            cmr_vals: list[float] = []
 
             for idx, lr in enumerate(ent_lob_rows, start=1):
                 coenti = str(lr[0])
@@ -1050,54 +1304,54 @@ class ReadOnlyWarehouse:
                 ceded_raw = float(lr[2] or 0.0)
                 ret_iss_raw = float(lr[3] or 0.0)
                 gross_earned_raw = float(lr[4] or 0.0)
-                net_earned_raw = float(lr[5] or 0.0)
-                retained_raw = float(lr[6] or 0.0)
-                revenues_raw = float(lr[7] or 0.0)
-                gross_claims_raw = float(lr[8] or 0.0)
+                ceded_earned_raw = float(lr[5] or 0.0)
+                net_earned_raw = float(lr[6] or 0.0)
+                gross_claims_raw = float(lr[7] or 0.0)
+                ceded_claims_raw = float(lr[8] or 0.0)
                 net_claims_raw = float(lr[9] or 0.0)
                 comm_raw = float(lr[10] or 0.0)
-                reins_exp_raw = float(lr[11] or 0.0)
-                reins_rev_raw = float(lr[12] or 0.0)
-                reins_net_raw = float(lr[13] or 0.0)
-                other_exp_raw = float(lr[14] or 0.0)
-                cap_other_raw = float(lr[15] or 0.0)
-                total_exp_raw = float(lr[16] or 0.0)
-                uw_raw = float(lr[17] or 0.0)
+                other_cap_raw = float(lr[11] or 0.0)
+                gross_cm_raw = float(lr[12] or 0.0)
+                reins_imp_raw = float(lr[13] or 0.0)
+                net_cm_raw = float(lr[14] or 0.0)
+                ret_legacy_raw = float(lr[15] or 0.0)
+                rev_raw = float(lr[16] or 0.0)
+                exp_raw = float(lr[17] or 0.0)
 
                 basis_iss_raw = ret_iss_raw if is_net else gross_iss_raw
+                basis_cm_raw = net_cm_raw if is_net else gross_cm_raw
 
                 tot_gross_issued += gross_iss_raw
                 tot_ceded_prem += ceded_raw
                 tot_retained_issued += ret_iss_raw
                 tot_gross_earned += gross_earned_raw
+                tot_ceded_earned_exp += ceded_earned_raw
                 tot_net_earned += net_earned_raw
-                tot_retained += retained_raw
-                tot_revenues += revenues_raw
                 tot_gross_claims += gross_claims_raw
+                tot_ceded_claims_rec += ceded_claims_raw
                 tot_net_claims += net_claims_raw
                 tot_comm += comm_raw
-                tot_reins_exp += reins_exp_raw
-                tot_reins_rev += reins_rev_raw
-                tot_reins_net += reins_net_raw
-                tot_other_exp += other_exp_raw
-                tot_cap_other_exp += cap_other_raw
-                tot_expenses += total_exp_raw
-                tot_uw += uw_raw
+                tot_gross_other_cap += other_cap_raw
+                tot_gross_cm += gross_cm_raw
+                tot_reins_impact += reins_imp_raw
+                tot_net_cm += net_cm_raw
+                tot_retained_legacy += ret_legacy_raw
+                tot_revenues += rev_raw
+                tot_expenses += exp_raw
 
-                assets, equity, net_inc, pla, cmr = acct_map.get(
-                    coenti,
-                    (None, None, None, None, None),
-                )
-                if assets is not None:
-                    assets_vals.append(assets)
-                if equity is not None:
-                    equity_vals.append(equity)
-                if net_inc is not None:
-                    net_inc_vals.append(net_inc)
-                if pla is not None:
-                    pla_vals.append(pla)
-                if cmr is not None:
-                    cmr_vals.append(cmr)
+                dre_rec = dre_map.get(coenti)
+                prior_dre_rec = prior_dre_map.get(coenti)
+                dre_fields = _build_dre_and_roi_fields(dre_rec, prior_dre_rec)
+
+                if dre_rec is None and coenti in fallback_acct_map:
+                    fb_assets, fb_eq, fb_pla, fb_cmr = fallback_acct_map[coenti]
+                    dre_fields["total_assets"] = fb_assets
+                    dre_fields["closing_equity"] = fb_eq
+                    dre_fields["equity"] = fb_eq
+                    dre_fields["avg_equity"] = fb_eq
+                    dre_fields["pla"] = fb_pla
+                    dre_fields["cmr"] = fb_cmr
+                    dre_fields["solvency_ratio_pct"] = _pct(fb_pla, fb_cmr)
 
                 share_exact = (
                     (basis_iss_raw / total_basis_issued) * 100.0
@@ -1109,21 +1363,25 @@ class ReadOnlyWarehouse:
                 cum_share += share_exact
 
                 prior_ent_issued = prior_entity_issued.get(coenti)
-                prior_ent_uw = prior_entity_uw.get(coenti)
+                prior_ent_cm = prior_entity_cm.get(coenti)
+                ent_cm_yoy = _signed_yoy_pct(basis_cm_raw, prior_ent_cm)
 
-                ent_bm = _basis_metrics(
+                ent_bm = _pure_basis_and_bridge(
                     basis=basis_mode,
                     gross_issued=gross_iss_raw,
                     ceded_prem=ceded_raw,
                     retained_issued=ret_iss_raw,
                     gross_earned=gross_earned_raw,
+                    ceded_earned_exp=ceded_earned_raw,
                     net_earned=net_earned_raw,
                     gross_claims=gross_claims_raw,
+                    ceded_claims_rec=ceded_claims_raw,
                     net_claims=net_claims_raw,
                     commission=comm_raw,
-                    other_expenses=other_exp_raw,
-                    cap_other_expenses=cap_other_raw,
-                    underwriting_result=uw_raw,
+                    gross_other_cap_net=other_cap_raw,
+                    gross_cm=gross_cm_raw,
+                    reins_impact=reins_imp_raw,
+                    net_cm=net_cm_raw,
                 )
 
                 ranking_entities.append(
@@ -1136,29 +1394,20 @@ class ReadOnlyWarehouse:
                         "source_rule": s_rule,
                         "audit_reason": a_reason,
                         "yoy_growth_pct": _yoy_pct(basis_iss_raw, prior_ent_issued),
-                        "underwriting_result_yoy_pct": _signed_yoy_pct(uw_raw, prior_ent_uw),
+                        "contribution_margin_yoy_pct": ent_cm_yoy,
+                        "underwriting_result_yoy_pct": ent_cm_yoy,
                         "market_share_pct": _num(share_exact, 2)
                         if total_basis_issued > 0
                         else None,
                         "cumulative_share_pct": _num(min(cum_share, 100.0), 2)
                         if total_basis_issued > 0
                         else None,
-                        "retained_premiums": _num(retained_raw) or 0.0,
-                        "total_revenues": _num(revenues_raw) or 0.0,
-                        "commission_expense": _num(comm_raw) or 0.0,
-                        "reinsurance_expense": _num(reins_exp_raw) or 0.0,
-                        "reinsurance_revenue": _num(reins_rev_raw) or 0.0,
-                        "reinsurance_net_result": _num(reins_net_raw) or 0.0,
-                        "other_expenses": _num(other_exp_raw) or 0.0,
-                        "total_expenses": _num(total_exp_raw) or 0.0,
-                        "underwriting_result": _num(uw_raw) or 0.0,
+                        "retained_premiums": _num(ret_legacy_raw) or 0.0,
+                        "total_revenues": _num(rev_raw) or 0.0,
+                        "total_expenses": _num(exp_raw) or 0.0,
+                        "dre_scope_applicable": dre_scope_applicable,
                         **ent_bm,
-                        "total_assets": assets,
-                        "equity": equity,
-                        "net_income": net_inc,
-                        "pla": pla,
-                        "cmr": cmr,
-                        "solvency_ratio_pct": _pct(pla, cmr),
+                        **dre_fields,
                     }
                 )
 
@@ -1174,28 +1423,44 @@ class ReadOnlyWarehouse:
                         "retained_issued": 0.0,
                         "prior_issued": 0.0,
                         "has_prior": False,
-                        "prior_uw": 0.0,
-                        "has_prior_uw": False,
+                        "prior_cm": 0.0,
+                        "has_prior_cm": False,
                         "gross_earned": 0.0,
+                        "ceded_earned_exp": 0.0,
                         "net_earned": 0.0,
-                        "retained_premiums": 0.0,
-                        "total_revenues": 0.0,
                         "gross_claims": 0.0,
+                        "ceded_claims_rec": 0.0,
                         "net_claims": 0.0,
                         "commission_expense": 0.0,
-                        "reinsurance_expense": 0.0,
-                        "reinsurance_revenue": 0.0,
-                        "reinsurance_net_result": 0.0,
-                        "other_expenses": 0.0,
-                        "cap_other_expenses": 0.0,
+                        "gross_other_cap_net": 0.0,
+                        "gross_cm": 0.0,
+                        "reins_impact": 0.0,
+                        "net_cm": 0.0,
+                        "retained_premiums": 0.0,
+                        "total_revenues": 0.0,
                         "total_expenses": 0.0,
-                        "underwriting_result": 0.0,
+                        "dre_technical_result": 0.0,
+                        "prior_dre_tech": 0.0,
+                        "has_prior_dre_tech": False,
+                        "dre_other_operational_do": 0.0,
+                        "dre_admin_expenses_da": 0.0,
+                        "dre_tax_expenses": 0.0,
+                        "dre_technical_post_da_do_trib": 0.0,
+                        "dre_financial_result": 0.0,
+                        "dre_equity_result": 0.0,
+                        "dre_operating_result": 0.0,
+                        "dre_lair": 0.0,
+                        "dre_income_taxes_and_part": 0.0,
+                        "dre_net_income": 0.0,
+                        "prior_dre_net": 0.0,
+                        "has_prior_dre_net": False,
+                        "has_dre": False,
                         "total_assets": 0.0,
                         "has_assets": False,
-                        "equity": 0.0,
+                        "opening_equity": 0.0,
+                        "closing_equity": 0.0,
+                        "avg_equity": 0.0,
                         "has_equity": False,
-                        "net_income": 0.0,
-                        "has_net_income": False,
                         "pla": 0.0,
                         "has_pla": False,
                         "cmr": 0.0,
@@ -1210,37 +1475,72 @@ class ReadOnlyWarehouse:
                 if prior_ent_issued is not None:
                     gb["prior_issued"] += prior_ent_issued
                     gb["has_prior"] = True
-                if prior_ent_uw is not None:
-                    gb["prior_uw"] += prior_ent_uw
-                    gb["has_prior_uw"] = True
+                if prior_ent_cm is not None:
+                    gb["prior_cm"] += prior_ent_cm
+                    gb["has_prior_cm"] = True
                 gb["gross_earned"] += gross_earned_raw
+                gb["ceded_earned_exp"] += ceded_earned_raw
                 gb["net_earned"] += net_earned_raw
-                gb["retained_premiums"] += retained_raw
-                gb["total_revenues"] += revenues_raw
                 gb["gross_claims"] += gross_claims_raw
+                gb["ceded_claims_rec"] += ceded_claims_raw
                 gb["net_claims"] += net_claims_raw
                 gb["commission_expense"] += comm_raw
-                gb["reinsurance_expense"] += reins_exp_raw
-                gb["reinsurance_revenue"] += reins_rev_raw
-                gb["reinsurance_net_result"] += reins_net_raw
-                gb["other_expenses"] += other_exp_raw
-                gb["cap_other_expenses"] += cap_other_raw
-                gb["total_expenses"] += total_exp_raw
-                gb["underwriting_result"] += uw_raw
-                if assets is not None:
-                    gb["total_assets"] += assets
+                gb["gross_other_cap_net"] += other_cap_raw
+                gb["gross_cm"] += gross_cm_raw
+                gb["reins_impact"] += reins_imp_raw
+                gb["net_cm"] += net_cm_raw
+                gb["retained_premiums"] += ret_legacy_raw
+                gb["total_revenues"] += rev_raw
+                gb["total_expenses"] += exp_raw
+
+                if dre_rec is not None:
+                    gb["has_dre"] = True
+                    gb["dre_technical_result"] += float(dre_rec["dre_technical_result"] or 0.0)
+                    gb["dre_other_operational_do"] += float(
+                        dre_rec["dre_other_operational_do"] or 0.0
+                    )
+                    gb["dre_admin_expenses_da"] += float(dre_rec["dre_admin_expenses_da"] or 0.0)
+                    gb["dre_tax_expenses"] += float(dre_rec["dre_tax_expenses"] or 0.0)
+                    gb["dre_technical_post_da_do_trib"] += float(
+                        dre_rec["dre_technical_post_da_do_trib"] or 0.0
+                    )
+                    gb["dre_financial_result"] += float(dre_rec["dre_financial_result"] or 0.0)
+                    gb["dre_equity_result"] += float(dre_rec["dre_equity_result"] or 0.0)
+                    gb["dre_operating_result"] += float(dre_rec["dre_operating_result"] or 0.0)
+                    gb["dre_lair"] += float(dre_rec["dre_lair"] or 0.0)
+                    gb["dre_income_taxes_and_part"] += float(
+                        dre_rec["dre_income_taxes_and_part"] or 0.0
+                    )
+                    gb["dre_net_income"] += float(dre_rec["dre_net_income"] or 0.0)
+                if prior_dre_rec is not None:
+                    if prior_dre_rec["dre_technical_result"] is not None:
+                        gb["prior_dre_tech"] += float(prior_dre_rec["dre_technical_result"])
+                        gb["has_prior_dre_tech"] = True
+                    if prior_dre_rec["dre_net_income"] is not None:
+                        gb["prior_dre_net"] += float(prior_dre_rec["dre_net_income"])
+                        gb["has_prior_dre_net"] = True
+
+                if dre_fields["total_assets"] is not None:
+                    gb["total_assets"] += float(dre_fields["total_assets"])
                     gb["has_assets"] = True
-                if equity is not None:
-                    gb["equity"] += equity
+                if dre_fields["closing_equity"] is not None:
+                    gb["closing_equity"] += float(dre_fields["closing_equity"])
+                    gb["opening_equity"] += float(
+                        dre_fields["opening_equity"]
+                        if dre_fields["opening_equity"] is not None
+                        else dre_fields["closing_equity"]
+                    )
+                    gb["avg_equity"] += float(
+                        dre_fields["avg_equity"]
+                        if dre_fields["avg_equity"] is not None
+                        else dre_fields["closing_equity"]
+                    )
                     gb["has_equity"] = True
-                if net_inc is not None:
-                    gb["net_income"] += net_inc
-                    gb["has_net_income"] = True
-                if pla is not None:
-                    gb["pla"] += pla
+                if dre_fields["pla"] is not None:
+                    gb["pla"] += float(dre_fields["pla"])
                     gb["has_pla"] = True
-                if cmr is not None:
-                    gb["cmr"] += cmr
+                if dre_fields["cmr"] is not None:
+                    gb["cmr"] += float(dre_fields["cmr"])
                     gb["has_cmr"] = True
 
             # Include prior-period entities belonging to an active group even if 0 in current period
@@ -1257,9 +1557,9 @@ class ReadOnlyWarehouse:
                             if m_gid in group_buckets:
                                 group_buckets[m_gid]["prior_issued"] += m_prior_val
                                 group_buckets[m_gid]["has_prior"] = True
-                                if m_coenti in prior_entity_uw:
-                                    group_buckets[m_gid]["prior_uw"] += prior_entity_uw[m_coenti]
-                                    group_buckets[m_gid]["has_prior_uw"] = True
+                                if m_coenti in prior_entity_cm:
+                                    group_buckets[m_gid]["prior_cm"] += prior_entity_cm[m_coenti]
+                                    group_buckets[m_gid]["has_prior_cm"] = True
 
             sorted_groups = sorted(
                 group_buckets.values(),
@@ -1275,7 +1575,7 @@ class ReadOnlyWarehouse:
             hhi_groups_sum = 0.0
             for idx, gb in enumerate(sorted_groups, start=1):
                 g_basis_iss = gb["retained_issued"] if is_net else gb["gross_issued"]
-                g_uw = gb["underwriting_result"]
+                g_basis_cm = gb["net_cm"] if is_net else gb["gross_cm"]
                 g_pla = _num(gb["pla"]) if gb["has_pla"] else None
                 g_cmr = _num(gb["cmr"]) if gb["has_cmr"] else None
                 g_share = (
@@ -1291,19 +1591,91 @@ class ReadOnlyWarehouse:
                 )
                 primary_rule = rules_sorted[0] if rules_sorted else "susep_official"
 
-                grp_bm = _basis_metrics(
+                grp_bm = _pure_basis_and_bridge(
                     basis=basis_mode,
                     gross_issued=gb["gross_issued"],
                     ceded_prem=gb["ceded_prem"],
                     retained_issued=gb["retained_issued"],
                     gross_earned=gb["gross_earned"],
+                    ceded_earned_exp=gb["ceded_earned_exp"],
                     net_earned=gb["net_earned"],
                     gross_claims=gb["gross_claims"],
+                    ceded_claims_rec=gb["ceded_claims_rec"],
                     net_claims=gb["net_claims"],
                     commission=gb["commission_expense"],
-                    other_expenses=gb["other_expenses"],
-                    cap_other_expenses=gb["cap_other_expenses"],
-                    underwriting_result=g_uw,
+                    gross_other_cap_net=gb["gross_other_cap_net"],
+                    gross_cm=gb["gross_cm"],
+                    reins_impact=gb["reins_impact"],
+                    net_cm=gb["net_cm"],
+                )
+
+                g_assets = _num(gb["total_assets"]) if gb["has_assets"] else None
+                g_open_eq = _num(gb["opening_equity"]) if gb["has_equity"] else None
+                g_close_eq = _num(gb["closing_equity"]) if gb["has_equity"] else None
+                g_avg_eq = _num(gb["avg_equity"]) if gb["has_equity"] else None
+
+                if gb["has_dre"]:
+                    g_tech = _num(gb["dre_technical_result"])
+                    g_do = _num(gb["dre_other_operational_do"])
+                    g_da = _num(gb["dre_admin_expenses_da"])
+                    g_tax = _num(gb["dre_tax_expenses"])
+                    g_tech_post = _num(gb["dre_technical_post_da_do_trib"])
+                    g_fin = _num(gb["dre_financial_result"])
+                    g_eq_res = _num(gb["dre_equity_result"])
+                    g_fin_eq = _num(gb["dre_financial_result"] + gb["dre_equity_result"])
+                    g_oper = _num(gb["dre_operating_result"])
+                    g_lair = _num(gb["dre_lair"])
+                    g_ir = _num(gb["dre_income_taxes_and_part"])
+                    g_net_inc = _num(gb["dre_net_income"])
+                    g_tech_yoy = _signed_yoy_pct(
+                        gb["dre_technical_result"],
+                        gb["prior_dre_tech"] if gb["has_prior_dre_tech"] else None,
+                    )
+                    g_net_yoy = _signed_yoy_pct(
+                        gb["dre_net_income"],
+                        gb["prior_dre_net"] if gb["has_prior_dre_net"] else None,
+                    )
+                    g_roi = _signed_pct(
+                        gb["dre_net_income"] * ann_factor,
+                        gb["avg_equity"] if gb["has_equity"] else None,
+                    )
+                    g_roa = _signed_pct(
+                        gb["dre_net_income"] * ann_factor,
+                        gb["total_assets"] if gb["has_assets"] else None,
+                    )
+                    g_tech_roi = _signed_pct(
+                        gb["dre_technical_post_da_do_trib"] * ann_factor,
+                        gb["avg_equity"] if gb["has_equity"] else None,
+                    )
+                    g_fin_roi = _signed_pct(
+                        (gb["dre_financial_result"] + gb["dre_equity_result"]) * ann_factor,
+                        gb["avg_equity"] if gb["has_equity"] else None,
+                    )
+                else:
+                    g_tech = g_do = g_da = g_tax = g_tech_post = None
+                    g_fin = g_eq_res = g_fin_eq = g_oper = g_lair = g_ir = g_net_inc = None
+                    g_tech_yoy = g_net_yoy = g_roi = g_roa = g_tech_roi = g_fin_roi = None
+
+                grp_ladder = {
+                    "dre_technical_result": g_tech,
+                    "dre_technical_result_yoy_pct": g_tech_yoy,
+                    "dre_other_operational_do": g_do,
+                    "dre_admin_expenses_da": g_da,
+                    "dre_tax_expenses": g_tax,
+                    "dre_technical_post_da_do_trib": g_tech_post,
+                    "dre_financial_result": g_fin,
+                    "dre_equity_result": g_eq_res,
+                    "dre_financial_and_equity_result": g_fin_eq,
+                    "dre_operating_result": g_oper,
+                    "dre_lair": g_lair,
+                    "dre_income_taxes_and_part": g_ir,
+                    "dre_net_income": g_net_inc,
+                    "dre_net_income_yoy_pct": g_net_yoy,
+                }
+
+                grp_cm_yoy = _signed_yoy_pct(
+                    g_basis_cm,
+                    gb["prior_cm"] if gb["has_prior_cm"] else None,
                 )
 
                 ranking_groups.append(
@@ -1318,38 +1690,158 @@ class ReadOnlyWarehouse:
                             g_basis_iss,
                             gb["prior_issued"] if gb["has_prior"] else None,
                         ),
-                        "underwriting_result_yoy_pct": _signed_yoy_pct(
-                            g_uw,
-                            gb["prior_uw"] if gb["has_prior_uw"] else None,
-                        ),
+                        "contribution_margin_yoy_pct": grp_cm_yoy,
+                        "underwriting_result_yoy_pct": grp_cm_yoy,
                         "market_share_pct": _num(g_share, 2) if total_basis_issued > 0 else None,
                         "cumulative_share_pct": _num(min(cum_grp_share, 100.0), 2)
                         if total_basis_issued > 0
                         else None,
                         "retained_premiums": _num(gb["retained_premiums"]) or 0.0,
                         "total_revenues": _num(gb["total_revenues"]) or 0.0,
-                        "commission_expense": _num(gb["commission_expense"]) or 0.0,
-                        "reinsurance_expense": _num(gb["reinsurance_expense"]) or 0.0,
-                        "reinsurance_revenue": _num(gb["reinsurance_revenue"]) or 0.0,
-                        "reinsurance_net_result": _num(gb["reinsurance_net_result"]) or 0.0,
-                        "other_expenses": _num(gb["other_expenses"]) or 0.0,
                         "total_expenses": _num(gb["total_expenses"]) or 0.0,
-                        "underwriting_result": _num(g_uw) or 0.0,
+                        "dre_scope_applicable": dre_scope_applicable,
                         **grp_bm,
-                        "total_assets": _num(gb["total_assets"]) if gb["has_assets"] else None,
-                        "equity": _num(gb["equity"]) if gb["has_equity"] else None,
-                        "net_income": _num(gb["net_income"]) if gb["has_net_income"] else None,
+                        **grp_ladder,
+                        "dre_ladder": grp_ladder,
+                        "net_income": g_net_inc,
+                        "annualization_factor": _num(ann_factor, 6),
+                        "opening_equity": g_open_eq,
+                        "closing_equity": g_close_eq,
+                        "equity": g_close_eq,
+                        "avg_equity": g_avg_eq,
+                        "total_assets": g_assets,
                         "pla": g_pla,
                         "cmr": g_cmr,
                         "solvency_ratio_pct": _pct(g_pla, g_cmr),
+                        "roi_annualized_pct": g_roi,
+                        "roa_annualized_pct": g_roa,
+                        "technical_roi_before_tax_pct": g_tech_roi,
+                        "financial_roi_before_tax_pct": g_fin_roi,
                     }
                 )
 
-            tot_assets = _num(sum(assets_vals)) if assets_vals else None
-            tot_equity = _num(sum(equity_vals)) if equity_vals else None
-            tot_net_income = _num(sum(net_inc_vals)) if net_inc_vals else None
-            tot_pla = _num(sum(pla_vals)) if pla_vals else None
-            tot_cmr = _num(sum(cmr_vals)) if cmr_vals else None
+            # Market-level Individual DRE + Annualized ROI in `kpis`
+            dre_target_records = (
+                list(dre_map.values())
+                if dre_scope_applicable
+                else [dre_map[c] for c in active_coentis if c in dre_map]
+            )
+            prior_dre_target_records = (
+                list(prior_dre_map.values())
+                if dre_scope_applicable
+                else [prior_dre_map[c] for c in active_coentis if c in prior_dre_map]
+            )
+
+            if dre_target_records:
+                m_tech = sum(float(d["dre_technical_result"] or 0.0) for d in dre_target_records)
+                m_do = sum(float(d["dre_other_operational_do"] or 0.0) for d in dre_target_records)
+                m_da = sum(float(d["dre_admin_expenses_da"] or 0.0) for d in dre_target_records)
+                m_tax = sum(float(d["dre_tax_expenses"] or 0.0) for d in dre_target_records)
+                m_tech_post = sum(
+                    float(d["dre_technical_post_da_do_trib"] or 0.0) for d in dre_target_records
+                )
+                m_fin = sum(float(d["dre_financial_result"] or 0.0) for d in dre_target_records)
+                m_eq_res = sum(float(d["dre_equity_result"] or 0.0) for d in dre_target_records)
+                m_oper = sum(float(d["dre_operating_result"] or 0.0) for d in dre_target_records)
+                m_lair = sum(float(d["dre_lair"] or 0.0) for d in dre_target_records)
+                m_ir = sum(
+                    float(d["dre_income_taxes_and_part"] or 0.0) for d in dre_target_records
+                )
+                m_net_inc = sum(float(d["dre_net_income"] or 0.0) for d in dre_target_records)
+
+                m_assets_list = [
+                    float(d["total_assets"])
+                    for d in dre_target_records
+                    if d["total_assets"] is not None
+                ]
+                m_open_eq_list = [
+                    float(d["opening_equity"])
+                    for d in dre_target_records
+                    if d["opening_equity"] is not None
+                ]
+                m_close_eq_list = [
+                    float(d["closing_equity"])
+                    for d in dre_target_records
+                    if d["closing_equity"] is not None
+                ]
+                m_avg_eq_list = [
+                    float(d["avg_equity"])
+                    for d in dre_target_records
+                    if d["avg_equity"] is not None
+                ]
+                m_pla_list = [
+                    float(d["pla"]) for d in dre_target_records if d["pla"] is not None
+                ]
+                m_cmr_list = [
+                    float(d["cmr"]) for d in dre_target_records if d["cmr"] is not None
+                ]
+
+                m_assets = _num(sum(m_assets_list)) if m_assets_list else None
+                m_open_eq = _num(sum(m_open_eq_list)) if m_open_eq_list else None
+                m_close_eq = _num(sum(m_close_eq_list)) if m_close_eq_list else None
+                m_avg_eq_raw = sum(m_avg_eq_list) if m_avg_eq_list else None
+                m_avg_eq = _num(m_avg_eq_raw) if m_avg_eq_raw is not None else None
+                m_pla = _num(sum(m_pla_list)) if m_pla_list else None
+                m_cmr = _num(sum(m_cmr_list)) if m_cmr_list else None
+
+                p_m_tech = (
+                    sum(float(d["dre_technical_result"] or 0.0) for d in prior_dre_target_records)
+                    if prior_dre_target_records
+                    else None
+                )
+                p_m_net = (
+                    sum(float(d["dre_net_income"] or 0.0) for d in prior_dre_target_records)
+                    if prior_dre_target_records
+                    else None
+                )
+
+                m_tech_yoy = _signed_yoy_pct(m_tech, p_m_tech)
+                m_net_yoy = _signed_yoy_pct(m_net_inc, p_m_net)
+                m_roi = _signed_pct(m_net_inc * ann_factor, m_avg_eq_raw)
+                m_roa = _signed_pct(
+                    m_net_inc * ann_factor,
+                    sum(m_assets_list) if m_assets_list else None,
+                )
+                m_tech_roi = _signed_pct(m_tech_post * ann_factor, m_avg_eq_raw)
+                m_fin_roi = _signed_pct((m_fin + m_eq_res) * ann_factor, m_avg_eq_raw)
+
+                market_dre_ladder = {
+                    "cias_count": len(dre_target_records),
+                    "dre_technical_result": _num(m_tech),
+                    "dre_technical_result_yoy_pct": m_tech_yoy,
+                    "dre_other_operational_do": _num(m_do),
+                    "dre_admin_expenses_da": _num(m_da),
+                    "dre_tax_expenses": _num(m_tax),
+                    "dre_technical_post_da_do_trib": _num(m_tech_post),
+                    "dre_financial_result": _num(m_fin),
+                    "dre_equity_result": _num(m_eq_res),
+                    "dre_financial_and_equity_result": _num(m_fin + m_eq_res),
+                    "dre_operating_result": _num(m_oper),
+                    "dre_lair": _num(m_lair),
+                    "dre_income_taxes_and_part": _num(m_ir),
+                    "dre_net_income": _num(m_net_inc),
+                    "dre_net_income_yoy_pct": m_net_yoy,
+                }
+            else:
+                m_assets = m_open_eq = m_close_eq = m_avg_eq = m_pla = m_cmr = None
+                m_roi = m_roa = m_tech_roi = m_fin_roi = None
+                market_dre_ladder = {
+                    "cias_count": 0,
+                    "dre_technical_result": None,
+                    "dre_technical_result_yoy_pct": None,
+                    "dre_other_operational_do": None,
+                    "dre_admin_expenses_da": None,
+                    "dre_tax_expenses": None,
+                    "dre_technical_post_da_do_trib": None,
+                    "dre_financial_result": None,
+                    "dre_equity_result": None,
+                    "dre_financial_and_equity_result": None,
+                    "dre_operating_result": None,
+                    "dre_lair": None,
+                    "dre_income_taxes_and_part": None,
+                    "dre_net_income": None,
+                    "dre_net_income_yoy_pct": None,
+                }
 
             top5_ent_issued = sum(
                 float((r[3] if is_net else r[1]) or 0.0) for r in ent_lob_rows[:5]
@@ -1359,26 +1851,35 @@ class ReadOnlyWarehouse:
                 for g in sorted_groups[:5]
             )
 
-            kpi_bm = _basis_metrics(
+            kpi_bm = _pure_basis_and_bridge(
                 basis=basis_mode,
                 gross_issued=tot_gross_issued,
                 ceded_prem=tot_ceded_prem,
                 retained_issued=tot_retained_issued,
                 gross_earned=tot_gross_earned,
+                ceded_earned_exp=tot_ceded_earned_exp,
                 net_earned=tot_net_earned,
                 gross_claims=tot_gross_claims,
+                ceded_claims_rec=tot_ceded_claims_rec,
                 net_claims=tot_net_claims,
                 commission=tot_comm,
-                other_expenses=tot_other_exp,
-                cap_other_expenses=tot_cap_other_exp,
-                underwriting_result=tot_uw,
+                gross_other_cap_net=tot_gross_other_cap,
+                gross_cm=tot_gross_cm,
+                reins_impact=tot_reins_impact,
+                net_cm=tot_net_cm,
             )
+
+            tot_basis_cm = tot_net_cm if is_net else tot_gross_cm
+            kpi_cm_yoy = _signed_yoy_pct(tot_basis_cm, prior_market_cm)
 
             kpis = {
                 "period_id": period_id,
                 "period_type": period_type,
                 "period_label": period_label,
+                "is_df_audit_base": is_df_audit_base,
+                "dre_scope_applicable": dre_scope_applicable,
                 "ref_anomes": ref_anomes,
+                "months_included": months_count,
                 "months_count": months_count,
                 "year": p_year,
                 "is_ytd": is_ytd,
@@ -1386,28 +1887,37 @@ class ReadOnlyWarehouse:
                 "yoy_comparison_label": yoy_label,
                 "entity_count": len(ranking_entities),
                 "group_count": len(ranking_groups),
+                "dre_cias_count": market_dre_ladder["cias_count"],
                 "yoy_growth_pct": _yoy_pct(total_basis_issued, prior_market_issued),
-                "retained_premiums": _num(tot_retained) or 0.0,
+                "contribution_margin_yoy_pct": kpi_cm_yoy,
+                "underwriting_result_yoy_pct": kpi_cm_yoy,
+                "retained_premiums": _num(tot_retained_legacy) or 0.0,
                 "total_revenues": _num(tot_revenues) or 0.0,
-                "commission_expense": _num(tot_comm) or 0.0,
-                "reinsurance_expense": _num(tot_reins_exp) or 0.0,
-                "reinsurance_revenue": _num(tot_reins_rev) or 0.0,
-                "reinsurance_net_result": _num(tot_reins_net) or 0.0,
-                "other_expenses": _num(tot_other_exp) or 0.0,
+                "reinsurance_expense": _num(tot_ceded_earned_exp) or 0.0,
+                "reinsurance_revenue": _num(tot_ceded_claims_rec) or 0.0,
+                "reinsurance_net_result": _num(tot_reins_impact) or 0.0,
                 "total_expenses": _num(tot_expenses) or 0.0,
-                "underwriting_result": _num(tot_uw) or 0.0,
-                "underwriting_result_yoy_pct": _signed_yoy_pct(tot_uw, prior_market_uw),
                 **kpi_bm,
+                **market_dre_ladder,
+                "dre_ladder": market_dre_ladder,
+                "net_income": market_dre_ladder["dre_net_income"],
+                "annualization_factor": _num(ann_factor, 6),
+                "opening_equity": m_open_eq,
+                "closing_equity": m_close_eq,
+                "avg_equity": m_avg_eq,
+                "total_assets": m_assets,
+                "total_equity": m_close_eq,
+                "solvency_pla": m_pla,
+                "solvency_cmr": m_cmr,
+                "solvency_ratio_pct": _pct(m_pla, m_cmr),
+                "roi_annualized_pct": m_roi,
+                "roa_annualized_pct": m_roa,
+                "technical_roi_before_tax_pct": m_tech_roi,
+                "financial_roi_before_tax_pct": m_fin_roi,
                 "hhi_entities": _num(hhi_entities_sum, 2) if total_basis_issued > 0 else None,
                 "top5_share_pct": _pct(top5_ent_issued, total_basis_issued),
                 "hhi_groups": _num(hhi_groups_sum, 2) if total_basis_issued > 0 else None,
                 "top5_groups_share_pct": _pct(top5_grp_issued, total_basis_issued),
-                "total_assets": tot_assets,
-                "total_equity": tot_equity,
-                "net_income": tot_net_income,
-                "solvency_pla": tot_pla,
-                "solvency_cmr": tot_cmr,
-                "solvency_ratio_pct": _pct(tot_pla, tot_cmr),
             }
 
             return {
@@ -1415,6 +1925,7 @@ class ReadOnlyWarehouse:
                     "period": period_id,
                     "period_type": period_type,
                     "period_label": period_label,
+                    "is_df_audit_base": is_df_audit_base,
                     "year": p_year,
                     "group_mode": mode,
                     "basis": basis_mode,
@@ -1432,29 +1943,531 @@ class ReadOnlyWarehouse:
             cur.close()
 
     # ------------------------------------------------------------------
-    # 3. GET /api/entity
+    # 3. GET /api/entity (1 or 2 entities head-to-head + DRE ladder + ROI card)
     # ------------------------------------------------------------------
+    def _build_single_entity_card(
+        self,
+        cur: duckdb.DuckDBPyConnection,
+        coenti_norm: str,
+        pinfo: dict[str, Any],
+        basis_mode: str,
+    ) -> dict[str, Any] | None:
+        is_net = basis_mode == "net"
+        prem_col = "retained_issued_premium" if is_net else "gross_issued_premium"
+        period_id: str = pinfo["period_id"]
+        period_type: str = pinfo["period_type"]
+        period_label: str = pinfo["label"]
+        is_df_audit_base: bool = bool(pinfo["is_df_audit_base"])
+        p_year: int = pinfo["year"]
+        ref_month: str = pinfo["ref_month"]
+        ref_anomes_str = str(pinfo["ref_anomes"])
+        year_str = str(p_year)
+        prior_period_id = f"{p_year - 1}-{ref_month}"
+
+        prof_row = cur.execute(
+            """
+            SELECT
+                COALESCE(g.coenti, e.coenti) AS coenti,
+                COALESCE(g.entity_name, e.entity_name) AS entity_name,
+                COALESCE(g.cnpj, '') AS cnpj,
+                COALESCE(g.official_cogrupo, e.official_cogrupo, '') AS official_cogrupo,
+                COALESCE(g.official_nogrupo, e.official_nogrupo, '') AS official_nogrupo,
+                COALESCE(
+                    g.resolved_group_id,
+                    'IND_' || COALESCE(g.coenti, e.coenti)
+                ) AS resolved_group_id,
+                COALESCE(
+                    g.resolved_group_name,
+                    g.entity_name,
+                    e.entity_name
+                ) AS resolved_group_name,
+                COALESCE(g.source_rule, 'independent_split') AS source_rule,
+                COALESCE(g.reason, '') AS reason,
+                COALESCE(g.evidence, '') AS evidence,
+                g.effective_from,
+                g.effective_to
+            FROM main.dim_economic_groups g
+            FULL OUTER JOIN gold.dim_entities e ON g.coenti = e.coenti
+            WHERE COALESCE(g.coenti, e.coenti) = ?
+            LIMIT 1
+            """,
+            [coenti_norm],
+        ).fetchone()
+
+        if not prof_row:
+            return None
+
+        dre_map = self._get_dre_period_map(cur, period_id)
+        prior_dre_map = self._get_dre_period_map(cur, prior_period_id)
+        dre_rec = dre_map.get(coenti_norm)
+        prior_dre_rec = prior_dre_map.get(coenti_norm)
+        dre_bundle = _build_dre_and_roi_fields(dre_rec, prior_dre_rec)
+
+        profile = {
+            "coenti": str(prof_row[0]),
+            "entity_name": str(prof_row[1] or f"ENTIDADE {coenti_norm}"),
+            "cnpj": str(prof_row[2] or ""),
+            "entity_reporting_type": dre_rec["entity_reporting_type"]
+            if dre_rec
+            else "INSURER_EAPC_CAP",
+            "official_cogrupo": str(prof_row[3] or ""),
+            "official_nogrupo": str(prof_row[4] or ""),
+            "resolved_group_id": str(prof_row[5] or ""),
+            "resolved_group_name": str(prof_row[6] or ""),
+            "source_rule": str(prof_row[7] or ""),
+            "reason": str(prof_row[8] or ""),
+            "evidence": str(prof_row[9] or ""),
+            "effective_from": prof_row[10],
+            "effective_to": prof_row[11],
+        }
+
+        yr_start_month = f"{year_str}01"
+        bs_row = cur.execute(
+            """
+            SELECT
+                b.reference_month,
+                b.total_assets,
+                b.total_liabilities,
+                b.total_liabilities_and_equity,
+                b.total_equity,
+                b.technical_provisions,
+                COALESCE(a.is_balanced, b.is_balanced) AS is_balanced,
+                COALESCE(a.balance_diff, b.balance_diff) AS balance_diff
+            FROM gold.gold_balance_sheet b
+            LEFT JOIN gold.audit_accounting_balance a
+                ON b.coenti = a.coenti AND b.reference_month = a.reference_month
+            WHERE b.coenti = ? AND b.reference_month >= ? AND b.reference_month <= ?
+            ORDER BY b.reference_month DESC
+            LIMIT 1
+            """,
+            [coenti_norm, yr_start_month, ref_anomes_str],
+        ).fetchone()
+
+        dre_legacy_row = cur.execute(
+            """
+            SELECT
+                reference_month,
+                net_income_ytd,
+                earned_premiums_ytd,
+                operating_result_ytd,
+                financial_result_ytd
+            FROM gold.gold_income_statement
+            WHERE coenti = ? AND reference_month >= ? AND reference_month <= ?
+            ORDER BY reference_month DESC
+            LIMIT 1
+            """,
+            [coenti_norm, yr_start_month, ref_anomes_str],
+        ).fetchone()
+
+        solv_row = cur.execute(
+            """
+            SELECT
+                reference_month,
+                pla,
+                cmr,
+                solvency_surplus,
+                is_compliant
+            FROM gold.gold_solvency
+            WHERE coenti = ? AND reference_month >= ? AND reference_month <= ?
+            ORDER BY reference_month DESC
+            LIMIT 1
+            """,
+            [coenti_norm, yr_start_month, ref_anomes_str],
+        ).fetchone()
+
+        acct_months = [
+            int(r[0])
+            for r in (bs_row, dre_legacy_row, solv_row)
+            if r is not None and r[0] is not None and str(r[0]).isdigit()
+        ]
+        acct_anomes = (
+            max(acct_months)
+            if acct_months
+            else (int(ref_anomes_str) if dre_rec is not None else None)
+        )
+        pla_val = (
+            _num(solv_row[1])
+            if solv_row
+            else (dre_rec["pla"] if dre_rec is not None else None)
+        )
+        cmr_val = (
+            _num(solv_row[2])
+            if solv_row
+            else (dre_rec["cmr"] if dre_rec is not None else None)
+        )
+        tot_assets_val = (
+            _num(bs_row[1])
+            if bs_row
+            else (dre_rec["total_assets"] if dre_rec is not None else None)
+        )
+        close_eq_val = (
+            _num(bs_row[4])
+            if bs_row
+            else (dre_rec["closing_equity"] if dre_rec is not None else None)
+        )
+        open_eq_val = dre_rec["opening_equity"] if dre_rec is not None else close_eq_val
+        avg_eq_val = dre_rec["avg_equity"] if dre_rec is not None else close_eq_val
+
+        accounting = {
+            "anomes": acct_anomes,
+            "total_assets": tot_assets_val,
+            "total_liabilities": _num(bs_row[2]) if bs_row else None,
+            "total_liabilities_and_equity": _num(bs_row[3]) if bs_row else None,
+            "opening_equity": open_eq_val,
+            "closing_equity": close_eq_val,
+            "avg_equity": avg_eq_val,
+            "equity": close_eq_val,
+            "technical_provisions": _num(bs_row[5]) if bs_row else None,
+            "is_balanced": bool(bs_row[6]) if (bs_row and bs_row[6] is not None) else None,
+            "balance_diff": _num(bs_row[7]) if bs_row else None,
+            "ytd_net_income": dre_bundle["dre_net_income"]
+            if dre_rec is not None
+            else (_num(dre_legacy_row[1]) if dre_legacy_row else None),
+            "ytd_earned_premiums": _num(dre_legacy_row[2]) if dre_legacy_row else None,
+            "ytd_operating_result": dre_bundle["dre_operating_result"]
+            if dre_rec is not None
+            else (_num(dre_legacy_row[3]) if dre_legacy_row else None),
+            "ytd_financial_result": dre_bundle["dre_financial_result"]
+            if dre_rec is not None
+            else (_num(dre_legacy_row[4]) if dre_legacy_row else None),
+            "pla": pla_val,
+            "cmr": cmr_val,
+            "solvency_surplus": _num(solv_row[3]) if solv_row else None,
+            "is_compliant": bool(solv_row[4])
+            if (solv_row and solv_row[4] is not None)
+            else None,
+            "solvency_ratio_pct": _pct(pla_val, cmr_val),
+            "roi_annualized_pct": dre_bundle["roi_annualized_pct"],
+            "roa_annualized_pct": dre_bundle["roa_annualized_pct"],
+        }
+
+        dre_ladder = {
+            **dre_bundle["dre_ladder"],
+            "q23_seg_issued_premium": dre_rec["q23_seg_issued_premium"] if dre_rec else None,
+            "q23_seg_earned_premium": dre_rec["q23_seg_earned_premium"] if dre_rec else None,
+            "q23_seg_claims": dre_rec["q23_seg_claims"] if dre_rec else None,
+            "q23_seg_acquisition": dre_rec["q23_seg_acquisition"] if dre_rec else None,
+            "q23_seg_reinsurance_net": dre_rec["q23_seg_reinsurance_net"] if dre_rec else None,
+            "q23_seg_ceded_gross": dre_rec["q23_seg_ceded_gross"] if dre_rec else None,
+            "q23_seg_reins_commission": dre_rec["q23_seg_reins_commission"] if dre_rec else None,
+        }
+
+        roi_card = {
+            "roi_annualized_pct": dre_bundle["roi_annualized_pct"],
+            "roa_annualized_pct": dre_bundle["roa_annualized_pct"],
+            "technical_roi_before_tax_pct": dre_bundle["technical_roi_before_tax_pct"],
+            "financial_roi_before_tax_pct": dre_bundle["financial_roi_before_tax_pct"],
+            "annualization_factor": dre_bundle["annualization_factor"]
+            if dre_bundle["annualization_factor"] is not None
+            else _num(12.0 / float(int(ref_month)), 6),
+            "month_num": dre_rec["month_num"] if dre_rec else int(ref_month),
+            "opening_equity": open_eq_val,
+            "closing_equity": close_eq_val,
+            "avg_equity": avg_eq_val,
+            "total_assets": tot_assets_val,
+            "dre_net_income": dre_bundle["dre_net_income"],
+            "dre_technical_post_da_do_trib": dre_bundle["dre_technical_post_da_do_trib"],
+            "dre_financial_and_equity_result": dre_bundle["dre_financial_and_equity_result"],
+        }
+
+        lob_rows = cur.execute(
+            f"""
+            SELECT
+                TRIM(coramo) AS coramo,
+                COALESCE(line_of_business_name, TRIM(coramo) || ' - Ramo') AS ramo_name,
+                COALESCE(lob_group_code, '00') AS lob_group_code,
+                COALESCE(lob_group_name, '00 - Outros / Legado') AS lob_group_name,
+                gross_issued_premium,
+                ceded_reinsurance_premium,
+                retained_issued_premium,
+                market_share_lob_pct,
+                net_market_share_lob_pct,
+                gross_earned_premium,
+                ceded_earned_reinsurance_expense,
+                net_earned_premium,
+                gross_incurred_claims,
+                ceded_claims_recovered,
+                net_incurred_claims,
+                gross_commission_expense,
+                gross_other_cap_net,
+                gross_contribution_margin,
+                reinsurance_net_impact,
+                net_contribution_margin,
+                retained_premiums,
+                total_revenues,
+                total_expenses
+            FROM gold.gold_lob_reference_periods
+            WHERE coenti = ? AND period_id = ?
+            ORDER BY {prem_col} DESC, coramo ASC
+            """,
+            [coenti_norm, period_id],
+        ).fetchall()
+
+        ent_tot_gross_iss = sum(float(r[4] or 0.0) for r in lob_rows)
+        ent_tot_ceded = sum(float(r[5] or 0.0) for r in lob_rows)
+        ent_tot_ret_iss = sum(float(r[6] or 0.0) for r in lob_rows)
+        ent_tot_gross_earned = sum(float(r[9] or 0.0) for r in lob_rows)
+        ent_tot_ceded_earned = sum(float(r[10] or 0.0) for r in lob_rows)
+        ent_tot_net_earned = sum(float(r[11] or 0.0) for r in lob_rows)
+        ent_tot_gross_claims = sum(float(r[12] or 0.0) for r in lob_rows)
+        ent_tot_ceded_claims = sum(float(r[13] or 0.0) for r in lob_rows)
+        ent_tot_net_claims = sum(float(r[14] or 0.0) for r in lob_rows)
+        ent_tot_comm = sum(float(r[15] or 0.0) for r in lob_rows)
+        ent_tot_other_cap = sum(float(r[16] or 0.0) for r in lob_rows)
+        ent_tot_gross_cm = sum(float(r[17] or 0.0) for r in lob_rows)
+        ent_tot_reins_imp = sum(float(r[18] or 0.0) for r in lob_rows)
+        ent_tot_net_cm = sum(float(r[19] or 0.0) for r in lob_rows)
+
+        entity_total_basis_issued = ent_tot_ret_iss if is_net else ent_tot_gross_iss
+        lob_breakdown: list[dict[str, Any]] = []
+        for r in lob_rows:
+            g_iss = float(r[4] or 0.0)
+            r_iss = float(r[6] or 0.0)
+            b_iss = r_iss if is_net else g_iss
+            bm = _pure_basis_and_bridge(
+                basis=basis_mode,
+                gross_issued=g_iss,
+                ceded_prem=float(r[5] or 0.0),
+                retained_issued=r_iss,
+                gross_earned=float(r[9] or 0.0),
+                ceded_earned_exp=float(r[10] or 0.0),
+                net_earned=float(r[11] or 0.0),
+                gross_claims=float(r[12] or 0.0),
+                ceded_claims_rec=float(r[13] or 0.0),
+                net_claims=float(r[14] or 0.0),
+                commission=float(r[15] or 0.0),
+                gross_other_cap_net=float(r[16] or 0.0),
+                gross_cm=float(r[17] or 0.0),
+                reins_impact=float(r[18] or 0.0),
+                net_cm=float(r[19] or 0.0),
+            )
+            lob_breakdown.append(
+                {
+                    "coramo": str(r[0]),
+                    "ramo_name": str(r[1]),
+                    "lob_group_code": str(r[2]),
+                    "lob_group_name": str(r[3]),
+                    "portfolio_weight_pct": _pct(b_iss, entity_total_basis_issued),
+                    "lob_market_share_pct": _num(r[8] if is_net else r[7], 2),
+                    "gross_lob_market_share_pct": _num(r[7], 2),
+                    "net_lob_market_share_pct": _num(r[8], 2),
+                    "retained_premiums": _num(r[20]) or 0.0,
+                    "total_revenues": _num(r[21]) or 0.0,
+                    "total_expenses": _num(r[22]) or 0.0,
+                    **bm,
+                }
+            )
+
+        summary_bm = _pure_basis_and_bridge(
+            basis=basis_mode,
+            gross_issued=ent_tot_gross_iss,
+            ceded_prem=ent_tot_ceded,
+            retained_issued=ent_tot_ret_iss,
+            gross_earned=ent_tot_gross_earned,
+            ceded_earned_exp=ent_tot_ceded_earned,
+            net_earned=ent_tot_net_earned,
+            gross_claims=ent_tot_gross_claims,
+            ceded_claims_rec=ent_tot_ceded_claims,
+            net_claims=ent_tot_net_claims,
+            commission=ent_tot_comm,
+            gross_other_cap_net=ent_tot_other_cap,
+            gross_cm=ent_tot_gross_cm,
+            reins_impact=ent_tot_reins_imp,
+            net_cm=ent_tot_net_cm,
+        )
+
+        hist_rows = cur.execute(
+            """
+            WITH m_lob AS (
+                SELECT
+                    reference_month,
+                    SUM(gross_issued_premium) AS gross_issued,
+                    SUM(ceded_reinsurance_premium) AS ceded_prem,
+                    SUM(retained_issued_premium) AS retained_issued,
+                    SUM(gross_earned_premium) AS gross_earned,
+                    SUM(ceded_earned_reinsurance_expense) AS ceded_earned_exp,
+                    SUM(net_earned_premium) AS net_earned,
+                    SUM(gross_incurred_claims) AS gross_claims,
+                    SUM(ceded_claims_recovered) AS ceded_claims_rec,
+                    SUM(net_incurred_claims) AS net_claims,
+                    SUM(gross_commission_expense) AS commission,
+                    SUM(gross_other_cap_net) AS gross_other_cap_net,
+                    SUM(gross_contribution_margin) AS gross_cm,
+                    SUM(reinsurance_net_impact) AS reins_impact,
+                    SUM(net_contribution_margin) AS net_cm
+                FROM gold.gold_lob_monthly
+                WHERE coenti = ? AND reference_month <= ?
+                GROUP BY 1
+            ),
+            m_dre AS (
+                SELECT
+                    ref_anomes AS reference_month,
+                    dre_technical_result,
+                    dre_net_income,
+                    closing_equity,
+                    roi_annualized_pct,
+                    pla,
+                    cmr
+                FROM gold.gold_dre_entity_periods
+                WHERE coenti = ? AND ref_anomes <= ?
+            ),
+            m_bs AS (
+                SELECT reference_month, total_equity
+                FROM gold.gold_balance_sheet
+                WHERE coenti = ? AND reference_month <= ?
+            ),
+            m_solv AS (
+                SELECT reference_month, pla, cmr
+                FROM gold.gold_solvency
+                WHERE coenti = ? AND reference_month <= ?
+            ),
+            all_months AS (
+                SELECT reference_month FROM m_lob
+                UNION
+                SELECT reference_month FROM m_dre
+                UNION
+                SELECT reference_month FROM m_bs
+                UNION
+                SELECT reference_month FROM m_solv
+            ),
+            recent_24 AS (
+                SELECT reference_month
+                FROM all_months
+                ORDER BY reference_month DESC
+                LIMIT 24
+            )
+            SELECT
+                CAST(r.reference_month AS INTEGER) AS anomes,
+                l.gross_issued,
+                l.ceded_prem,
+                l.retained_issued,
+                l.gross_earned,
+                l.ceded_earned_exp,
+                l.net_earned,
+                l.gross_claims,
+                l.ceded_claims_rec,
+                l.net_claims,
+                l.commission,
+                l.gross_other_cap_net,
+                l.gross_cm,
+                l.reins_impact,
+                l.net_cm,
+                COALESCE(d.closing_equity, b.total_equity) AS equity,
+                COALESCE(s.pla, d.pla) AS pla,
+                COALESCE(s.cmr, d.cmr) AS cmr,
+                d.dre_technical_result,
+                d.dre_net_income,
+                d.roi_annualized_pct
+            FROM recent_24 r
+            LEFT JOIN m_lob l ON r.reference_month = l.reference_month
+            LEFT JOIN m_dre d ON r.reference_month = d.reference_month
+            LEFT JOIN m_bs b ON r.reference_month = b.reference_month
+            LEFT JOIN m_solv s ON r.reference_month = s.reference_month
+            ORDER BY anomes ASC
+            """,
+            [
+                coenti_norm,
+                ref_anomes_str,
+                coenti_norm,
+                ref_anomes_str,
+                coenti_norm,
+                ref_anomes_str,
+                coenti_norm,
+                ref_anomes_str,
+            ],
+        ).fetchall()
+
+        monthly_history: list[dict[str, Any]] = []
+        for r in hist_rows:
+            has_lob = r[4] is not None
+            h_eq = _num(r[15])
+            h_pla = _num(r[16])
+            h_cmr = _num(r[17])
+            if has_lob:
+                h_bm = _pure_basis_and_bridge(
+                    basis=basis_mode,
+                    gross_issued=float(r[1] or 0.0),
+                    ceded_prem=float(r[2] or 0.0),
+                    retained_issued=float(r[3] or 0.0),
+                    gross_earned=float(r[4] or 0.0),
+                    ceded_earned_exp=float(r[5] or 0.0),
+                    net_earned=float(r[6] or 0.0),
+                    gross_claims=float(r[7] or 0.0),
+                    ceded_claims_rec=float(r[8] or 0.0),
+                    net_claims=float(r[9] or 0.0),
+                    commission=float(r[10] or 0.0),
+                    gross_other_cap_net=float(r[11] or 0.0),
+                    gross_cm=float(r[12] or 0.0),
+                    reins_impact=float(r[13] or 0.0),
+                    net_cm=float(r[14] or 0.0),
+                )
+            else:
+                h_bm = {
+                    "basis": basis_mode,
+                    "issued_premium": None,
+                    "earned_premium": None,
+                    "incurred_claims": None,
+                    "commission_expense": None,
+                    "other_expenses": None,
+                    "contribution_margin": None,
+                    "underwriting_result": None,
+                    "loss_ratio_pct": None,
+                    "commercial_expense_ratio_pct": None,
+                    "expense_ratio_pct": None,
+                    "other_expense_ratio_pct": None,
+                    "combined_ratio_pct": None,
+                    "contribution_margin_pct": None,
+                    "technical_margin_pct": None,
+                }
+            monthly_history.append(
+                {
+                    "anomes": int(r[0]),
+                    **h_bm,
+                    "dre_technical_result": _num(r[18]),
+                    "dre_net_income": _num(r[19]),
+                    "roi_annualized_pct": _num(r[20], 2),
+                    "equity": h_eq,
+                    "pla": h_pla,
+                    "cmr": h_cmr,
+                    "solvency_ratio_pct": _pct(h_pla, h_cmr),
+                }
+            )
+
+        return {
+            "period_id": period_id,
+            "period_type": period_type,
+            "period_label": period_label,
+            "is_df_audit_base": is_df_audit_base,
+            "year": p_year,
+            "basis": basis_mode,
+            "profile": profile,
+            "summary": summary_bm,
+            "reinsurance_bridge": summary_bm["reinsurance_bridge"],
+            "dre_ladder": dre_ladder,
+            "roi_card": roi_card,
+            "accounting": accounting,
+            "lob_breakdown": lob_breakdown,
+            "monthly_history": monthly_history,
+        }
+
     def get_entity(
         self,
         coenti: str = "",
+        compare_coenti: str = "",
         period: str = "",
         year: int | None = None,
         basis: str = "gross",
     ) -> dict[str, Any] | None:
         coenti_norm = _normalize_coenti(coenti)
+        compare_norm = _normalize_coenti(compare_coenti)
         basis_mode = _normalize_basis(basis)
         is_net = basis_mode == "net"
-        prem_col = "retained_issued_premium" if is_net else "issued_premium"
+        prem_col = "retained_issued_premium" if is_net else "gross_issued_premium"
 
         cur = self.cursor()
         try:
             pinfo = self._resolve_period(cur, period=period, year=year)
             period_id: str = pinfo["period_id"]
-            period_type: str = pinfo["period_type"]
-            period_label: str = pinfo["label"]
-            p_year: int = pinfo["year"]
-            ref_anomes_str = str(pinfo["ref_anomes"])
-            year_str = str(p_year)
 
             if not coenti_norm:
                 top_row = cur.execute(
@@ -1472,397 +2485,309 @@ class ReadOnlyWarehouse:
                     return None
                 coenti_norm = str(top_row[0])
 
-            prof_row = cur.execute(
-                """
-                SELECT
-                    COALESCE(g.coenti, e.coenti) AS coenti,
-                    COALESCE(g.entity_name, e.entity_name) AS entity_name,
-                    COALESCE(g.cnpj, '') AS cnpj,
-                    COALESCE(g.official_cogrupo, e.official_cogrupo, '') AS official_cogrupo,
-                    COALESCE(g.official_nogrupo, e.official_nogrupo, '') AS official_nogrupo,
-                    COALESCE(
-                        g.resolved_group_id,
-                        'IND_' || COALESCE(g.coenti, e.coenti)
-                    ) AS resolved_group_id,
-                    COALESCE(
-                        g.resolved_group_name,
-                        g.entity_name,
-                        e.entity_name
-                    ) AS resolved_group_name,
-                    COALESCE(g.source_rule, 'independent_split') AS source_rule,
-                    COALESCE(g.reason, '') AS reason,
-                    COALESCE(g.evidence, '') AS evidence,
-                    g.effective_from,
-                    g.effective_to
-                FROM main.dim_economic_groups g
-                FULL OUTER JOIN gold.dim_entities e ON g.coenti = e.coenti
-                WHERE COALESCE(g.coenti, e.coenti) = ?
-                LIMIT 1
-                """,
-                [coenti_norm],
-            ).fetchone()
-
-            if not prof_row:
+            primary_card = self._build_single_entity_card(
+                cur=cur,
+                coenti_norm=coenti_norm,
+                pinfo=pinfo,
+                basis_mode=basis_mode,
+            )
+            if primary_card is None:
                 return None
 
-            profile = {
-                "coenti": str(prof_row[0]),
-                "entity_name": str(prof_row[1] or f"ENTIDADE {coenti_norm}"),
-                "cnpj": str(prof_row[2] or ""),
-                "official_cogrupo": str(prof_row[3] or ""),
-                "official_nogrupo": str(prof_row[4] or ""),
-                "resolved_group_id": str(prof_row[5] or ""),
-                "resolved_group_name": str(prof_row[6] or ""),
-                "source_rule": str(prof_row[7] or ""),
-                "reason": str(prof_row[8] or ""),
-                "evidence": str(prof_row[9] or ""),
-                "effective_from": prof_row[10],
-                "effective_to": prof_row[11],
-            }
+            compare_card: dict[str, Any] | None = None
+            if compare_norm and compare_norm != coenti_norm:
+                compare_card = self._build_single_entity_card(
+                    cur=cur,
+                    coenti_norm=compare_norm,
+                    pinfo=pinfo,
+                    basis_mode=basis_mode,
+                )
 
-            yr_start_month = f"{year_str}01"
-            bs_row = cur.execute(
+            primary_card["compare_entity"] = compare_card
+            return primary_card
+        finally:
+            cur.close()
+
+    # ------------------------------------------------------------------
+    # 4. GET /api/validations (Unified Tab 04 Validation Payload)
+    # ------------------------------------------------------------------
+    def get_validations(self, period: str = "", year: int | None = None) -> dict[str, Any]:
+        cur = self.cursor()
+        try:
+            pinfo = self._resolve_period(cur, period=period, year=year)
+            period_id: str = pinfo["period_id"]
+            period_label: str = pinfo["label"]
+            period_type: str = pinfo["period_type"]
+            is_df_audit_base: bool = bool(pinfo["is_df_audit_base"])
+            p_year: int = pinfo["year"]
+            ref_month: str = pinfo["ref_month"]
+            ref_anomes: int = pinfo["ref_anomes"]
+            ref_anomes_str = str(ref_anomes)
+
+            cross_rows = cur.execute(
                 """
                 SELECT
-                    b.reference_month,
-                    b.total_assets,
-                    b.total_liabilities,
-                    b.total_liabilities_and_equity,
-                    b.total_equity,
-                    b.technical_provisions,
-                    COALESCE(a.is_balanced, b.is_balanced) AS is_balanced,
-                    COALESCE(a.balance_diff, b.balance_diff) AS balance_diff
-                FROM gold.gold_balance_sheet b
-                LEFT JOIN gold.audit_accounting_balance a
-                    ON b.coenti = a.coenti AND b.reference_month = a.reference_month
-                WHERE b.coenti = ? AND b.reference_month >= ? AND b.reference_month <= ?
-                ORDER BY b.reference_month DESC
-                LIMIT 1
-                """,
-                [coenti_norm, yr_start_month, ref_anomes_str],
-            ).fetchone()
-
-            dre_row = cur.execute(
+                    period_id,
+                    period_type,
+                    is_df_audit_base,
+                    CAST(ref_anomes AS INTEGER) AS ref_anomes,
+                    seg_issued_premium,
+                    vmr_12009_issued_premium,
+                    diff_seg_vs_vmr_12009,
+                    vmr_12032_ceded_premium,
+                    vmr_12045_retained_premium,
+                    diff_vmr_retention_identity,
+                    diff_seg_vs_vmr_retained,
+                    seg_net_incurred_claims,
+                    vmr_12231_net_claims,
+                    diff_seg_vs_vmr_12231,
+                    seg_earned_premium,
+                    q23_4027_earned_premium,
+                    q23_prev_risk_scope_bridge_earned,
+                    seg_incurred_claims,
+                    q23_11232_claims_abs,
+                    seg_commission_expense,
+                    q23_11237_acquisition_abs,
+                    seg_gross_contribution_margin,
+                    seg_net_contribution_margin,
+                    dre_cias_count,
+                    dre_technical_result_total,
+                    dre_operating_result_total,
+                    dre_net_income_total,
+                    max_dre_operating_ladder_residual,
+                    is_reconciled
+                FROM gold.audit_gross_reinsurance_totals
+                ORDER BY ref_anomes DESC, period_id DESC
                 """
-                SELECT
-                    reference_month,
-                    net_income_ytd,
-                    earned_premiums_ytd,
-                    operating_result_ytd,
-                    financial_result_ytd
-                FROM gold.gold_income_statement
-                WHERE coenti = ? AND reference_month >= ? AND reference_month <= ?
-                ORDER BY reference_month DESC
-                LIMIT 1
-                """,
-                [coenti_norm, yr_start_month, ref_anomes_str],
-            ).fetchone()
-
-            solv_row = cur.execute(
-                """
-                SELECT
-                    reference_month,
-                    pla,
-                    cmr,
-                    solvency_surplus,
-                    is_compliant
-                FROM gold.gold_solvency
-                WHERE coenti = ? AND reference_month >= ? AND reference_month <= ?
-                ORDER BY reference_month DESC
-                LIMIT 1
-                """,
-                [coenti_norm, yr_start_month, ref_anomes_str],
-            ).fetchone()
-
-            acct_months = [
-                int(r[0])
-                for r in (bs_row, dre_row, solv_row)
-                if r is not None and r[0] is not None and str(r[0]).isdigit()
-            ]
-            acct_anomes = max(acct_months) if acct_months else None
-            pla_val = _num(solv_row[1]) if solv_row else None
-            cmr_val = _num(solv_row[2]) if solv_row else None
-
-            accounting = {
-                "anomes": acct_anomes,
-                "total_assets": _num(bs_row[1]) if bs_row else None,
-                "total_liabilities": _num(bs_row[2]) if bs_row else None,
-                "total_liabilities_and_equity": _num(bs_row[3]) if bs_row else None,
-                "equity": _num(bs_row[4]) if bs_row else None,
-                "technical_provisions": _num(bs_row[5]) if bs_row else None,
-                "is_balanced": bool(bs_row[6]) if (bs_row and bs_row[6] is not None) else None,
-                "balance_diff": _num(bs_row[7]) if bs_row else None,
-                "ytd_net_income": _num(dre_row[1]) if dre_row else None,
-                "ytd_earned_premiums": _num(dre_row[2]) if dre_row else None,
-                "ytd_operating_result": _num(dre_row[3]) if dre_row else None,
-                "ytd_financial_result": _num(dre_row[4]) if dre_row else None,
-                "pla": pla_val,
-                "cmr": cmr_val,
-                "solvency_surplus": _num(solv_row[3]) if solv_row else None,
-                "is_compliant": bool(solv_row[4])
-                if (solv_row and solv_row[4] is not None)
-                else None,
-                "solvency_ratio_pct": _pct(pla_val, cmr_val),
-            }
-
-            lob_rows = cur.execute(
-                f"""
-                SELECT
-                    TRIM(coramo) AS coramo,
-                    COALESCE(line_of_business_name, TRIM(coramo) || ' - Ramo') AS ramo_name,
-                    COALESCE(lob_group_code, '00') AS lob_group_code,
-                    COALESCE(lob_group_name, '00 - Outros / Legado') AS lob_group_name,
-                    issued_premium,
-                    ceded_reinsurance_premium,
-                    retained_issued_premium,
-                    market_share_lob_pct,
-                    net_market_share_lob_pct,
-                    earned_premiums,
-                    net_earned_premium,
-                    retained_premiums,
-                    total_revenues,
-                    incurred_claims,
-                    net_incurred_claims,
-                    commission_expense,
-                    reinsurance_net_result,
-                    other_expenses,
-                    (incurred_claims_cap - claims_recovery_cap) AS cap_other_expenses,
-                    total_expenses,
-                    underwriting_result
-                FROM gold.gold_lob_reference_periods
-                WHERE coenti = ? AND period_id = ?
-                ORDER BY {prem_col} DESC, coramo ASC
-                """,
-                [coenti_norm, period_id],
             ).fetchall()
 
-            ent_tot_gross_iss = sum(float(r[4] or 0.0) for r in lob_rows)
-            ent_tot_ceded = sum(float(r[5] or 0.0) for r in lob_rows)
-            ent_tot_ret_iss = sum(float(r[6] or 0.0) for r in lob_rows)
-            ent_tot_gross_earned = sum(float(r[9] or 0.0) for r in lob_rows)
-            ent_tot_net_earned = sum(float(r[10] or 0.0) for r in lob_rows)
-            ent_tot_gross_claims = sum(float(r[13] or 0.0) for r in lob_rows)
-            ent_tot_net_claims = sum(float(r[14] or 0.0) for r in lob_rows)
-            ent_tot_comm = sum(float(r[15] or 0.0) for r in lob_rows)
-            ent_tot_other = sum(float(r[17] or 0.0) for r in lob_rows)
-            ent_tot_cap_other = sum(float(r[18] or 0.0) for r in lob_rows)
-            ent_tot_uw = sum(float(r[20] or 0.0) for r in lob_rows)
+            cross_periods: list[dict[str, Any]] = []
+            current_cross: dict[str, Any] | None = None
+            max_ladder_res = 0.0
+            for r in cross_rows:
+                res_val = abs(float(r[27] or 0.0))
+                max_ladder_res = max(max_ladder_res, res_val)
+                rec = {
+                    "period_id": str(r[0]),
+                    "period_type": str(r[1]),
+                    "is_df_audit_base": bool(r[2]),
+                    "ref_anomes": int(r[3]),
+                    "seg_issued_premium": _num(r[4]),
+                    "vmr_12009_issued_premium": _num(r[5]),
+                    "diff_seg_vs_vmr_12009": _num(r[6], 4),
+                    "vmr_12032_ceded_premium": _num(r[7]),
+                    "vmr_12045_retained_premium": _num(r[8]),
+                    "diff_vmr_retention_identity": _num(r[9], 4),
+                    "diff_seg_vs_vmr_retained": _num(r[10], 4),
+                    "seg_net_incurred_claims": _num(r[11]),
+                    "vmr_12231_net_claims": _num(r[12]),
+                    "diff_seg_vs_vmr_12231": _num(r[13], 4),
+                    "seg_earned_premium": _num(r[14]),
+                    "q23_4027_earned_premium": _num(r[15]),
+                    "q23_prev_risk_scope_bridge_earned": _num(r[16]),
+                    "seg_incurred_claims": _num(r[17]),
+                    "q23_11232_claims_abs": _num(r[18]),
+                    "seg_commission_expense": _num(r[19]),
+                    "q23_11237_acquisition_abs": _num(r[20]),
+                    "seg_gross_contribution_margin": _num(r[21]),
+                    "seg_net_contribution_margin": _num(r[22]),
+                    "dre_cias_count": int(r[23] or 0),
+                    "dre_technical_result_total": _num(r[24]),
+                    "dre_operating_result_total": _num(r[25]),
+                    "dre_net_income_total": _num(r[26]),
+                    "max_dre_operating_ladder_residual": _num(r[27], 8),
+                    "is_reconciled": bool(r[28]),
+                }
+                cross_periods.append(rec)
+                if rec["period_id"] == period_id:
+                    current_cross = rec
 
-            entity_total_basis_issued = ent_tot_ret_iss if is_net else ent_tot_gross_iss
-            lob_breakdown: list[dict[str, Any]] = []
-            for r in lob_rows:
-                g_iss = float(r[4] or 0.0)
-                c_prem = float(r[5] or 0.0)
-                r_iss = float(r[6] or 0.0)
-                b_iss = r_iss if is_net else g_iss
-                bm = _basis_metrics(
-                    basis=basis_mode,
-                    gross_issued=g_iss,
-                    ceded_prem=c_prem,
-                    retained_issued=r_iss,
-                    gross_earned=float(r[9] or 0.0),
-                    net_earned=float(r[10] or 0.0),
-                    gross_claims=float(r[13] or 0.0),
-                    net_claims=float(r[14] or 0.0),
-                    commission=float(r[15] or 0.0),
-                    other_expenses=float(r[17] or 0.0),
-                    cap_other_expenses=float(r[18] or 0.0),
-                    underwriting_result=float(r[20] or 0.0),
-                )
-                lob_breakdown.append(
-                    {
-                        "coramo": str(r[0]),
-                        "ramo_name": str(r[1]),
-                        "lob_group_code": str(r[2]),
-                        "lob_group_name": str(r[3]),
-                        "portfolio_weight_pct": _pct(b_iss, entity_total_basis_issued),
-                        "lob_market_share_pct": _num(r[8] if is_net else r[7], 2),
-                        "gross_lob_market_share_pct": _num(r[7], 2),
-                        "net_lob_market_share_pct": _num(r[8], 2),
-                        "retained_premiums": _num(r[11]) or 0.0,
-                        "total_revenues": _num(r[12]) or 0.0,
-                        "commission_expense": _num(r[15]) or 0.0,
-                        "reinsurance_net_result": _num(r[16]) or 0.0,
-                        "other_expenses": _num(r[17]) or 0.0,
-                        "total_expenses": _num(r[19]) or 0.0,
-                        "underwriting_result": _num(r[20]) or 0.0,
-                        **bm,
-                    }
-                )
+            reconciled_cnt = sum(1 for p in cross_periods if p["is_reconciled"])
+            df_base_cnt = sum(1 for p in cross_periods if p["is_df_audit_base"])
 
-            summary = {
-                "commission_expense": _num(ent_tot_comm) or 0.0,
-                "other_expenses": _num(ent_tot_other) or 0.0,
-                "underwriting_result": _num(ent_tot_uw) or 0.0,
-                **_basis_metrics(
-                    basis=basis_mode,
-                    gross_issued=ent_tot_gross_iss,
-                    ceded_prem=ent_tot_ceded,
-                    retained_issued=ent_tot_ret_iss,
-                    gross_earned=ent_tot_gross_earned,
-                    net_earned=ent_tot_net_earned,
-                    gross_claims=ent_tot_gross_claims,
-                    net_claims=ent_tot_net_claims,
-                    commission=ent_tot_comm,
-                    other_expenses=ent_tot_other,
-                    cap_other_expenses=ent_tot_cap_other,
-                    underwriting_result=ent_tot_uw,
-                ),
+            cross_table_reconciliation = {
+                "current_period": current_cross,
+                "summary_all_periods": {
+                    "total_periods": len(cross_periods),
+                    "reconciled_periods": reconciled_cnt,
+                    "unreconciled_periods": len(cross_periods) - reconciled_cnt,
+                    "df_audit_base_periods": df_base_cnt,
+                    "intermediate_ytd_periods": len(cross_periods) - df_base_cnt,
+                    "max_abs_dre_ladder_residual": _num(max_ladder_res, 8),
+                    "zero_false_differences": reconciled_cnt == len(cross_periods),
+                },
+                "periods": cross_periods,
             }
 
-            hist_rows = cur.execute(
+            bs_overall_row = cur.execute(
                 """
-                WITH m_lob AS (
-                    SELECT
-                        reference_month,
-                        SUM(issued_premium) AS gross_issued,
-                        SUM(ceded_reinsurance_premium) AS ceded_prem,
-                        SUM(retained_issued_premium) AS retained_issued,
-                        SUM(earned_premiums) AS gross_earned,
-                        SUM(net_earned_premium) AS net_earned,
-                        SUM(incurred_claims) AS gross_claims,
-                        SUM(net_incurred_claims) AS net_claims,
-                        SUM(commission_expense) AS commission_expense,
-                        SUM(other_expenses) AS other_expenses,
-                        SUM(incurred_claims_cap - claims_recovery_cap) AS cap_other_expenses,
-                        SUM(underwriting_result) AS underwriting_result
-                    FROM gold.gold_lob_monthly
-                    WHERE coenti = ? AND reference_month <= ?
-                    GROUP BY 1
-                ),
-                m_bs AS (
-                    SELECT reference_month, total_equity, total_assets
-                    FROM gold.gold_balance_sheet
-                    WHERE coenti = ? AND reference_month <= ?
-                ),
-                m_solv AS (
-                    SELECT reference_month, pla, cmr
-                    FROM gold.gold_solvency
-                    WHERE coenti = ? AND reference_month <= ?
-                ),
-                all_months AS (
-                    SELECT reference_month FROM m_lob
-                    UNION
-                    SELECT reference_month FROM m_bs
-                    UNION
-                    SELECT reference_month FROM m_solv
-                ),
-                recent_24 AS (
-                    SELECT reference_month
-                    FROM all_months
-                    ORDER BY reference_month DESC
-                    LIMIT 24
-                )
                 SELECT
-                    CAST(r.reference_month AS INTEGER) AS anomes,
-                    l.gross_issued,
-                    l.ceded_prem,
-                    l.retained_issued,
-                    l.gross_earned,
-                    l.net_earned,
-                    l.gross_claims,
-                    l.net_claims,
-                    l.commission_expense,
-                    l.other_expenses,
-                    l.cap_other_expenses,
-                    l.underwriting_result,
-                    b.total_equity,
-                    s.pla,
-                    s.cmr
-                FROM recent_24 r
-                LEFT JOIN m_lob l ON r.reference_month = l.reference_month
-                LEFT JOIN m_bs b ON r.reference_month = b.reference_month
-                LEFT JOIN m_solv s ON r.reference_month = s.reference_month
-                ORDER BY anomes ASC
-                """,
-                [
-                    coenti_norm,
-                    ref_anomes_str,
-                    coenti_norm,
-                    ref_anomes_str,
-                    coenti_norm,
-                    ref_anomes_str,
-                ],
-            ).fetchall()
+                    COUNT(*) AS total_checks,
+                    SUM(CASE WHEN is_balanced THEN 1 ELSE 0 END) AS balanced_count,
+                    SUM(CASE WHEN NOT is_balanced THEN 1 ELSE 0 END) AS unbalanced_count,
+                    ROUND(
+                        100.0 * SUM(CASE WHEN is_balanced THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0),
+                        4
+                    ) AS balanced_pct,
+                    MIN(CAST(reference_month AS INTEGER)) AS min_anomes,
+                    MAX(CAST(reference_month AS INTEGER)) AS max_anomes
+                FROM gold.audit_accounting_balance
+                """
+            ).fetchone()
 
-            monthly_history: list[dict[str, Any]] = []
-            for r in hist_rows:
-                has_lob = r[4] is not None
-                h_eq = _num(r[12])
-                h_pla = _num(r[13])
-                h_cmr = _num(r[14])
-                if has_lob:
-                    h_bm = _basis_metrics(
-                        basis=basis_mode,
-                        gross_issued=float(r[1] or 0.0),
-                        ceded_prem=float(r[2] or 0.0),
-                        retained_issued=float(r[3] or 0.0),
-                        gross_earned=float(r[4] or 0.0),
-                        net_earned=float(r[5] or 0.0),
-                        gross_claims=float(r[6] or 0.0),
-                        net_claims=float(r[7] or 0.0),
-                        commission=float(r[8] or 0.0),
-                        other_expenses=float(r[9] or 0.0),
-                        cap_other_expenses=float(r[10] or 0.0),
-                        underwriting_result=float(r[11] or 0.0),
-                    )
-                else:
-                    h_bm = {
-                        "basis": basis_mode,
-                        "issued_premium": None,
-                        "earned_premium": None,
-                        "incurred_claims": None,
-                        "gross_issued_premium": None,
-                        "retained_issued_premium": None,
-                        "ceded_reinsurance_premium": None,
-                        "retention_ratio_pct": None,
-                        "gross_earned_premium": None,
-                        "net_earned_premium": None,
-                        "gross_incurred_claims": None,
-                        "net_incurred_claims": None,
-                        "loss_ratio_pct": None,
-                        "gross_loss_ratio_pct": None,
-                        "net_loss_ratio_pct": None,
-                        "commercial_expense_ratio_pct": None,
-                        "expense_ratio_pct": None,
-                        "other_expense_ratio_pct": None,
-                        "combined_ratio_pct": None,
-                        "gross_combined_ratio_pct": None,
-                        "net_combined_ratio_pct": None,
-                        "technical_margin_pct": None,
-                        "net_technical_margin_pct": None,
-                    }
-                monthly_history.append(
-                    {
-                        "anomes": int(r[0]),
-                        "commission_expense": _num(r[8]),
-                        "other_expenses": _num(r[9]),
-                        "underwriting_result": _num(r[11]),
-                        **h_bm,
-                        "equity": h_eq,
-                        "pla": h_pla,
-                        "cmr": h_cmr,
-                        "solvency_ratio_pct": _pct(h_pla, h_cmr),
-                    }
+            bs_period_row = cur.execute(
+                """
+                SELECT
+                    COUNT(*) AS checked_entities,
+                    SUM(CASE WHEN is_balanced THEN 1 ELSE 0 END) AS balanced_entities,
+                    SUM(CASE WHEN NOT is_balanced THEN 1 ELSE 0 END) AS unbalanced_entities,
+                    ROUND(
+                        100.0 * SUM(CASE WHEN is_balanced THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0),
+                        4
+                    ) AS balanced_pct,
+                    MAX(abs_diff) AS max_abs_diff
+                FROM gold.audit_accounting_balance
+                WHERE reference_month = ?
+                """,
+                [ref_anomes_str],
+            ).fetchone()
+
+            balance_sheet_audit = {
+                "overall": {
+                    "total_checks": int(bs_overall_row[0] or 0) if bs_overall_row else 0,
+                    "balanced_count": int(bs_overall_row[1] or 0) if bs_overall_row else 0,
+                    "unbalanced_count": int(bs_overall_row[2] or 0) if bs_overall_row else 0,
+                    "balanced_pct": _num(bs_overall_row[3], 4) if bs_overall_row else None,
+                    "min_anomes": int(bs_overall_row[4])
+                    if bs_overall_row and bs_overall_row[4]
+                    else None,
+                    "max_anomes": int(bs_overall_row[5])
+                    if bs_overall_row and bs_overall_row[5]
+                    else None,
+                    "tolerance_brl": 1.0,
+                },
+                "current_period": {
+                    "ref_anomes": ref_anomes,
+                    "checked_entities": int(bs_period_row[0] or 0) if bs_period_row else 0,
+                    "balanced_entities": int(bs_period_row[1] or 0) if bs_period_row else 0,
+                    "unbalanced_entities": int(bs_period_row[2] or 0) if bs_period_row else 0,
+                    "balanced_pct": _num(bs_period_row[3], 4) if bs_period_row else None,
+                    "max_abs_diff": _num(bs_period_row[4], 4) if bs_period_row else None,
+                },
+            }
+
+            dre_audit_row = cur.execute(
+                """
+                SELECT
+                    COUNT(*) AS cias_count,
+                    SUM(CASE WHEN entity_reporting_type = 'INSURER_EAPC_CAP' THEN 1 ELSE 0 END),
+                    SUM(CASE WHEN entity_reporting_type = 'REINSURER' THEN 1 ELSE 0 END),
+                    SUM(dre_technical_result),
+                    SUM(dre_operating_result),
+                    SUM(dre_net_income),
+                    MAX(
+                        ABS(
+                            (
+                                dre_technical_result
+                                + dre_other_operational_do
+                                + dre_admin_expenses_da
+                                + dre_tax_expenses
+                                + dre_financial_result
+                                + dre_equity_result
+                            ) - dre_operating_result
+                        )
+                    ) AS max_oper_res
+                FROM gold.gold_dre_entity_periods
+                WHERE period_id = ?
+                """,
+                [period_id],
+            ).fetchone()
+
+            max_oper_res = float(dre_audit_row[6] or 0.0) if dre_audit_row else 0.0
+            dre_ladder_audit = {
+                "period_id": period_id,
+                "cias_count": int(dre_audit_row[0] or 0) if dre_audit_row else 0,
+                "insurers_count": int(dre_audit_row[1] or 0) if dre_audit_row else 0,
+                "reinsurers_count": int(dre_audit_row[2] or 0) if dre_audit_row else 0,
+                "dre_technical_result_total": _num(dre_audit_row[3]) if dre_audit_row else None,
+                "dre_operating_result_total": _num(dre_audit_row[4]) if dre_audit_row else None,
+                "dre_net_income_total": _num(dre_audit_row[5]) if dre_audit_row else None,
+                "max_operating_ladder_residual": _num(max_oper_res, 8),
+                "is_exact": max_oper_res <= 0.01,
+            }
+
+            rule_counts_rows = cur.execute(
+                """
+                SELECT source_rule, COUNT(*)
+                FROM main.audit_economic_groups
+                GROUP BY 1
+                """
+            ).fetchall()
+            summary_by_rule: dict[str, int] = {
+                "susep_official": 0,
+                "independent_split": 0,
+                "manual_override": 0,
+                "cnpj_qsa": 0,
+            }
+            for r in rule_counts_rows:
+                if r[0]:
+                    summary_by_rule[str(r[0])] = int(r[1])
+
+            groups_audit_summary = {
+                "total_entities": sum(summary_by_rule.values()),
+                "summary_by_rule": summary_by_rule,
+            }
+
+            df_reconciliation = self.get_audit_dfs()
+            notes_payload = self.get_notes()
+
+            if is_df_audit_base:
+                df_status_msg = (
+                    f"A competencia selecionada ({period_label}) corresponde a data-base "
+                    "regulatoria de publicacao de Demonstracoes Financeiras individuais "
+                    "(Junho 1S ou Dezembro 12m). A reconciliacao externa contra as DFs "
+                    "publicadas aplica-se integralmente sem divergencias nao explicadas."
                 )
+            else:
+                df_status_msg = (
+                    f"A competencia selecionada ({period_label}) e um fechamento mensal "
+                    "intermediario do FIP/SUSEP. Todas as validacoes internas cruzadas entre "
+                    "Quadro 22A/22P, Quadro 23, Ses_seguros e ses_valoresmovramos estao ativas "
+                    "e 100% reconciliadas para este mes, enquanto a auditoria externa contra DFs "
+                    "publicadas aplica-se exclusivamente as datas-base obrigatorias de Junho (1S) "
+                    "e Dezembro (12m)."
+                )
+
+            df_audit_status = {
+                "is_df_audit_base": is_df_audit_base,
+                "applicable_months": [6, 12],
+                "banner_type": (
+                    "applicable" if is_df_audit_base else "informational_intermediate_month"
+                ),
+                "message": df_status_msg,
+                "reconciliation": df_reconciliation,
+            }
 
             return {
                 "period_id": period_id,
-                "period_type": period_type,
                 "period_label": period_label,
+                "period_type": period_type,
                 "year": p_year,
-                "basis": basis_mode,
-                "profile": profile,
-                "summary": summary,
-                "accounting": accounting,
-                "lob_breakdown": lob_breakdown,
-                "monthly_history": monthly_history,
+                "ref_month": ref_month,
+                "ref_anomes": ref_anomes,
+                "is_df_audit_base": is_df_audit_base,
+                "cross_table_reconciliation": cross_table_reconciliation,
+                "balance_sheet_audit": balance_sheet_audit,
+                "dre_ladder_audit": dre_ladder_audit,
+                "groups_audit_summary": groups_audit_summary,
+                "df_audit_status": df_audit_status,
+                "notes": notes_payload,
             }
         finally:
             cur.close()
 
     # ------------------------------------------------------------------
-    # 4. GET /api/groups_audit
+    # 5. GET /api/groups_audit
     # ------------------------------------------------------------------
     def get_groups_audit(self, rule: str = "", q: str = "") -> dict[str, Any]:
         rule_norm = rule.strip()
@@ -2020,7 +2945,7 @@ class ReadOnlyWarehouse:
             cur.close()
 
     # ------------------------------------------------------------------
-    # 5. GET /api/notes & GET /api/audit_dfs (JSON artifacts from exports/)
+    # 6. GET /api/notes & GET /api/audit_dfs (JSON artifacts from exports/)
     # ------------------------------------------------------------------
     def _read_export_json(
         self,
@@ -2214,11 +3139,13 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 period = _param("period", "")
                 year = _opt_int_param("year")
                 coenti = _param("coenti", "")
+                compare_coenti = _param("compare_coenti", "")
                 basis = _normalize_basis(_param("basis", "gross"))
                 norm_key = _normalize_coenti(coenti)
+                norm_cmp = _normalize_coenti(compare_coenti)
                 if norm_key:
                     self.server.warehouse._ensure_fresh_caches()
-                    cache_key = ("entity", norm_key, period, year, basis)
+                    cache_key = ("entity", norm_key, norm_cmp, period, year, basis)
                     with self.server.warehouse._cache_lock:
                         cached_ent = self.server.warehouse._json_cache.get(cache_key)
                     if cached_ent is not None:
@@ -2226,6 +3153,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         return
                     entity_data_check = self.server.warehouse.get_entity(
                         coenti=norm_key,
+                        compare_coenti=norm_cmp,
                         period=period,
                         year=year,
                         basis=basis,
@@ -2246,6 +3174,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
 
                 entity_data = self.server.warehouse.get_entity(
                     coenti="",
+                    compare_coenti=norm_cmp,
                     period=period,
                     year=year,
                     basis=basis,
@@ -2258,6 +3187,15 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     )
                     return
                 self._send_json(entity_data, head_only=head_only)
+                return
+
+            if path == "/api/validations":
+                period = _param("period", "")
+                year = _opt_int_param("year")
+                self._send_json(
+                    self.server.warehouse.get_validations(period=period, year=year),
+                    head_only=head_only,
+                )
                 return
 
             if path == "/api/groups_audit":

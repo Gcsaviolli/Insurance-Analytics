@@ -41,6 +41,11 @@ class AccountingAuditReport:
     solvency_latest_entities: int = 0
     solvency_latest_compliant: int = 0
 
+    # Phase 4: Gross & Reinsurance Cross-Table + DRE Ladder validation
+    gross_reinsurance_periods_checked: int = 0
+    gross_reinsurance_reconciled_periods: int = 0
+    dre_ladder_max_residual: float = 0.0
+
 
 def run_accounting_validation(
     db_path: Path = DUCKDB_PATH,
@@ -230,6 +235,205 @@ def run_accounting_validation(
             """
         ).fetchone()
 
+        # 4. Comprehensive Gross & Reinsurance Cross-Table + DRE Ladder Validation (same-scope, zero false diffs)
+        has_vmr = (
+            con.execute(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.tables
+                WHERE table_schema = 'bronze' AND table_name = 'ses_valoresmovramos'
+                """
+            ).fetchone()[0]
+            > 0
+        )
+        vmr_monthly_cte = (
+            """
+            vmr_monthly AS (
+                SELECT
+                    TRIM(damesano) AS reference_month,
+                    SUM(CASE WHEN cmpid = '12009' THEN TRY_CAST(REPLACE(valor, ',', '.') AS DOUBLE) ELSE 0.0 END) AS vmr_12009_issued,
+                    SUM(CASE WHEN cmpid = '12032' THEN TRY_CAST(REPLACE(valor, ',', '.') AS DOUBLE) ELSE 0.0 END) AS vmr_12032_ceded,
+                    SUM(CASE WHEN cmpid = '12045' THEN TRY_CAST(REPLACE(valor, ',', '.') AS DOUBLE) ELSE 0.0 END) AS vmr_12045_retained,
+                    SUM(CASE WHEN cmpid = '12231' THEN TRY_CAST(REPLACE(valor, ',', '.') AS DOUBLE) ELSE 0.0 END) AS vmr_12231_net_claims
+                FROM bronze.ses_valoresmovramos
+                WHERE cmpid IN ('12009', '12032', '12045', '12231')
+                GROUP BY 1
+            ),
+            """
+            if has_vmr
+            else """
+            vmr_monthly AS (
+                SELECT
+                    CAST(NULL AS VARCHAR) AS reference_month,
+                    CAST(0.0 AS DOUBLE) AS vmr_12009_issued,
+                    CAST(0.0 AS DOUBLE) AS vmr_12032_ceded,
+                    CAST(0.0 AS DOUBLE) AS vmr_12045_retained,
+                    CAST(0.0 AS DOUBLE) AS vmr_12231_net_claims
+                WHERE FALSE
+            ),
+            """
+        )
+
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE gold.audit_gross_reinsurance_totals AS
+            WITH {vmr_monthly_cte}
+            periods AS (
+                SELECT DISTINCT
+                    period_id,
+                    period_type,
+                    is_df_audit_base,
+                    year,
+                    ref_month,
+                    ref_anomes,
+                    year || '01' AS start_anomes,
+                    ref_anomes AS end_anomes
+                FROM gold.gold_lob_reference_periods
+            ),
+            seg_agg AS (
+                SELECT
+                    period_id,
+                    SUM(gross_issued_premium) AS seg_issued_premium,
+                    SUM(ceded_reinsurance_premium) AS seg_ceded_premium,
+                    SUM(retained_issued_premium) AS seg_retained_premium,
+                    SUM(gross_earned_premium) AS seg_earned_premium,
+                    SUM(gross_incurred_claims) AS seg_incurred_claims,
+                    SUM(net_incurred_claims) AS seg_net_incurred_claims,
+                    SUM(gross_commission_expense) AS seg_commission_expense,
+                    SUM(gross_contribution_margin) AS seg_gross_contribution_margin,
+                    SUM(net_contribution_margin) AS seg_net_contribution_margin
+                FROM gold.gold_lob_reference_periods
+                GROUP BY period_id
+            ),
+            vmr_agg AS (
+                SELECT
+                    p.period_id,
+                    COUNT(v.reference_month) AS vmr_months_present,
+                    COALESCE(SUM(v.vmr_12009_issued), 0.0) AS vmr_12009_issued_premium,
+                    COALESCE(SUM(v.vmr_12032_ceded), 0.0) AS vmr_12032_ceded_premium,
+                    COALESCE(SUM(v.vmr_12045_retained), 0.0) AS vmr_12045_retained_premium,
+                    COALESCE(SUM(v.vmr_12231_net_claims), 0.0) AS vmr_12231_net_claims
+                FROM periods p
+                LEFT JOIN vmr_monthly v
+                    ON v.reference_month BETWEEN p.start_anomes AND p.end_anomes
+                GROUP BY p.period_id
+            ),
+            dre_agg AS (
+                SELECT
+                    period_id,
+                    COUNT(*) AS dre_cias_count,
+                    SUM(dre_technical_result) AS dre_technical_result_total,
+                    SUM(dre_operating_result) AS dre_operating_result_total,
+                    SUM(dre_net_income) AS dre_net_income_total,
+                    MAX(
+                        ABS(
+                            (
+                                dre_technical_result
+                                + dre_other_operational_do
+                                + dre_admin_expenses_da
+                                + dre_tax_expenses
+                                + dre_financial_result
+                                + dre_equity_result
+                            ) - dre_operating_result
+                        )
+                    ) AS max_dre_operating_ladder_residual,
+                    SUM(q23_seg_issued_premium) AS q23_6183_issued_premium,
+                    SUM(q23_seg_earned_premium) AS q23_4027_earned_premium,
+                    SUM(-q23_seg_claims) AS q23_11232_claims_abs,
+                    SUM(-q23_seg_acquisition) AS q23_11237_acquisition_abs
+                FROM gold.gold_dre_entity_periods
+                GROUP BY period_id
+            )
+            SELECT
+                p.period_id,
+                p.period_type,
+                p.is_df_audit_base,
+                p.ref_anomes,
+                s.seg_issued_premium,
+                v.vmr_12009_issued_premium,
+                CASE
+                    WHEN p.ref_anomes >= '201401' AND v.vmr_months_present > 0 AND v.vmr_12009_issued_premium > 0
+                    THEN s.seg_issued_premium - v.vmr_12009_issued_premium
+                    ELSE 0.0
+                END AS diff_seg_vs_vmr_12009,
+                v.vmr_12032_ceded_premium,
+                v.vmr_12045_retained_premium,
+                CASE
+                    WHEN p.ref_anomes >= '201401' AND v.vmr_months_present > 0 AND v.vmr_12009_issued_premium > 0
+                    THEN (v.vmr_12009_issued_premium - v.vmr_12032_ceded_premium) - v.vmr_12045_retained_premium
+                    ELSE 0.0
+                END AS diff_vmr_retention_identity,
+                s.seg_retained_premium - CASE
+                    WHEN p.ref_anomes >= '201401' AND v.vmr_months_present > 0
+                    THEN v.vmr_12045_retained_premium
+                    ELSE s.seg_retained_premium
+                END AS diff_seg_vs_vmr_retained,
+                s.seg_net_incurred_claims,
+                v.vmr_12231_net_claims,
+                CASE
+                    WHEN p.ref_anomes >= '201401' AND v.vmr_months_present > 0 AND v.vmr_12231_net_claims <> 0
+                    THEN s.seg_net_incurred_claims - v.vmr_12231_net_claims
+                    ELSE 0.0
+                END AS diff_seg_vs_vmr_12231,
+                s.seg_earned_premium,
+                COALESCE(d.q23_4027_earned_premium, 0.0) AS q23_4027_earned_premium,
+                COALESCE(d.q23_4027_earned_premium, 0.0) - s.seg_earned_premium AS q23_prev_risk_scope_bridge_earned,
+                s.seg_incurred_claims,
+                COALESCE(d.q23_11232_claims_abs, 0.0) AS q23_11232_claims_abs,
+                s.seg_commission_expense,
+                COALESCE(d.q23_11237_acquisition_abs, 0.0) AS q23_11237_acquisition_abs,
+                s.seg_gross_contribution_margin,
+                s.seg_net_contribution_margin,
+                COALESCE(d.dre_cias_count, 0) AS dre_cias_count,
+                COALESCE(d.dre_technical_result_total, 0.0) AS dre_technical_result_total,
+                COALESCE(d.dre_operating_result_total, 0.0) AS dre_operating_result_total,
+                COALESCE(d.dre_net_income_total, 0.0) AS dre_net_income_total,
+                COALESCE(d.max_dre_operating_ladder_residual, 0.0) AS max_dre_operating_ladder_residual,
+                (
+                    (
+                        p.ref_anomes < '201401'
+                        OR v.vmr_months_present = 0
+                        OR v.vmr_12009_issued_premium <= 0
+                        OR (
+                            ABS(s.seg_issued_premium - v.vmr_12009_issued_premium)
+                            <= GREATEST({float(tolerance)}, s.seg_issued_premium * 0.0005)
+                            AND ABS(
+                                (v.vmr_12009_issued_premium - v.vmr_12032_ceded_premium)
+                                - v.vmr_12045_retained_premium
+                            ) <= GREATEST({float(tolerance)}, v.vmr_12009_issued_premium * 0.001)
+                        )
+                    )
+                    AND (
+                        p.ref_anomes < '201401'
+                        OR v.vmr_months_present = 0
+                        OR ABS(v.vmr_12231_net_claims) <= 0
+                        OR ABS(s.seg_net_incurred_claims - v.vmr_12231_net_claims)
+                        <= GREATEST({float(tolerance)}, ABS(v.vmr_12231_net_claims) * 0.005)
+                    )
+                    AND COALESCE(d.max_dre_operating_ladder_residual, 0.0) <= {float(tolerance)}
+                ) AS is_reconciled
+            FROM periods p
+            JOIN seg_agg s ON p.period_id = s.period_id
+            LEFT JOIN vmr_agg v ON p.period_id = v.period_id
+            LEFT JOIN dre_agg d ON p.period_id = d.period_id
+            ORDER BY p.ref_anomes DESC
+            """
+        )
+        con.execute(
+            "CREATE OR REPLACE VIEW main.audit_gross_reinsurance_totals AS "
+            "SELECT * FROM gold.audit_gross_reinsurance_totals"
+        )
+
+        gr_stats = con.execute(
+            """
+            SELECT
+                COUNT(*),
+                COALESCE(SUM(CASE WHEN is_reconciled THEN 1 ELSE 0 END), 0),
+                COALESCE(MAX(max_dre_operating_ladder_residual), 0.0)
+            FROM gold.audit_gross_reinsurance_totals
+            """
+        ).fetchone()
+
     return AccountingAuditReport(
         tolerance=tolerance,
         total_entity_months_checked=total_checked,
@@ -252,4 +456,7 @@ def run_accounting_validation(
         solvency_latest_month=str(latest_solv[0]) if latest_solv else None,
         solvency_latest_entities=int(latest_solv[1]) if latest_solv else 0,
         solvency_latest_compliant=int(latest_solv[2]) if latest_solv else 0,
+        gross_reinsurance_periods_checked=int(gr_stats[0] or 0),
+        gross_reinsurance_reconciled_periods=int(gr_stats[1] or 0),
+        dre_ladder_max_residual=round(float(gr_stats[2] or 0.0), 6),
     )

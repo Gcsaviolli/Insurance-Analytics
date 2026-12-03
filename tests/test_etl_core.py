@@ -119,16 +119,26 @@ def _create_synthetic_susep_csvs(extract_dir: Path) -> None:
     # SES_ValoresMovRamos.csv for Gross vs Net reinsurance (gracodigo || ramcodigo = 0531)
     (extract_dir / "SES_ValoresMovRamos.csv").write_text(
         "coenti;damesano;cmpid;ramcodigo;gracodigo;valor;seq;quadro\n"
-        "00001;202506;12032;31;05;50,00;1;2\n"
-        "00001;202506;12045;31;05;450,00;2;2\n"
-        "00001;202512;12032;31;05;50,00;1;2\n"
-        "00001;202512;12045;31;05;450,00;2;2\n"
-        "00001;202601;12032;31;05;60,00;1;2\n"
-        "00001;202601;12045;31;05;540,00;2;2\n"
-        "00001;202602;12032;31;05;100,00;1;2\n"
-        "00001;202602;12045;31;05;900,00;2;2\n"
-        "00002;202602;12032;31;05;40,00;1;2\n"
-        "00002;202602;12045;31;05;360,00;2;2\n",
+        "00001;202506;12009;31;05;500,00;1;2\n"
+        "00001;202506;12032;31;05;50,00;2;2\n"
+        "00001;202506;12045;31;05;450,00;3;2\n"
+        "00001;202506;12231;31;05;180,00;4;6\n"
+        "00001;202512;12009;31;05;500,00;1;2\n"
+        "00001;202512;12032;31;05;50,00;2;2\n"
+        "00001;202512;12045;31;05;450,00;3;2\n"
+        "00001;202512;12231;31;05;180,00;4;6\n"
+        "00001;202601;12009;31;05;600,00;1;2\n"
+        "00001;202601;12032;31;05;60,00;2;2\n"
+        "00001;202601;12045;31;05;540,00;3;2\n"
+        "00001;202601;12231;31;05;230,00;4;6\n"
+        "00001;202602;12009;31;05;1000,00;1;2\n"
+        "00001;202602;12032;31;05;100,00;2;2\n"
+        "00001;202602;12045;31;05;900,00;3;2\n"
+        "00001;202602;12231;31;05;360,00;4;6\n"
+        "00002;202602;12009;31;05;400,00;1;2\n"
+        "00002;202602;12032;31;05;40,00;2;2\n"
+        "00002;202602;12045;31;05;360,00;3;2\n"
+        "00002;202602;12231;31;05;100,00;4;6\n",
         encoding="cp1252",
     )
 
@@ -200,11 +210,12 @@ def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
     gold = build_gold_models(db_path=db_path, parquet_dir=parquet_dir, export_parquet=True)
     assert gold.gold_balance_sheet == 3
     assert gold.gold_income_statement == 2
+    assert gold.gold_dre_entity_periods == 2
     assert gold.gold_solvency == 2
     assert gold.gold_insurance_operations == 5
     assert gold.gold_lob_monthly == 5
     assert gold.gold_lob_yearly == 3
-    assert gold.gold_lob_reference_periods == 4  # 2025-12, 2025-06, 2026-02 (x2 entities)
+    assert gold.gold_lob_reference_periods == 5  # 2025-06, 2025-12, 2026-01, 2026-02 (x2 entities)
 
     with duckdb.connect(str(db_path), read_only=True) as con:
         # Check LatAm metadata
@@ -279,48 +290,72 @@ def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
         assert lob_yr[0][12] + lob_yr[1][12] == pytest.approx(100.0)
         assert lob_yr[0][13] + lob_yr[1][13] == pytest.approx(100.0)
 
-        # Check gold_lob_reference_periods (DEC_12M, JUN_6M, LATEST_YTD) incl. Gross vs Net
+        # Check gold_lob_reference_periods (all monthly YTD >= 2015-01 incl. is_df_audit_base)
         ref_periods = con.execute(
-            "SELECT period_id, period_type, year, ref_month, ref_anomes, "
+            "SELECT period_id, period_type, is_df_audit_base, year, ref_month, ref_anomes, "
             "ROUND(SUM(issued_premium), 2), ROUND(SUM(market_share_total_pct), 4), "
             "ROUND(SUM(retained_issued_premium), 2), ROUND(SUM(net_market_share_total_pct), 4) "
             "FROM gold.gold_lob_reference_periods "
-            "GROUP BY 1, 2, 3, 4, 5 ORDER BY ref_anomes"
+            "GROUP BY 1, 2, 3, 4, 5, 6 ORDER BY ref_anomes"
         ).fetchall()
         assert ref_periods == [
-            ("2025-06", "JUN_6M", "2025", "06", "202506", 500.0, 100.0, 450.0, 100.0),
-            ("2025-12", "DEC_12M", "2025", "12", "202512", 1000.0, 100.0, 900.0, 100.0),
-            ("2026-02", "LATEST_YTD", "2026", "02", "202602", 2000.0, 100.0, 1800.0, 100.0),
+            ("2025-06", "JUN_6M", True, "2025", "06", "202506", 500.0, 100.0, 450.0, 100.0),
+            ("2025-12", "DEC_12M", True, "2025", "12", "202512", 1000.0, 100.0, 900.0, 100.0),
+            ("2026-01", "YTD_MM", False, "2026", "01", "202601", 600.0, 100.0, 540.0, 100.0),
+            ("2026-02", "YTD_MM", False, "2026", "02", "202602", 2000.0, 100.0, 1800.0, 100.0),
         ]
 
-        # Check Gross vs Net metrics on Entity 00001 in 2026:
-        # issued=1600, ceded=160, retained=1440 (90% retention)
-        # net_earned = 1300 - 150 = 1150; net_claims = 650 - 60 = 590
-        # net_loss_ratio = 590/1150*100; net_comm_ratio = 260/1150*100
-        # net_combined = (590+260)/1150*100; net_margin = 300/1150*100 -> sum == 100.0%
+        # Check Pure Gross -> Reinsurance Bridge -> Net separation on Entity 00001 in 2026:
         gn = con.execute(
-            "SELECT ceded_reinsurance_premium, retained_issued_premium, retention_ratio_pct, "
-            "net_earned_premium, net_incurred_claims, gross_loss_ratio_pct, net_loss_ratio_pct, "
-            "net_commercial_expense_ratio_pct, gross_underwriting_result, gross_combined_ratio_pct, "
-            "net_underwriting_result, net_combined_ratio_pct, net_technical_margin_pct "
+            "SELECT gross_issued_premium, ceded_reinsurance_premium, retained_issued_premium, "
+            "retention_ratio_pct, gross_earned_premium, ceded_earned_reinsurance_expense, "
+            "net_earned_premium, gross_incurred_claims, ceded_claims_recovered, "
+            "net_incurred_claims, gross_contribution_margin, reinsurance_net_impact, "
+            "net_contribution_margin, gross_combined_ratio_pct, gross_contribution_margin_pct, "
+            "net_combined_ratio_pct, net_contribution_margin_pct "
             "FROM gold.gold_lob_yearly WHERE reference_year = '2026' AND coenti = '00001'"
         ).fetchone()
         assert gn == (
+            pytest.approx(1600.0),
             pytest.approx(160.0),
             pytest.approx(1440.0),
             pytest.approx(90.0),
+            pytest.approx(1300.0),
+            pytest.approx(150.0),
             pytest.approx(1150.0),
+            pytest.approx(650.0),
+            pytest.approx(60.0),
             pytest.approx(590.0),
-            pytest.approx(50.0),
-            pytest.approx(590.0 / 1150.0 * 100.0),
-            pytest.approx(260.0 / 1150.0 * 100.0),
             pytest.approx(390.0),
-            pytest.approx(70.0),
+            pytest.approx(-90.0),
             pytest.approx(300.0),
+            pytest.approx(70.0),
+            pytest.approx(30.0),
             pytest.approx(850.0 / 1150.0 * 100.0),
             pytest.approx(300.0 / 1150.0 * 100.0),
         )
-        assert gn[11] + gn[12] == pytest.approx(100.0)
+        assert gn[13] + gn[14] == pytest.approx(100.0)
+        assert gn[15] + gn[16] == pytest.approx(100.0)
+        assert gn[10] + gn[11] == pytest.approx(gn[12])
+
+        # Check Individual DRE Ladder + Annualized ROI (00001 in 2026-02: month_num=2 -> factor=6.0)
+        # dre_net_income = 260, closing_equity = 350 -> avg_equity = 350 -> roi = (260*6)/350*100
+        dre_row = con.execute(
+            "SELECT period_id, is_df_audit_base, dre_technical_result, dre_financial_result, "
+            "dre_operating_result, dre_net_income, avg_equity, annualization_factor, roi_annualized_pct "
+            "FROM gold.gold_dre_entity_periods WHERE coenti = '00001' AND period_id = '2026-02'"
+        ).fetchone()
+        assert dre_row == (
+            "2026-02",
+            False,
+            pytest.approx(230.0),
+            pytest.approx(70.0),
+            pytest.approx(300.0),
+            pytest.approx(260.0),
+            pytest.approx(350.0),
+            pytest.approx(6.0),
+            pytest.approx((260.0 * 6.0) / 350.0 * 100.0),
+        )
 
     audit = run_accounting_validation(db_path=db_path, tolerance=1.0)
     assert audit.total_entity_months_checked == 3
@@ -331,6 +366,9 @@ def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
     assert audit.validity_unknown_account_rows == 1
     assert audit.solvency_compliant_rows == 1
     assert audit.solvency_non_compliant_rows == 1
+    assert audit.gross_reinsurance_periods_checked == 4
+    assert audit.gross_reinsurance_reconciled_periods == 4
+    assert audit.dre_ladder_max_residual == pytest.approx(0.0)
 
 
 def test_normalize_table_name_and_cli_subcommands() -> None:

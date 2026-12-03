@@ -1,52 +1,53 @@
-# Insurance Analytics (v1.0)
+# Insurance Analytics
 
-Pipeline aberto em Python para ingestão, modelagem analítica, auditoria contábil e exploração interativa de dados públicos do mercado segurador, com foco inicial no Brasil (SUSEP/SES) e esquema extensível para outros reguladores da América Latina.
+Plataforma analítica aberta em Python para ingestão determinística, modelagem contábil e atuarial, reconciliação cruzada e exploração interativa dos dados públicos do mercado supervisionado pela **SUSEP (Sistema de Estatísticas da SUSEP / SES)**.
 
-## Destaques da Versão 1.0
+**Painel público:** https://gcsaviolli.github.io/Insurance-Analytics/ (versão estática com as competências mais recentes, gerada por `insurance-analytics site`).
 
-- **Warehouse DuckDB de 63M+ linhas**: ingestão completa das 40 tabelas CSV oficiais do `BaseCompleta.zip` (SUSEP/SES) em camada Bronze e Parquet ZSTD, com consultas analíticas em milissegundos.
-- **64 períodos de referência Dez/Jun**: cobertura histórica semestral e anual (fechamentos de junho e dezembro) com séries consistentes de balanço, DRE, solvência e operações por ramo.
-- **Visão Bruto vs Net de Resseguro Cedido**: reconciliação de cessão e recuperação de resseguro via `ses_valoresmovramos` (`12009`, `12032`, `12045`, `12181`, `12216`, `12231`), permitindo alternar entre base bruta (`gross`) e líquida de resseguro (`net`) com cálculo explícito da **Taxa de Retenção (%)**.
-- **Índice Combinado Unificado**: definição consistente de Sinistralidade, Índice de Despesas Comerciais, Índice Combinado e Margem Técnica com identidade exata (`Índice Combinado + Margem Técnica = 100%`), tanto no consolidado quanto por Ramo (`coramo`) e Macro-Ramo oficial SUSEP.
-- **Resolução Auditável de Grupos Econômicos**: motor em três camadas (`as_reported` vs `curated`) com **35 overrides verificados** em `config/group_overrides.yaml` e trilha completa de auditoria em `exports/economic_groups_audit.csv`.
-- **Auditoria de Demonstrações Financeiras Publicadas**: reconciliação independente contra DFs publicadas com **78 itens BATIDO e 0 DIVERGENTE** (`audit/` e `exports/audit_dfs_reconciliation.json`), acompanhada de **16 Notas Explicativas** estruturadas em `docs_susep/NOTAS_EXPLICATIVAS.md` e `exports/notas_explicativas.json`.
-- **Dashboard Interativo Local**: servidor analítico somente leitura (`insurance-analytics serve` na porta `8795`) com API JSON sem lock no DuckDB e interface web com alternância global entre `Bruto (Gross)` e `Net Resseguro`, rankings por entidade/grupo, análise por linha de negócio e raio-x individual de seguradoras.
+## Destaques da Arquitetura
 
-## Visão Geral e Arquitetura
+- **Warehouse DuckDB de 63M+ linhas**: ingestão integral das 40 tabelas CSV oficiais do `BaseCompleta.zip` (SUSEP/SES) em camada Bronze e Parquet ZSTD, com consultas analíticas em milissegundos e esquema interno padronizado (`country_code`, `regulator`, `currency`, `reporting_standard`).
+- **Série Mensal YTD Completa + Marcos Semestrais e Anuais**: cobertura de todas as competências mensais acumuladas no ano (`YYYY-MM` YTD desde `2015-01` até a competência mais recente disponibilizada pela SUSEP), além dos fechamentos históricos de junho e dezembro desde `1995`.
+- **Separação Pura em 3 Colunas (`Bruto -> Efeito Resseguro -> Retido Net`)**:
+  - **Bruto (`Gross`, 100% pré-resseguro)**: prêmios emitidos e ganhos brutos, sinistros ocorridos brutos, despesas comerciais brutas, Índice Combinado Bruto e Margem de Contribuição Bruta com identidade exata (`gross_combined_ratio_pct + gross_contribution_margin_pct = 100%`).
+  - **Ponte de Resseguro Cedido**: integração com `ses_valoresmovramos` (`12009`, `12032`, `12045`, `12181`, `12216`, `12231`), isolando prêmio cedido, despesa de resseguro ganha, recuperação de sinistros, impacto líquido do resseguro e **Taxa de Retenção (%)**.
+  - **Retido (`Net`, 100% pós-resseguro)**: prêmios retidos e ganhos líquidos, sinistros retidos, Índice Combinado Net e Margem de Contribuição Net com identidade exata (`net_combined_ratio_pct + net_contribution_margin_pct = 100%`).
+- **Margem de Contribuição (LoB) vs Escada DRE Individual (`Quadro 23`)**: distinção rigorosa entre a **Margem de Contribuição** apurada por ramo em `Ses_seguros` e a demonstração individual completa da companhia no `Quadro 23` (cobrindo seguradoras, EAPCs, capitalização e resseguradores locais):
+  - `Resultado Técnico (Pré-DA, DO e Tributos) -> Outras Receitas/Despesas Operacionais (DO) -> Despesas Administrativas (DA) -> Despesas com Tributos -> Resultado Financeiro e Patrimonial -> Resultado Operacional -> IR/CSLL e Participações -> Resultado do Exercício`.
+- **ROI Anualizado (%) e Decomposição de Retorno**: cálculo de `roi_annualized_pct` (`Resultado do Exercício Anualizado / Patrimônio Líquido Médio`) e `roa_annualized_pct`, com abertura da contribuição pré-IR em retorno técnico operacional (`technical_roi_before_tax_pct`) e retorno financeiro/patrimonial (`financial_roi_before_tax_pct`).
+- **Validações Sem Falsas Divergências**:
+  - **Validação interna automatizada em 100% dos meses**: equação patrimonial (`Quadro 22A == 22P`), fechamento exato da escada DRE (`Quadro 23`) e reconciliação cruzada de mesmo escopo entre `Ses_seguros`, `ses_valoresmovramos` e o Bloco de Seguros do `Quadro 23`.
+  - **Auditoria contra DFs Publicadas (`is_df_audit_base`)**: aplicada estritamente às datas-base auditadas de **Junho (1S)** e **Dezembro (Anual)** (**78 itens BATIDO e 0 DIVERGENTE**), sinalizando de forma transparente quando uma competência intermediária não possui publicação regulatória de DFs completas, acompanhada de **17 Notas Explicativas** técnicas estruturadas.
+- **Grupos Econômicos Auditáveis**: resolução em três camadas (`as_reported` vs `curated`) com **35 overrides públicos verificados** em `config/group_overrides.yaml` e trilha completa em `exports/economic_groups_audit.csv`.
+- **Aplicação Web Analítica (`insurance-analytics serve`, porta `8795`)**: servidor Python HTTP somente leitura (`read_only=True` no DuckDB, zero contenção de lock) com modos **`Insurance Analytics`** e **`Summary`**, alternância global `Bruto (Gross) | Net Resseguro`, seletor de competências mensais YTD com atalhos para `Junho` e `Dezembro`, e quatro visões integradas:
+  - **`Overview`**: indicadores executivos, ponte DRE do mercado e ranking ordenável por Prêmio, Margem de Contribuição, Resultado Técnico ou Resultado do Exercício.
+  - **`LoB Analytics`**: desempenho atuarial, participação de mercado, retenção e índices combinados por Macro-Ramo e Ramo SUSEP (`coramo`).
+  - **`Entity Analytics`**: raio-x individual completo ou comparação **Head-to-Head entre 2 companhias** (escada DRE lado a lado, ROI anualizado, ponte Bruto/Resseguro/Net, solvência PLA/CMR e superposição de portfólio por ramo).
+  - **`Validations`**: painel unificado de reconciliação contábil e de resseguro, auditoria contra DFs publicadas, trilha de grupos econômicos e Notas Explicativas.
+  - **`Report`**: relatório completo de uma competência numa única página (indicadores, tendência mensal, escada DRE, margem por ramo, ponte de resseguro, ROI, grupos e validação), com navegação entre competências, comparação com o ano anterior e link direto `#report/AAAA-MM`.
 
-O projeto adota uma arquitetura em camadas sobre arquivos locais (DuckDB + Polars + PyArrow), desenhada para reprodutibilidade, rastreabilidade de fontes oficiais e extensibilidade regional (LatAm):
+## Estrutura em Camadas
 
-1. **Documentação Oficial e Notas (`docs_susep/`)**: catálogo versionado com documentos regulatórios, dicionário de tabelas (`Documentacao_das_tabelas.rtf`), catálogo de contas com datas de vigência (`catalogo_contas_ses.csv`), metadados de coleta com hash SHA-256 (`CATALOGO_FONTES.md`) e 16 Notas Explicativas técnicas (`NOTAS_EXPLICATIVAS.md`).
-2. **Camada Bruta (`data/raw/`, ignorada no git)**: arquivos originais baixados diretamente do portal oficial SUSEP/SES (`BaseCompleta.zip` e CSVs extraídos) com manifesto de integridade.
-3. **Camada Analítica (`data/warehouse/`, ignorada no git)**: banco local DuckDB (`insurance_analytics.duckdb`, 63M+ linhas na Bronze) e modelos Gold normalizados em esquema analítico (`country_code`, `regulator`, `currency`, `reporting_standard`, competência, entidade supervisionada, grupo econômico e linhas de negócio), além de artefatos Parquet ZSTD.
-4. **Motor ETL e Consolidação (`etl/`)**: ingestão determinística, padronização de tipos, modelagem Bruto vs Net de resseguro via `ses_valoresmovramos`, auditorias contábeis, resolução de grupos econômicos (`config/group_overrides.yaml`) e exportação de resumos leves.
-5. **Auditoria de DFs (`audit/`)**: scripts e evidências de reconciliação contra demonstrações financeiras publicadas (78 BATIDO, 0 DIVERGENTE).
-6. **Dashboard Analítico (`dashboard/`)**: servidor Python HTTP (`dashboard/server.py`, DuckDB em modo `read_only=True`) e frontend estático (`dashboard/static/`).
-7. **Notebooks e Exportações (`notebooks/`, `exports/`)**: cadernos de auditoria contábil e saídas estruturadas em JSON e CSV leves, prontas para publicação.
-
-## Extensibilidade LatAm
-
-Embora a implementação inicial cubra o **Sistema de Estatísticas da SUSEP (SES)** no Brasil (`BR / SUSEP / BRL / BR_SUSEP`), todas as tabelas analíticas carregam chaves explícitas de jurisdição, regulador, moeda e padrão contábil, permitindo incorporar futuramente bases públicas de outros mercados da América Latina (como Argentina/SSN, Chile/CMF, Colômbia/SFC e México/CNSF) sem quebrar o modelo central.
-
-## Metodologia SUSEP/SES
-
-- Os dados oficiais do SES derivam dos **Formulários de Informações Periódicas (FIP)** transmitidos mensalmente pelas entidades supervisionadas à SUSEP.
-- Toda extração registra a versão exata da base oficial e preserva o mapeamento das tabelas e colunas conforme `docs_susep/CATALOGO_FONTES.md` e `docs_susep/Documentacao_das_tabelas.rtf`.
-- A base **Bruta (Gross)** parte de `Ses_seguros` (prêmio emitido, prêmio ganho, sinistro ocorrido, despesas comerciais e demais receitas/despesas por ramo), enquanto a base **Net de Resseguro Cedido** integra as movimentações de cessão e recuperação por ramo em `ses_valoresmovramos`, respeitando a convenção FIP/SUSEP em que comissões de resseguro cedido reduzem despesas de resseguro.
-- Agregações por grupo econômico combinam a estrutura oficial do SES (`as_reported`) com o desmembramento de independentes e 35 overrides públicos verificados em `config/group_overrides.yaml` (`curated`).
+1. **Documentação Oficial e Notas (`docs_susep/`)**: documentos regulatórios coletados da SUSEP com hash SHA-256 (`CATALOGO_FONTES.md`), dicionário oficial (`Documentacao_das_tabelas.rtf`), catálogo de contas com vigência (`catalogo_contas_ses.csv`) e Notas Explicativas (`NOTAS_EXPLICATIVAS.md`).
+2. **Camada Bruta (`data/raw/`, ignorada no git)**: pacote oficial `BaseCompleta.zip` e arquivos CSV extraídos com manifesto de integridade.
+3. **Camada Analítica (`data/warehouse/`, ignorada no git)**: banco DuckDB (`insurance_analytics.duckdb`) com camadas Bronze e Gold (`gold_balance_sheet`, `gold_income_statement`, `gold_dre_entity_periods`, `gold_solvency`, `gold_lob_monthly`, `gold_lob_yearly`, `gold_lob_reference_periods` e tabelas `audit_*`) e arquivos Parquet ZSTD.
+4. **Motor ETL (`etl/`)**: download, catálogo, ingestão, modelagem Gold, validações cruzadas, resolução de grupos econômicos e exportação de resumos leves.
+5. **Auditoria de DFs (`audit/`)**: reconciliação determinística contra demonstrações financeiras publicadas nas datas-base de junho e dezembro.
+6. **Dashboard (`dashboard/`)**: API analítica (`dashboard/server.py`) e interface estática (`dashboard/static/`).
+7. **Notebooks e Exportações (`notebooks/`, `exports/`)**: cadernos de auditoria contábil e artefatos JSON e CSV leves prontos para versionamento.
 
 ## Estrutura do Repositório
 
 ```text
 InsuranceAnalytics/
-├── audit/            # Reconciliação independente contra DFs publicadas (78 BATIDO / 0 DIVERGENTE)
+├── audit/            # Reconciliação contra DFs publicadas (datas-base Jun/Dez)
 ├── config/           # Regras de mapeamento e 35 overrides verificados de grupos econômicos
-├── dashboard/        # Servidor read-only DuckDB (porta 8795) e interface web interativa
+├── dashboard/        # API read-only DuckDB (porta 8795) e interface web (Overview, LoB, Entity, Validations, Summary)
 ├── data/
 │   ├── raw/          # Arquivos brutos baixados (ignorado no git)
 │   └── warehouse/    # Banco DuckDB (63M+ linhas) e artefatos Parquet (ignorado no git)
-├── docs_susep/       # Documentação oficial, catálogo de contas e 16 Notas Explicativas
-├── etl/              # Pacote Python de ingestão, modelagem, auditoria e CLI
+├── docs_susep/       # Documentação oficial SUSEP/SES, catálogo de contas e Notas Explicativas
+├── etl/              # Pacote Python de ingestão, modelagem contábil/atuarial e CLI
 ├── exports/          # Artefatos analíticos leves em JSON e CSV
 ├── notebooks/        # Notebooks de auditoria contábil e análise exploratória
 ├── tests/            # Suíte automatizada de testes (pytest)
@@ -73,15 +74,17 @@ Execução da CLI (após instalação editável):
 
 Subcomandos disponíveis:
 
-- `download`: baixa `BaseCompleta.zip` da fonte oficial SUSEP/SES para `data/raw/` com manifesto e SHA-256.
+- `download`: baixa e extrai `BaseCompleta.zip` da fonte oficial SUSEP/SES em `data/raw/` com manifesto e SHA-256.
 - `catalog`: gera o catálogo oficial de contas (`docs_susep/catalogo_contas_ses.csv` e `.md`) com datas de vigência.
 - `ingest`: carrega os 40 CSVs oficiais para a camada Bronze no DuckDB e em Parquet ZSTD.
-- `models`: constrói as tabelas analíticas Gold (balanço, DRE, solvência, operações, linhas de negócio, Gross vs Net de resseguro e Índice Combinado unificado).
-- `validate`: executa auditorias contábeis (equação patrimonial, vigência de contas e solvência).
+- `models`: constrói os modelos Gold (balanço, escada DRE individual com ROI anualizado, solvência, ponte em 3 colunas Bruto/Resseguro/Net e séries mensais YTD + Jun/Dez).
+- `validate`: executa validações contábeis e reconciliações cruzadas (`22A == 22P`, escada `Quadro 23`, `Ses_seguros x ses_valoresmovramos x Q23` e solvência).
 - `groups`: resolve os grupos econômicos em três camadas com trilha de auditoria (`as_reported` e `curated`).
-- `export`: gera os resumos analíticos leves em JSON e CSV em `exports/`.
-- `serve`: inicia a API somente leitura e o dashboard web interativo em `http://127.0.0.1:8795`.
+- `export`: gera os arquivos analíticos leves em JSON e CSV em `exports/`.
+- `serve`: inicia a API somente leitura e a aplicação web em `http://127.0.0.1:8795`.
 - `all`: executa o pipeline ETL completo de ponta a ponta (`download` até `export`).
+- `linkedin`: gera o kit mensal de publicação (texto do post, cards PNG e carrossel PDF) para uma competência. Veja [docs/GUIA_PUBLICACAO_MENSAL.md](docs/GUIA_PUBLICACAO_MENSAL.md).
+- `site` e `site-preview`: geram e mostram a versão pública do painel (site estático, sem servidor), pronta para GitHub Pages. Veja a seção 7 do guia.
 
 Exemplos de execução:
 

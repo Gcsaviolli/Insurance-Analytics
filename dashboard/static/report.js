@@ -1,0 +1,789 @@
+/* Insurance Analytics | Report: one page with every analytical block for one competence.
+ *
+ * Reads the same /api/overview payload used by the other tabs, so every number here
+ * matches Overview, LoB Analytics and Entity Analytics. The page follows the global
+ * filters (competence, Gross or Net basis, grouping, macro-LoB) and adds:
+ *   - previous and next competence buttons
+ *   - comparison against the same competence of the prior year
+ *   - an index that jumps to each section
+ *   - a shareable link (#report/AAAA-MM)
+ */
+(function () {
+  'use strict';
+
+  const local = {
+    prior: { key: '', data: null },
+    validation: { key: '', data: null },
+    lobSortKey: 'issued_premium',
+    lobSortDir: 'desc',
+    openLob: '',
+    rankView: 'groups', // 'groups' | 'entities'
+    rankSortKey: 'issued_premium',
+    rankSortDir: 'desc',
+    rankShowAll: false,
+  };
+
+  const SECTIONS = [
+    ['rep-kpis', 'Indicadores'],
+    ['rep-trend', 'Tendência mensal'],
+    ['rep-dre', 'DRE do mercado'],
+    ['rep-lob', 'Margem por ramo'],
+    ['rep-reins', 'Ponte de resseguro'],
+    ['rep-roi', 'Rentabilidade (ROI)'],
+    ['rep-groups', 'Grupos e companhias'],
+    ['rep-valid', 'Validação'],
+  ];
+
+  function IA() {
+    return window.IA;
+  }
+
+  function esc(v) {
+    return IA().escapeHtml(v);
+  }
+
+  function n(v) {
+    return IA().num(v);
+  }
+
+  function money(v) {
+    return IA().fmtCurrencyCompact(v);
+  }
+
+  function pct(v, d = 1) {
+    return IA().fmtPct(v, d);
+  }
+
+  function yoyPct(cur, prev) {
+    const a = n(cur);
+    const b = n(prev);
+    if (a === null || b === null || b === 0) return null;
+    return ((a / b) - 1) * 100 * (b < 0 ? -1 : 1);
+  }
+
+  function ppDelta(cur, prev) {
+    const a = n(cur);
+    const b = n(prev);
+    if (a === null || b === null) return null;
+    return a - b;
+  }
+
+  function fmtPp(v) {
+    if (v === null || v === undefined) return 'N/D';
+    const sign = v > 0 ? '+' : '';
+    return `${sign}${v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
+  }
+
+  function fmtSigned(v) {
+    if (v === null || v === undefined) return 'N/D';
+    const sign = v > 0 ? '+' : '';
+    return `${sign}${v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+  }
+
+  // higherIsBetter decides the colour of a change: premium up is good, combined ratio up is bad
+  function deltaPill(value, text, higherIsBetter = true) {
+    if (value === null || value === undefined) return '<span class="delta-pill delta-neu">sem base</span>';
+    const good = higherIsBetter ? value >= 0 : value <= 0;
+    return `<span class="delta-pill ${good ? 'delta-pos' : 'delta-neg'}">${esc(text)}</span>`;
+  }
+
+  function cleanLob(name) {
+    const s = String(name || '').replace(/^\s*\d+\s*-\s*/, '').trim();
+    return s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Periods
+  // ---------------------------------------------------------------------------
+  function periodsAsc() {
+    const meta = IA().state.meta || {};
+    const list = meta.reference_periods || [];
+    return list.slice().sort((a, b) => a.ref_anomes - b.ref_anomes || a.period_id.localeCompare(b.period_id));
+  }
+
+  function currentPeriodId() {
+    const ov = IA().state.overview || {};
+    return (ov.filters && ov.filters.period) || IA().state.period || '';
+  }
+
+  function neighbourPeriods() {
+    const list = periodsAsc();
+    const ids = [...new Set(list.map((p) => p.period_id))];
+    const i = ids.indexOf(currentPeriodId());
+    return {
+      prev: i > 0 ? list.find((p) => p.period_id === ids[i - 1]) : null,
+      next: i >= 0 && i < ids.length - 1 ? list.find((p) => p.period_id === ids[i + 1]) : null,
+    };
+  }
+
+  function priorPeriodId() {
+    const pid = currentPeriodId();
+    if (!/^\d{4}-\d{2}$/.test(pid)) return '';
+    const candidate = `${Number(pid.slice(0, 4)) - 1}-${pid.slice(5, 7)}`;
+    const meta = IA().state.meta || {};
+    const priors = (meta.public_build && meta.public_build.priors) || [];
+    const known = (meta.reference_periods || []).some((p) => p.period_id === candidate) || priors.includes(candidate);
+    return known ? candidate : '';
+  }
+
+  async function goToPeriod(pid) {
+    const ia = IA();
+    ia.state.period = pid;
+    ia.state.year = Number(pid.slice(0, 4));
+    const sel = document.getElementById('filter-year');
+    if (sel) {
+      const has = [...sel.options].some((o) => o.value === pid);
+      if (!has) {
+        const opt = document.createElement('option');
+        opt.value = pid;
+        opt.textContent = pid;
+        sel.appendChild(opt);
+      }
+      sel.value = pid;
+    }
+    document.querySelectorAll('[data-quick-period]').forEach((b) => {
+      b.classList.toggle('is-active', b.getAttribute('data-quick-period') === pid);
+    });
+    await ia.refreshOverview();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Extra data: same competence one year earlier and validation summary
+  // ---------------------------------------------------------------------------
+  async function ensurePrior() {
+    const ia = IA();
+    const prior = priorPeriodId();
+    const key = prior ? ia.buildOverviewUrl({ period: prior }) : '';
+    if (local.prior.key === key) return local.prior.data;
+    local.prior = { key, data: null };
+    if (!prior) return null;
+    try {
+      const data = await ia.apiGet(key);
+      if (local.prior.key === key) local.prior.data = data;
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function ensureValidation() {
+    const pid = currentPeriodId();
+    const key = `/api/validations?period=${encodeURIComponent(pid)}`;
+    if (local.validation.key === key) return local.validation.data;
+    local.validation = { key, data: null };
+    try {
+      const data = await IA().apiGet(key);
+      if (local.validation.key === key) local.validation.data = data;
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Section builders
+  // ---------------------------------------------------------------------------
+  function headerHtml(ov) {
+    const ia = IA();
+    const k = ov.kpis || {};
+    const f = ov.filters || {};
+    const { prev, next } = neighbourPeriods();
+    const basisLbl = ia.state.basis === 'net' ? 'Retido (Net de resseguro)' : 'Bruto (antes do resseguro)';
+    const prior = priorPeriodId();
+    const auditBadge = f.is_df_audit_base
+      ? '<span class="panel-badge report-badge-gold">Data-base com DFs publicadas</span>'
+      : '<span class="panel-badge">Mês intermediário, validação interna</span>';
+    const scope = ia.state.coramo
+      ? `Ramo ${esc(ia.state.coramo)}`
+      : ia.state.lobGroup
+        ? `Macro-ramo ${esc(ia.state.lobGroup)}`
+        : 'Mercado total';
+    return `
+      <div class="report-header panel-card">
+        <div class="report-nav">
+          <button type="button" class="btn-secondary btn-sm" data-report-go="${prev ? esc(prev.period_id) : ''}" ${prev ? '' : 'disabled'}>
+            &lsaquo; ${prev ? esc(ia.formatPeriodLabel(prev)) : 'Início da série'}
+          </button>
+          <div class="report-title-block">
+            <span class="eyebrow">Relatório da competência</span>
+            <h2 class="report-title">${esc(f.period_label || ia.currentPeriodLabel())}</h2>
+            <p class="panel-sub">${scope} · ${basisLbl} · ${n(k.months_included) || '?'} meses acumulados · ${prior ? `comparado com ${esc(prior)}` : 'sem competência comparável no ano anterior'}</p>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" data-report-go="${next ? esc(next.period_id) : ''}" ${next ? '' : 'disabled'}>
+            ${next ? esc(ia.formatPeriodLabel(next)) : 'Competência mais recente'} &rsaquo;
+          </button>
+        </div>
+        <div class="report-badges">
+          ${auditBadge}
+          <button type="button" class="btn-secondary btn-sm" id="btn-report-copy-link">Copiar link desta competência</button>
+          <button type="button" class="btn-secondary btn-sm" id="btn-report-print">Imprimir ou salvar PDF</button>
+        </div>
+      </div>`;
+  }
+
+  function tocHtml() {
+    return `<nav class="report-toc" aria-label="Índice do relatório">
+      <span class="report-toc-title">Nesta página</span>
+      ${SECTIONS.map(([id, label], i) => `<a href="#${id}" data-report-jump="${id}"><span class="tab-index">${String(i + 1).padStart(2, '0')}</span>${esc(label)}</a>`).join('')}
+    </nav>`;
+  }
+
+  function sectionOpen(id, idx, title, sub, badge = '') {
+    return `<section class="panel-card report-section" id="${id}">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">${String(idx).padStart(2, '0')}</span>
+          <h2 class="panel-title">${title}</h2>
+          ${sub ? `<p class="panel-sub">${sub}</p>` : ''}
+        </div>
+        ${badge ? `<span class="panel-badge">${badge}</span>` : ''}
+      </div>`;
+  }
+
+  function kpiCard(label, val, sub, highlight = false, valCls = '') {
+    return `<article class="kpi-card ${highlight ? 'is-headline-highlight' : ''}">
+      <div class="kpi-head"><span class="kpi-label">${esc(label)}</span></div>
+      <strong class="kpi-val ${valCls}">${esc(val)}</strong>
+      <div class="kpi-sub">${sub}</div>
+    </article>`;
+  }
+
+  function kpisHtml(ov, prior) {
+    const k = ov.kpis || {};
+    const p = (prior && prior.kpis) || {};
+    const isNet = IA().state.basis === 'net';
+    const cards = [
+      kpiCard(isNet ? 'Prêmio retido' : 'Prêmio emitido', money(k.issued_premium),
+        deltaPill(n(k.yoy_growth_pct), `${fmtSigned(n(k.yoy_growth_pct))} em 12 meses`), true),
+      kpiCard('Prêmio ganho', money(k.earned_premium),
+        deltaPill(yoyPct(k.earned_premium, p.earned_premium), `${fmtSigned(yoyPct(k.earned_premium, p.earned_premium))} em 12 meses`)),
+      kpiCard('Sinistralidade', pct(k.loss_ratio_pct),
+        deltaPill(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct), fmtPp(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct)), false)),
+      kpiCard('Índice combinado', pct(k.combined_ratio_pct),
+        deltaPill(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct), fmtPp(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct)), false)),
+      kpiCard('Margem de contribuição', money(k.contribution_margin),
+        `${deltaPill(n(k.contribution_margin_yoy_pct), `${fmtSigned(n(k.contribution_margin_yoy_pct))} em 12 meses`)} <span>${pct(k.contribution_margin_pct)} do prêmio ganho</span>`),
+      kpiCard('Resultado do exercício', money(k.dre_net_income),
+        deltaPill(n(k.dre_net_income_yoy_pct), `${fmtSigned(n(k.dre_net_income_yoy_pct))} em 12 meses`), true, 'is-gold'),
+      kpiCard('ROI anualizado', pct(k.roi_annualized_pct),
+        deltaPill(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct), fmtPp(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct)))),
+      kpiCard('Taxa de retenção', pct(k.retention_ratio_pct),
+        deltaPill(ppDelta(k.retention_ratio_pct, p.retention_ratio_pct), fmtPp(ppDelta(k.retention_ratio_pct, p.retention_ratio_pct)))),
+    ];
+    return `${sectionOpen('rep-kpis', 1, 'Indicadores da competência', 'Acumulado de janeiro até o mês. As variações comparam com a mesma competência do ano anterior.')}
+      <div class="kpi-grid-8">${cards.join('')}</div></section>`;
+  }
+
+  function trendHtml() {
+    return `${sectionOpen('rep-trend', 2, 'Tendência mensal', 'Prêmio de cada mês (barras) e índice combinado do mês (linha). Ajuda a ver se o acumulado esconde uma virada recente.', 'Últimos 36 meses')}
+      <div id="chart-report-trend" class="echart-box echart-tall"></div></section>`;
+  }
+
+  function dreRows(k, p) {
+    const nonOp = (x) => (n(x.dre_lair) !== null && n(x.dre_operating_result) !== null ? n(x.dre_lair) - n(x.dre_operating_result) : null);
+    return [
+      ['Resultado técnico (antes de DA, DO e tributos)', k.dre_technical_result, p.dre_technical_result, ''],
+      ['Outras receitas e despesas operacionais (DO)', k.dre_other_operational_do, p.dre_other_operational_do, ''],
+      ['Despesas administrativas (DA)', k.dre_admin_expenses_da, p.dre_admin_expenses_da, ''],
+      ['Despesas com tributos', k.dre_tax_expenses, p.dre_tax_expenses, ''],
+      ['(=) Resultado técnico após DA, DO e tributos', k.dre_technical_post_da_do_trib, p.dre_technical_post_da_do_trib, 'subtotal'],
+      ['Resultado financeiro', k.dre_financial_result, p.dre_financial_result, ''],
+      ['Resultado patrimonial', k.dre_equity_result, p.dre_equity_result, ''],
+      ['(=) Resultado operacional', k.dre_operating_result, p.dre_operating_result, 'subtotal'],
+      ['Ganhos e perdas não operacionais', nonOp(k), nonOp(p), ''],
+      ['(=) Resultado antes de impostos (LAIR)', k.dre_lair, p.dre_lair, 'subtotal'],
+      ['IR, CSLL e participações', k.dre_income_taxes_and_part, p.dre_income_taxes_and_part, ''],
+      ['(=) Resultado do exercício', k.dre_net_income, p.dre_net_income, 'final'],
+    ];
+  }
+
+  function dreHtml(ov, prior) {
+    const k = ov.kpis || {};
+    const p = (prior && prior.kpis) || {};
+    if (k.dre_scope_applicable === false) {
+      return `${sectionOpen('rep-dre', 3, 'DRE do mercado', '')}
+        <div class="architectural-notice">A DRE é da companhia inteira e não existe por ramo. Limpe o filtro de macro-ramo ou ramo SUSEP para ver esta seção.</div></section>`;
+    }
+    const rows = dreRows(k, p).map(([label, cur, prev, kind]) => {
+      const v = yoyPct(cur, prev);
+      return `<tr class="${kind ? `dre-row-${kind}` : ''}">
+        <td>${esc(label)}</td>
+        <td class="num-col">${money(cur)}</td>
+        <td class="num-col">${prior ? money(prev) : 'N/D'}</td>
+        <td class="num-col">${prior && v !== null ? fmtSigned(v) : 'N/D'}</td>
+      </tr>`;
+    }).join('');
+    const pid = priorPeriodId();
+    return `${sectionOpen('rep-dre', 3, 'DRE do mercado (Quadro 23)', `Soma das DREs individuais de ${IA().fmtInt(k.cias_count)} companhias: seguradoras, EAPCs, capitalização e resseguradores locais. Na coluna de variação, sinal negativo indica que a linha piorou o resultado.`, 'Escada completa')}
+      <div class="report-two-col">
+        <div class="table-scroll">
+          <table class="analytical-table accounting-statement-table">
+            <thead><tr><th>Linha</th><th class="num-col">${esc(currentPeriodId())}</th><th class="num-col">${esc(pid || 'Ano anterior')}</th><th class="num-col">Variação</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div id="chart-report-dre" class="echart-box report-chart-dre"></div>
+      </div></section>`;
+  }
+
+  const LOB_COLS = [
+    ['lob', 'Ramo', false],
+    ['issued_premium', 'Prêmio', true],
+    ['market_share_pct', 'Part.', true],
+    ['yoy_growth_pct', '12 meses', true],
+    ['loss_ratio_pct', 'Sinistr.', true],
+    ['commercial_expense_ratio_pct', 'Comerc.', true],
+    ['combined_ratio_pct', 'Combinado', true],
+    ['contribution_margin', 'Margem', true],
+    ['contribution_margin_pct', 'Margem %', true],
+    ['retention_ratio_pct', 'Retenção', true],
+  ];
+
+  function lobCells(r) {
+    const ia = IA();
+    return `<td class="num-col">${money(r.issued_premium)}</td>
+      <td class="num-col">${pct(r.market_share_pct)}</td>
+      <td class="num-col">${fmtSigned(n(r.yoy_growth_pct))}</td>
+      <td class="num-col">${pct(r.loss_ratio_pct)}</td>
+      <td class="num-col">${pct(r.commercial_expense_ratio_pct)}</td>
+      <td class="num-col ${ia.combinedRatioClass(r.combined_ratio_pct)}">${pct(r.combined_ratio_pct)}</td>
+      <td class="num-col">${money(r.contribution_margin)}</td>
+      <td class="num-col">${pct(r.contribution_margin_pct)}</td>
+      <td class="num-col">${pct(r.retention_ratio_pct)}</td>`;
+  }
+
+  function sortRows(rows, key, dir, labelFn) {
+    const mul = dir === 'asc' ? 1 : -1;
+    return rows.slice().sort((a, b) => {
+      if (key === 'lob' || key === 'name') return mul * String(labelFn(a)).localeCompare(String(labelFn(b)), 'pt-BR');
+      const x = n(a[key]);
+      const y = n(b[key]);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return mul * (x - y);
+    });
+  }
+
+  function theadHtml(cols, sortKey, sortDir, attr) {
+    return cols.map(([key, label, isNum]) => {
+      const active = key === sortKey;
+      const arrow = active ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+      return `<th class="${isNum ? 'num-col' : ''} sortable ${active ? 'is-sorted' : ''}" ${attr}="${key}">${esc(label)}${arrow}</th>`;
+    }).join('');
+  }
+
+  function lobHtml(ov) {
+    const macro = (ov.by_macro_lob || []).filter((r) => n(r.issued_premium) && n(r.issued_premium) > 0);
+    const sorted = sortRows(macro, local.lobSortKey, local.lobSortDir, (r) => cleanLob(r.lob_group_name));
+    const body = sorted.map((r) => {
+      const code = String(r.lob_group_code || '');
+      const open = local.openLob === code;
+      let html = `<tr class="is-clickable ${open ? 'is-selected-row' : ''}" data-report-lob="${esc(code)}">
+        <td>${open ? '▾' : '▸'} ${esc(cleanLob(r.lob_group_name))}</td>${lobCells(r)}</tr>`;
+      if (open) {
+        const ramos = (ov.by_ramo || [])
+          .filter((x) => String(x.lob_group_code) === code && n(x.issued_premium) && n(x.issued_premium) > 0)
+          .sort((a, b) => n(b.issued_premium) - n(a.issued_premium));
+        html += ramos.map((x) => `<tr class="report-subrow"><td>${esc(x.ramo_name)}</td>${lobCells(x)}</tr>`).join('');
+      }
+      return html;
+    }).join('');
+    return `${sectionOpen('rep-lob', 4, 'Margem de contribuição por ramo', 'Clique num macro-ramo para abrir os ramos SUSEP. Clique no título de uma coluna para ordenar. Margem = prêmio ganho menos sinistros, despesas comerciais e outras despesas do ramo.', `${macro.length} macro-ramos`)}
+      <div class="table-scroll"><table class="analytical-table">
+        <thead><tr>${theadHtml(LOB_COLS, local.lobSortKey, local.lobSortDir, 'data-report-lob-sort')}</tr></thead>
+        <tbody>${body}</tbody>
+      </table></div></section>`;
+  }
+
+  function reinsHtml(ov) {
+    const b = (ov.kpis && ov.kpis.reinsurance_bridge) || {};
+    const rows = [
+      ['Prêmio emitido', b.gross_issued_premium, -n(b.ceded_reinsurance_premium), b.retained_issued_premium, 'money'],
+      ['Prêmio ganho', b.gross_earned_premium, -n(b.ceded_earned_reinsurance_expense), b.net_earned_premium, 'money'],
+      ['Sinistros ocorridos', b.gross_incurred_claims, -n(b.ceded_claims_recovered), b.net_incurred_claims, 'money'],
+      ['Despesa comercial', b.gross_commission_expense, null, b.gross_commission_expense, 'money'],
+      ['Margem de contribuição', b.gross_contribution_margin, b.reinsurance_net_impact, b.net_contribution_margin, 'money-total'],
+      ['Sinistralidade', b.gross_loss_ratio_pct, ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct), b.net_loss_ratio_pct, 'pct'],
+      ['Despesa comercial / prêmio ganho', b.gross_commercial_ratio_pct, ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct), b.net_commercial_expense_ratio_pct, 'pct'],
+      ['Índice combinado', b.gross_combined_ratio_pct, ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct), b.net_combined_ratio_pct, 'pct'],
+      ['Margem de contribuição %', b.gross_contribution_margin_pct, ppDelta(b.net_contribution_margin_pct, b.gross_contribution_margin_pct), b.net_contribution_margin_pct, 'pct'],
+    ].map(([label, g, eff, net, kind]) => {
+      const isPct = kind === 'pct';
+      const fmt = (v) => (isPct ? pct(v) : money(v));
+      const effTxt = eff === null || eff === undefined || Number.isNaN(eff) ? '' : isPct ? fmtPp(eff) : money(eff);
+      return `<tr class="${kind === 'money-total' ? 'dre-row-final' : ''}">
+        <td>${esc(label)}</td><td class="num-col">${fmt(g)}</td><td class="num-col">${effTxt}</td><td class="num-col">${fmt(net)}</td></tr>`;
+    }).join('');
+    return `${sectionOpen('rep-reins', 5, 'Ponte de resseguro em 3 colunas', `O mercado cedeu ${money(b.ceded_reinsurance_premium)} e reteve ${pct(b.retention_ratio_pct)} do prêmio emitido. Bruto mais efeito do resseguro é igual ao retido.`, 'Bruto, resseguro, retido')}
+      <div class="table-scroll"><table class="analytical-table accounting-statement-table">
+        <thead><tr><th>Linha</th><th class="num-col">1. Bruto</th><th class="num-col">2. Efeito do resseguro</th><th class="num-col">3. Retido</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div></section>`;
+  }
+
+  function roiHtml(ov, prior) {
+    const k = ov.kpis || {};
+    const p = (prior && prior.kpis) || {};
+    const cards = [
+      kpiCard('ROI anualizado', pct(k.roi_annualized_pct),
+        `${deltaPill(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct), fmtPp(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct)))} <span>lucro anualizado / PL médio</span>`, true, 'is-gold'),
+      kpiCard('ROA anualizado', pct(k.roa_annualized_pct, 2), '<span>lucro anualizado / ativo total</span>'),
+      kpiCard('Retorno técnico antes de IR', pct(k.technical_roi_before_tax_pct), '<span>técnico após DA, DO e tributos / PL médio</span>'),
+      kpiCard('Retorno financeiro antes de IR', pct(k.financial_roi_before_tax_pct), '<span>financeiro e patrimonial / PL médio</span>'),
+      kpiCard('PL médio', money(k.avg_equity), `<span>abertura ${money(k.opening_equity)} · final ${money(k.closing_equity)}</span>`),
+      kpiCard('Fator de anualização', (n(k.annualization_factor) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 }), `<span>12 / ${n(k.months_included) || '?'} meses</span>`),
+      kpiCard('Solvência (PLA / CMR)', pct(k.solvency_ratio_pct, 0), `<span>PLA ${money(k.solvency_pla)} · CMR ${money(k.solvency_cmr)}</span>`, false, IA().solvencyClass(k.solvency_ratio_pct)),
+      kpiCard('Ativo total', money(k.total_assets), `<span>${IA().fmtInt(k.cias_count)} companhias na DRE</span>`),
+    ];
+    return `${sectionOpen('rep-roi', 6, 'Rentabilidade do capital', 'Quanto o patrimônio investido no setor rende, separando o que vem da operação de seguros e o que vem das aplicações financeiras.')}
+      <div class="kpi-grid-8">${cards.join('')}</div></section>`;
+  }
+
+  const RANK_COLS = [
+    ['rank', '#', true],
+    ['name', 'Nome', false],
+    ['issued_premium', 'Prêmio', true],
+    ['market_share_pct', 'Part.', true],
+    ['yoy_growth_pct', '12 meses', true],
+    ['combined_ratio_pct', 'Combinado', true],
+    ['contribution_margin_pct', 'Margem %', true],
+    ['dre_net_income', 'Res. exercício', true],
+    ['roi_annualized_pct', 'ROI', true],
+    ['solvency_ratio_pct', 'Solvência', true],
+  ];
+
+  function groupsHtml(ov) {
+    const ia = IA();
+    const isGroups = local.rankView === 'groups';
+    const src = isGroups ? ov.ranking_groups || [] : ov.ranking_entities || [];
+    const labelFn = (r) => (isGroups ? r.group_name : r.entity_name);
+    const sorted = sortRows(src, local.rankSortKey, local.rankSortDir, labelFn);
+    const shown = local.rankShowAll ? sorted : sorted.slice(0, 20);
+    const body = shown.map((r) => `<tr class="${isGroups ? '' : 'is-clickable'}" ${isGroups ? '' : `data-report-entity="${esc(r.coenti)}"`}>
+      <td class="num-col">${ia.fmtInt(r.rank)}</td>
+      <td>${esc(labelFn(r))}${isGroups && n(r.entity_count) > 1 ? ` <span class="report-muted">(${ia.fmtInt(r.entity_count)})</span>` : ''}</td>
+      <td class="num-col">${money(r.issued_premium)}</td>
+      <td class="num-col">${pct(r.market_share_pct)}</td>
+      <td class="num-col">${fmtSigned(n(r.yoy_growth_pct))}</td>
+      <td class="num-col ${ia.combinedRatioClass(r.combined_ratio_pct)}">${pct(r.combined_ratio_pct)}</td>
+      <td class="num-col">${pct(r.contribution_margin_pct)}</td>
+      <td class="num-col">${money(r.dre_net_income)}</td>
+      <td class="num-col">${pct(r.roi_annualized_pct)}</td>
+      <td class="num-col ${ia.solvencyClass(r.solvency_ratio_pct)}">${pct(r.solvency_ratio_pct, 0)}</td>
+    </tr>`).join('');
+    const modeLbl = ia.state.aggregation === 'as_reported' ? 'grupos como informados à SUSEP' : 'grupos com a curadoria auditável';
+    return `${sectionOpen('rep-groups', 7, 'Grupos econômicos e companhias', `Ranking da competência. Em grupos, usa ${modeLbl}. Em companhias, clique na linha para abrir a ficha em Entity Analytics.`)}
+      <div class="report-toolbar">
+        <div class="segmented segmented-xs" role="tablist" aria-label="Ranking por grupo ou companhia">
+          <button type="button" class="seg-btn seg-btn-xs ${isGroups ? 'is-active' : ''}" data-report-rank-view="groups">Grupos (${ia.fmtInt((ov.ranking_groups || []).length)})</button>
+          <button type="button" class="seg-btn seg-btn-xs ${isGroups ? '' : 'is-active'}" data-report-rank-view="entities">Companhias (${ia.fmtInt((ov.ranking_entities || []).length)})</button>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" id="btn-report-rank-all">${local.rankShowAll ? 'Mostrar 20' : `Mostrar todos (${src.length})`}</button>
+      </div>
+      <div class="table-scroll"><table class="analytical-table">
+        <thead><tr>${theadHtml(RANK_COLS, local.rankSortKey, local.rankSortDir, 'data-report-rank-sort')}</tr></thead>
+        <tbody>${body}</tbody>
+      </table></div></section>`;
+  }
+
+  function validationHtml(v) {
+    if (!v) {
+      return `${sectionOpen('rep-valid', 8, 'Validação da competência', '')}<p class="panel-sub">Carregando validações...</p></section>`;
+    }
+    const bs = (v.balance_sheet_audit && v.balance_sheet_audit.current_period) || {};
+    const dre = v.dre_ladder_audit || {};
+    const cross = (v.cross_table_reconciliation && v.cross_table_reconciliation.current_period) || {};
+    const dfs = v.df_audit_status || {};
+    const ia = IA();
+    const items = [
+      ['Equação patrimonial (ativo = passivo)',
+        `${ia.fmtInt(bs.balanced_entities)} de ${ia.fmtInt(bs.checked_entities)} companhias (${pct(bs.balanced_pct, 1)})`],
+      ['Escada da DRE fecha sem resíduo', dre.is_exact === true ? 'Sim' : dre.is_exact === false ? 'Não' : 'N/D'],
+      ['Ses_seguros x ses_valoresmovramos x Quadro 23', cross.is_reconciled === true ? 'Conciliado' : cross.is_reconciled === false ? 'Divergente' : 'N/D'],
+      ['Auditoria contra DFs publicadas', dfs.is_df_audit_base ? 'Aplicável nesta data-base' : 'Não se aplica (mês intermediário)'],
+    ];
+    const rows = items.map(([label, txt]) => `<tr><td>${esc(label)}</td><td class="num-col">${esc(txt)}</td></tr>`).join('');
+    return `${sectionOpen('rep-valid', 8, 'Validação da competência', 'Resumo das checagens. O detalhe completo fica na aba Validations.')}
+      <div class="report-two-col">
+        <div class="table-scroll"><table class="analytical-table"><tbody>${rows}</tbody></table></div>
+        <div class="architectural-notice">${esc(dfs.message || '')}</div>
+      </div>
+      <div class="report-toolbar"><button type="button" class="btn-secondary btn-sm" data-report-tab="validations">Abrir aba Validations</button></div>
+    </section>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Charts (ECharts, already loaded by index.html)
+  // ---------------------------------------------------------------------------
+  function renderCharts() {
+    const ia = IA();
+    const ov = ia.state.overview;
+    if (!ov) return;
+    const pal = ia.chartPalette();
+    const axisLabel = { color: pal.muted, fontFamily: 'JetBrains Mono' };
+
+    const trend = ia.getOrInitChart('chart-report-trend');
+    if (trend) {
+      const rows = (ov.monthly_trend || []).slice().sort((a, b) => a.anomes - b.anomes);
+      trend.setOption({
+        animation: false,
+        grid: { left: 60, right: 60, top: 30, bottom: 40 },
+        tooltip: { trigger: 'axis', backgroundColor: pal.tooltipBg, borderColor: pal.tooltipBorder, textStyle: { color: pal.text } },
+        legend: { data: ['Prêmio do mês', 'Índice combinado do mês'], textStyle: { color: pal.muted }, top: 0 },
+        xAxis: { type: 'category', data: rows.map((r) => ia.fmtAnomes(r.anomes)), axisLabel },
+        yAxis: [
+          { type: 'value', axisLabel: { ...axisLabel, formatter: (v) => `${(v / 1e9).toFixed(0)} bi` }, splitLine: { lineStyle: { color: pal.grid } } },
+          { type: 'value', axisLabel: { ...axisLabel, formatter: '{value}%' }, splitLine: { show: false }, scale: true },
+        ],
+        series: [
+          { name: 'Prêmio do mês', type: 'bar', data: rows.map((r) => n(r.issued_premium)), itemStyle: { color: pal.cyan, opacity: 0.85, borderRadius: [3, 3, 0, 0] },
+            tooltip: { valueFormatter: (v) => money(v) } },
+          { name: 'Índice combinado do mês', type: 'line', yAxisIndex: 1, smooth: false, symbolSize: 5,
+            data: rows.map((r) => n(r.combined_ratio_pct)), lineStyle: { color: pal.emerald, width: 2.5 }, itemStyle: { color: pal.emerald },
+            tooltip: { valueFormatter: (v) => pct(v) } },
+        ],
+      }, true);
+    }
+
+    drawDreWaterfall('chart-report-dre');
+  }
+
+  // DRE waterfall used by the Report (section 03) and by the Overview bridge panel
+  function drawDreWaterfall(domId) {
+    const ia = IA();
+    const ov = ia.state.overview;
+    if (!ov) return;
+    const pal = ia.chartPalette();
+    const axisLabel = { color: pal.muted, fontFamily: 'JetBrains Mono' };
+    const dre = ia.getOrInitChart(domId);
+    if (dre && ov.kpis && ov.kpis.dre_scope_applicable !== false) {
+      const k = ov.kpis;
+      const steps = [
+        ['Técnico', n(k.dre_technical_result), 'total'],
+        ['DO', n(k.dre_other_operational_do), 'delta'],
+        ['DA', n(k.dre_admin_expenses_da), 'delta'],
+        ['Tributos', n(k.dre_tax_expenses), 'delta'],
+        ['Financ.', n(k.dre_financial_result), 'delta'],
+        ['Patrim.', n(k.dre_equity_result), 'delta'],
+        ['Não oper.', (n(k.dre_lair) || 0) - (n(k.dre_operating_result) || 0), 'delta'],
+        ['IR/CSLL', n(k.dre_income_taxes_and_part), 'delta'],
+        ['Lucro', n(k.dre_net_income), 'total'],
+      ];
+      let run = 0;
+      const base = [];
+      const pos = [];
+      const neg = [];
+      const tot = [];
+      steps.forEach(([, v, kind]) => {
+        const val = v || 0;
+        if (kind === 'total') {
+          base.push(0); pos.push('-'); neg.push('-'); tot.push(val); run = val;
+        } else if (val >= 0) {
+          base.push(run); pos.push(val); neg.push('-'); tot.push('-'); run += val;
+        } else {
+          run += val; base.push(run); pos.push('-'); neg.push(-val); tot.push('-');
+        }
+      });
+      const fmtBi = (v) => (v === '-' ? '' : (v / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }));
+      dre.setOption({
+        animation: false,
+        grid: { left: 50, right: 10, top: 30, bottom: 60 },
+        tooltip: { show: false },
+        xAxis: { type: 'category', data: steps.map((s) => s[0]), axisLabel: { ...axisLabel, fontSize: 10, interval: 0, rotate: 35 } },
+        yAxis: { type: 'value', axisLabel: { ...axisLabel, formatter: (v) => `${(v / 1e9).toFixed(0)}` }, splitLine: { lineStyle: { color: pal.grid } } },
+        series: [
+          { type: 'bar', stack: 'w', data: base, itemStyle: { color: 'transparent' }, silent: true },
+          { type: 'bar', stack: 'w', data: pos, itemStyle: { color: pal.emerald, borderRadius: 3 }, label: { show: true, position: 'top', color: pal.text, formatter: (p) => `+${fmtBi(p.value)}` } },
+          { type: 'bar', stack: 'w', data: neg, itemStyle: { color: pal.coral, borderRadius: 3 }, label: { show: true, position: 'bottom', color: pal.text, formatter: (p) => `-${fmtBi(p.value)}` } },
+          { type: 'bar', stack: 'w', data: tot, itemStyle: { color: pal.gold, borderRadius: 3 }, label: { show: true, position: 'top', color: pal.text, formatter: (p) => fmtBi(p.value) } },
+        ],
+      }, true);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Main render and events
+  // ---------------------------------------------------------------------------
+  let renderToken = 0;
+
+  async function render() {
+    const ia = IA();
+    const root = document.getElementById('report-content');
+    const toc = document.getElementById('report-toc-slot');
+    const ov = ia.state.overview;
+    if (!root || !ov) return;
+    const token = ++renderToken;
+
+    const pid = currentPeriodId();
+    if (pid && window.location.hash !== `#report/${pid}`) {
+      history.replaceState(null, '', `#report/${pid}`);
+    }
+
+    const draw = (prior, valid) => {
+      if (token !== renderToken) return;
+      if (toc) toc.innerHTML = tocHtml();
+      root.innerHTML = [
+        headerHtml(ov),
+        kpisHtml(ov, prior),
+        trendHtml(),
+        dreHtml(ov, prior),
+        lobHtml(ov),
+        reinsHtml(ov),
+        roiHtml(ov, prior),
+        groupsHtml(ov),
+        validationHtml(valid),
+      ].join('');
+      renderCharts();
+    };
+
+    draw(local.prior.key === (priorPeriodId() ? ia.buildOverviewUrl({ period: priorPeriodId() }) : '') ? local.prior.data : null,
+      local.validation.key === `/api/validations?period=${encodeURIComponent(pid)}` ? local.validation.data : null);
+    const [prior, valid] = await Promise.all([ensurePrior(), ensureValidation()]);
+    draw(prior, valid);
+  }
+
+  function bind() {
+    const root = document.getElementById('tab-panel-report');
+    if (!root) return;
+    root.addEventListener('click', async (ev) => {
+      const t = ev.target.closest('button, a, th, tr');
+      if (!t) return;
+      const ia = IA();
+      if (t.hasAttribute('data-report-go')) {
+        const pid = t.getAttribute('data-report-go');
+        if (pid) await goToPeriod(pid);
+      } else if (t.hasAttribute('data-report-jump')) {
+        ev.preventDefault();
+        const el = document.getElementById(t.getAttribute('data-report-jump'));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (t.hasAttribute('data-report-lob-sort')) {
+        const key = t.getAttribute('data-report-lob-sort');
+        local.lobSortDir = local.lobSortKey === key && local.lobSortDir === 'desc' ? 'asc' : 'desc';
+        local.lobSortKey = key;
+        render();
+      } else if (t.hasAttribute('data-report-lob')) {
+        const code = t.getAttribute('data-report-lob');
+        local.openLob = local.openLob === code ? '' : code;
+        render();
+      } else if (t.hasAttribute('data-report-rank-sort')) {
+        const key = t.getAttribute('data-report-rank-sort');
+        local.rankSortDir = local.rankSortKey === key && local.rankSortDir === 'desc' ? 'asc' : 'desc';
+        if (key === 'rank' && local.rankSortKey !== 'rank') local.rankSortDir = 'asc';
+        local.rankSortKey = key;
+        render();
+      } else if (t.hasAttribute('data-report-rank-view')) {
+        local.rankView = t.getAttribute('data-report-rank-view');
+        render();
+      } else if (t.id === 'btn-report-rank-all') {
+        local.rankShowAll = !local.rankShowAll;
+        render();
+      } else if (t.hasAttribute('data-report-entity')) {
+        ia.state.selectedCoenti = t.getAttribute('data-report-entity');
+        ia.switchAnalyticalTab('entity');
+      } else if (t.hasAttribute('data-report-tab')) {
+        ia.switchAnalyticalTab(t.getAttribute('data-report-tab'));
+      } else if (t.id === 'btn-report-copy-link') {
+        const url = `${window.location.origin}${window.location.pathname}#report/${currentPeriodId()}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          t.textContent = 'Link copiado';
+        } catch (_) {
+          t.textContent = url;
+        }
+      } else if (t.id === 'btn-report-print') {
+        window.print();
+      }
+    });
+  }
+
+  // Reads `#report/AAAA-MM` from the address bar. Returns the period or ''.
+  function periodFromHash() {
+    const m = /^#report(?:\/(\d{4}-\d{2}))?$/.exec(window.location.hash || '');
+    if (!m) return null;
+    return m[1] || '';
+  }
+
+  document.addEventListener('DOMContentLoaded', bind);
+
+  // Overview tab: the market DRE bridge panel (step boxes plus waterfall)
+  function renderOverviewDre() {
+    const ia = IA();
+    const ov = ia.state.overview;
+    const strip = document.getElementById('overview-dre-steps');
+    if (!ov || !strip) return;
+    const k = ov.kpis || {};
+    if (k.dre_scope_applicable === false) {
+      strip.innerHTML = '<div class="architectural-notice" style="grid-column:1/-1">A DRE é da companhia inteira e não existe por ramo. Limpe o filtro de ramo para ver a ponte.</div>';
+      const ch = ia.getOrInitChart('chart-overview-dre-waterfall');
+      if (ch) ch.clear();
+      return;
+    }
+    const nonOp = (n(k.dre_lair) || 0) - (n(k.dre_operating_result) || 0);
+    const boxes = [
+      ['01', 'Resultado técnico', k.dre_technical_result, `${fmtSigned(n(k.dre_technical_result_yoy_pct))} em 12 meses`, ''],
+      ['02', 'DO, DA e tributos', (n(k.dre_other_operational_do) || 0) + (n(k.dre_admin_expenses_da) || 0) + (n(k.dre_tax_expenses) || 0), `DA ${money(k.dre_admin_expenses_da)}`, ''],
+      ['03', 'Técnico após DA, DO e tributos', k.dre_technical_post_da_do_trib, 'subtotal', 'is-subtotal'],
+      ['04', 'Financeiro e patrimonial', k.dre_financial_and_equity_result, `financeiro ${money(k.dre_financial_result)}`, ''],
+      ['05', 'Resultado operacional', k.dre_operating_result, 'subtotal', 'is-subtotal'],
+      ['06', 'Não operacional', nonOp, `LAIR ${money(k.dre_lair)}`, ''],
+      ['07', 'IR, CSLL e participações', k.dre_income_taxes_and_part, '', ''],
+      ['08', 'Resultado do exercício', k.dre_net_income, `${fmtSigned(n(k.dre_net_income_yoy_pct))} em 12 meses · ROI ${pct(k.roi_annualized_pct)}`, 'is-final-net'],
+    ];
+    strip.innerHTML = boxes.map(([num, label, val, sub, cls]) => `<div class="dre-step-box ${cls}">
+      <span class="dre-step-num">${num} · ${esc(label)}</span>
+      <strong class="dre-step-val">${money(val)}</strong>
+      <span class="dre-step-sub">${esc(sub)}</span></div>`).join('');
+    const sub = document.getElementById('overview-dre-sub');
+    if (sub) sub.textContent = `Soma das DREs individuais de ${ia.fmtInt(k.cias_count)} companhias (seguradoras, EAPCs, capitalização e resseguradores locais), acumuladas até ${ia.currentPeriodLabel()}.`;
+    drawDreWaterfall('chart-overview-dre-waterfall');
+  }
+
+  // LoB tab: the 3-column card (gross, reinsurance effect, retained) for the current filter
+  function renderLobBridge() {
+    const ia = IA();
+    const ov = ia.state.overview;
+    const grid = document.getElementById('lob-three-col-bridge');
+    if (!ov || !grid) return;
+    const b = (ov.kpis && ov.kpis.reinsurance_bridge) || {};
+    const badge = document.getElementById('lob-bridge-scope-badge');
+    if (badge) {
+      badge.textContent = ia.state.coramo ? `Ramo ${ia.state.coramo}` : ia.state.lobGroup ? `Macro-ramo ${ia.state.lobGroup}` : 'Todos os ramos';
+    }
+    const line = (label, val, total = false) => `<div class="bridge-line ${total ? 'is-bridge-total' : ''}">
+      <span class="bridge-line-lbl">${esc(label)}</span><span class="bridge-line-val">${esc(val)}</span></div>`;
+    const neg = (v) => (n(v) === null ? null : -n(v));
+    grid.innerHTML = `
+      <div class="bridge-col-card is-gross">
+        <div class="bridge-col-title"><span>1. Bruto</span><span>antes do resseguro</span></div>
+        ${line('Prêmio emitido', money(b.gross_issued_premium))}
+        ${line('Prêmio ganho', money(b.gross_earned_premium))}
+        ${line('Sinistros ocorridos', money(b.gross_incurred_claims))}
+        ${line('Despesa comercial', money(b.gross_commission_expense))}
+        ${line('Sinistralidade', pct(b.gross_loss_ratio_pct))}
+        ${line('Índice combinado', pct(b.gross_combined_ratio_pct))}
+        ${line('Margem de contribuição', `${money(b.gross_contribution_margin)} · ${pct(b.gross_contribution_margin_pct)}`, true)}
+      </div>
+      <div class="bridge-col-card is-ceded">
+        <div class="bridge-col-title"><span>2. Efeito do resseguro</span><span>retenção ${pct(b.retention_ratio_pct)}</span></div>
+        ${line('Prêmio cedido', money(neg(b.ceded_reinsurance_premium)))}
+        ${line('Despesa de resseguro ganha', money(neg(b.ceded_earned_reinsurance_expense)))}
+        ${line('Recuperação de sinistros', money(b.ceded_claims_recovered))}
+        ${line('Efeito na sinistralidade', fmtPp(ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct)))}
+        ${line('Efeito no combinado', fmtPp(ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct)))}
+        ${line('Impacto líquido na margem', money(b.reinsurance_net_impact), true)}
+      </div>
+      <div class="bridge-col-card is-net">
+        <div class="bridge-col-title"><span>3. Retido</span><span>depois do resseguro</span></div>
+        ${line('Prêmio retido', money(b.retained_issued_premium))}
+        ${line('Prêmio ganho líquido', money(b.net_earned_premium))}
+        ${line('Sinistros retidos', money(b.net_incurred_claims))}
+        ${line('Despesa comercial', money(b.gross_commission_expense))}
+        ${line('Sinistralidade', pct(b.net_loss_ratio_pct))}
+        ${line('Índice combinado', pct(b.net_combined_ratio_pct))}
+        ${line('Margem de contribuição', `${money(b.net_contribution_margin)} · ${pct(b.net_contribution_margin_pct)}`, true)}
+      </div>`;
+  }
+
+  window.IAReport = { render, renderCharts, renderOverviewDre, renderLobBridge, periodFromHash };
+})();

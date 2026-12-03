@@ -71,6 +71,9 @@
     // Drawer state
     drawerCoenti: '',
     drawerEntityData: null,
+
+    // Head-to-head: second company compared with the selected one ('' = none)
+    compareCoenti: '',
   };
 
   const chartInstances = new Map();
@@ -208,6 +211,15 @@
   // API Client with Latency Telemetry
   // ---------------------------------------------------------------------------
   async function apiGet(path) {
+    // Public version: no server, the answers were saved as files (see static-api.js).
+    if (window.IAStatic) {
+      const t0s = performance.now();
+      const payload = await window.IAStatic.get(path);
+      state.lastLatencyMs = Math.max(1, Math.round(performance.now() - t0s));
+      updateWarehouseBadge();
+      hideErrorBanner();
+      return payload;
+    }
     const t0 = performance.now();
     const res = await fetch(`${API_BASE}${path}`, {
       headers: { Accept: 'application/json' },
@@ -255,7 +267,10 @@
     const rowsLabel = totalRows
       ? `${(totalRows / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M linhas`
       : '63,0M linhas';
-    const latLabel = state.lastLatencyMs !== null ? `DuckDB ${state.lastLatencyMs}ms` : 'DuckDB <20ms';
+    const engine = window.IAStatic ? 'Versão pública' : 'DuckDB';
+    const latLabel = window.IAStatic
+      ? engine
+      : state.lastLatencyMs !== null ? `${engine} ${state.lastLatencyMs}ms` : `${engine} <20ms`;
     el.textContent = `${rowsLabel} | ${latLabel} | Comp. ${comp}`;
   }
 
@@ -445,6 +460,13 @@
   function populateRamoDropdown() {
     const ramoSel = document.getElementById('filter-coramo');
     if (!ramoSel || !state.meta) return;
+    if (window.IAStatic) {
+      // The public version saves macro-LoB cuts only. Line-level filters need the full version.
+      state.coramo = '';
+      ramoSel.innerHTML = '<option value="">Ramo a ramo: só na versão completa</option>';
+      ramoSel.disabled = true;
+      return;
+    }
     const allRamos = state.meta.ramos || [];
     const filtered = state.lobGroup
       ? allRamos.filter((r) => String(r.lob_group_code) === String(state.lobGroup))
@@ -479,7 +501,7 @@
     params.set('basis', overrides.basis ?? state.basis ?? 'gross');
     params.set('group_mode', overrides.group_mode ?? currentGroupModeParam());
     const lg = overrides.lob_group !== undefined ? overrides.lob_group : state.lobGroup;
-    const cr = overrides.coramo !== undefined ? overrides.coramo : state.coramo;
+    const cr = window.IAStatic ? '' : overrides.coramo !== undefined ? overrides.coramo : state.coramo;
     if (lg) params.set('lob_group', lg);
     if (cr) params.set('coramo', cr);
     return `/api/overview?${params.toString()}`;
@@ -640,6 +662,7 @@
     renderOverviewKpis();
     renderOverviewCharts();
     renderMasterRankingTable();
+    if (window.IAReport) window.IAReport.renderOverviewDre();
   }
 
   function renderOverviewKpis() {
@@ -1348,6 +1371,7 @@
     renderLobCharts();
     renderMacroLobTable();
     renderGranularRamoTable();
+    if (window.IAReport) window.IAReport.renderLobBridge();
   }
 
   function renderLobCharts() {
@@ -1814,6 +1838,7 @@
         return `<option value="${escapeHtml(e.coenti)}" ${sel}>${escapeHtml(label)}</option>`;
       })
       .join('');
+    if (window.IAControls) window.IAControls.populateCompareSelect();
   }
 
   async function loadAndRenderEntityTab(coenti) {
@@ -1827,11 +1852,14 @@
 
     try {
       const pParam = state.period ? `&period=${encodeURIComponent(state.period)}` : '';
+      const cmp = state.compareCoenti && state.compareCoenti !== target ? state.compareCoenti : '';
+      const cParam = cmp ? `&compare_coenti=${encodeURIComponent(cmp)}` : '';
       const data = await apiGet(
-        `/api/entity?coenti=${encodeURIComponent(target)}&year=${encodeURIComponent(state.year || 2025)}${pParam}&basis=${encodeURIComponent(state.basis)}`
+        `/api/entity?coenti=${encodeURIComponent(target)}&year=${encodeURIComponent(state.year || 2025)}${pParam}${cParam}&basis=${encodeURIComponent(state.basis)}`
       );
       state.entityData = data;
       renderEntityTabContent();
+      if (window.IAControls) window.IAControls.renderHeadToHead(data);
     } catch (err) {
       showErrorBanner('Falha ao consultar /api/entity', err.message || String(err));
     }
@@ -2813,7 +2841,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // MODO 2: PREVIEW VITRINE (SITE PESSOAL RESUMIDO - GABRIELSAVIOLLI)
+  // MODO 2: PREVIEW VITRINE (RESUMO EXECUTIVO)
   // ---------------------------------------------------------------------------
   const VITRINE_SEG_LABELS = {
     all: 'Mercado Geral',
@@ -3194,7 +3222,7 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
 
-    ['overview', 'lob', 'entity', 'audit', 'notes'].forEach((id) => {
+    ['overview', 'lob', 'entity', 'audit', 'notes', 'validations', 'report'].forEach((id) => {
       const panel = document.getElementById(`tab-panel-${id}`);
       if (panel) panel.hidden = id !== tab;
     });
@@ -3215,6 +3243,16 @@
       loadAndRenderAuditTab();
     } else if (state.activeTab === 'notes') {
       loadAndRenderNotesTab();
+    } else if (state.activeTab === 'validations') {
+      // The Validations tab gathers 4 blocks: cross checks, published DFs, groups and notes
+      if (window.IAValidations) window.IAValidations.load();
+      loadAndRenderAuditTab();
+      loadAndRenderNotesTab();
+    } else if (state.activeTab === 'report' && window.IAReport) {
+      window.IAReport.render();
+    }
+    if (state.activeTab !== 'report' && /^#report/.test(window.location.hash)) {
+      history.replaceState(null, '', window.location.pathname);
     }
   }
 
@@ -3222,10 +3260,13 @@
     if (state.appMode !== 'analytical') return;
     if (state.activeTab === 'overview' && state.overview) {
       renderOverviewCharts();
+      if (window.IAReport) window.IAReport.renderOverviewDre();
     } else if (state.activeTab === 'lob' && state.overview) {
       renderLobCharts();
     } else if (state.activeTab === 'entity' && state.entityData) {
       renderEntityCharts(state.entityData.monthly_history || [], 'chart-entity-ops', 'chart-entity-solvency');
+    } else if (state.activeTab === 'report' && window.IAReport) {
+      window.IAReport.renderCharts();
     }
     const drawer = document.getElementById('entity-drawer');
     if (drawer && !drawer.hidden && state.drawerEntityData) {
@@ -3620,11 +3661,70 @@
   // ---------------------------------------------------------------------------
   // Bootstrap
   // ---------------------------------------------------------------------------
+  // Small bridge so the page modules (report.js, validations.js) reuse the same
+  // state, API client, formatting and chart helpers as the rest of the app.
+  window.IA = {
+    state,
+    apiGet,
+    loadAndRenderEntityTab,
+    closeEntityDrawer,
+    openEntityDrawer,
+    handleRankingRowClick,
+    switchAppMode,
+    cleanText,
+    buildOverviewUrl,
+    refreshOverview,
+    switchAnalyticalTab,
+    getOrInitChart,
+    chartPalette,
+    escapeHtml,
+    num,
+    fmtCurrencyCompact,
+    fmtPct,
+    fmtYoY,
+    fmtInt,
+    fmtAnomes,
+    formatPeriodLabel,
+    currentPeriodLabel,
+    combinedRatioClass,
+    solvencyClass,
+    showErrorBanner,
+  };
+
+  // Opening the app with #report/AAAA-MM goes straight to the Report of that competence.
+  function applyReportDeepLink() {
+    const fromHash = window.IAReport ? window.IAReport.periodFromHash() : null;
+    if (fromHash === null) return false;
+    const periods = (state.meta && state.meta.reference_periods) || [];
+    if (fromHash && periods.some((p) => p.period_id === fromHash)) {
+      state.period = fromHash;
+      state.year = Number(fromHash.slice(0, 4));
+      const sel = document.getElementById('filter-year');
+      if (sel && [...sel.options].some((o) => o.value === fromHash)) sel.value = fromHash;
+      document.querySelectorAll('[data-quick-period]').forEach((b) => {
+        b.classList.toggle('is-active', b.getAttribute('data-quick-period') === fromHash);
+      });
+    }
+    state.activeTab = 'report';
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      const active = btn.getAttribute('data-tab') === 'report';
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    ['overview', 'lob', 'entity', 'audit', 'notes', 'validations', 'report'].forEach((id) => {
+      const panel = document.getElementById(`tab-panel-${id}`);
+      if (panel) panel.hidden = id !== 'report';
+    });
+    return true;
+  }
+
   async function initApp() {
     applyTheme(state.theme);
     try {
       state.meta = await apiGet('/api/meta');
       populateMetaControls();
+      if (window.IAControls) window.IAControls.initPeriodControls();
+      applyReportDeepLink();
       await refreshOverview();
     } catch (err) {
       showErrorBanner(

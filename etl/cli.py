@@ -144,6 +144,70 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     )
 
 
+def _cmd_linkedin(args: argparse.Namespace) -> int:
+    from etl.social import build_linkedin_kit
+
+    result = build_linkedin_kit(
+        period=args.periodo,
+        output_dir=Path(args.saida),
+        db_path=Path(args.db_path),
+        signature=args.assinatura,
+        include_ranking=args.incluir_ranking,
+        render=not args.sem_imagens,
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    if result["unknown_placeholders"]:
+        print("[linkedin] Campos desconhecidos no modelo:", result["unknown_placeholders"])
+    if result["author_slot_present"]:
+        print("[linkedin] Lembrete: preencha ou apague o trecho [SUA LEITURA] no post.md")
+    return 0
+
+
+def _cmd_site(args: argparse.Namespace) -> int:
+    from etl.static_site import build_public_site
+
+    periods = [p.strip() for p in args.periodos.split(",") if p.strip()] if args.periodos else None
+    report = build_public_site(
+        output_dir=Path(args.saida) if args.saida else None,
+        db_path=Path(args.db_path),
+        decembers=args.dezembros,
+        periods=periods,
+        include_entities=not args.sem_companhias,
+    )
+    print(
+        f"[site] pronto em {report.output_dir}: {report.files} arquivos, "
+        f"{report.gz_bytes / 1e6:.1f} MB de dados, {report.seconds / 60:.1f} min"
+    )
+    if report.missing:
+        print(f"[site] {len(report.missing)} recortes sem dados (detalhes em build.json)")
+    print("[site] Para ver antes de publicar: insurance-analytics site-preview")
+    return 0
+
+
+def _cmd_site_preview(args: argparse.Namespace) -> int:
+    import functools
+    import http.server
+
+    from etl.static_site import default_site_dir
+
+    root = Path(args.pasta) if args.pasta else default_site_dir()
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler) as httpd:
+        print(f"[site] versão pública em http://127.0.0.1:{args.port} (Ctrl+C para parar)")
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
+def _cmd_site_publish(args: argparse.Namespace) -> int:
+    from etl.static_site import publish_site
+
+    publish_site(site_dir=Path(args.pasta) if args.pasta else None)
+    return 0
+
+
 def _cmd_all(args: argparse.Namespace) -> int:
     _cmd_download(args)
     _cmd_catalog(args)
@@ -224,6 +288,50 @@ def build_parser() -> argparse.ArgumentParser:
     p_srv.add_argument("--port", type=int, default=8795)
     p_srv.add_argument("--db-path", default=str(DUCKDB_PATH))
     p_srv.set_defaults(func=_cmd_serve)
+
+    # linkedin
+    from etl.social import DEFAULT_OUTPUT_DIR
+
+    p_li = sub.add_parser(
+        "linkedin",
+        help="Gera o kit mensal do LinkedIn (texto, cards PNG e carrossel PDF)",
+    )
+    p_li.add_argument("--periodo", default=None, help="Competência AAAA-MM. Padrão: a mais recente")
+    p_li.add_argument("--saida", default=str(DEFAULT_OUTPUT_DIR))
+    p_li.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_li.add_argument("--assinatura", default="Insurance Analytics")
+    p_li.add_argument("--incluir-ranking", action="store_true",
+                      help="Inclui o card com os 10 maiores grupos econômicos")
+    p_li.add_argument("--sem-imagens", action="store_true",
+                      help="Gera só texto e HTML, sem abrir o navegador para criar PNG e PDF")
+    p_li.set_defaults(func=_cmd_linkedin)
+
+    # site (public static version)
+    p_site = sub.add_parser(
+        "site",
+        help="Gera a versão pública do painel (site estático, sem servidor)",
+    )
+    p_site.add_argument("--saida", default=None, help="Pasta de saída. Padrão: site_publico/")
+    p_site.add_argument("--db-path", default=str(DUCKDB_PATH))
+    p_site.add_argument("--dezembros", type=int, default=6,
+                        help="Quantos fechamentos de dezembro entram (além do mês e do junho mais recentes)")
+    p_site.add_argument("--periodos", default=None,
+                        help="Lista própria de competências, ex.: 2026-09,2025-12")
+    p_site.add_argument("--sem-companhias", action="store_true",
+                        help="Não gera as fichas de cada companhia (site bem menor)")
+    p_site.set_defaults(func=_cmd_site)
+
+    p_prev = sub.add_parser("site-preview", help="Abre a versão pública no navegador local")
+    p_prev.add_argument("--pasta", default=None)
+    p_prev.add_argument("--port", type=int, default=8796)
+    p_prev.set_defaults(func=_cmd_site_preview)
+
+    p_pub = sub.add_parser(
+        "site-publish",
+        help="Envia a versão pública para o GitHub Pages (ramo gh-pages, substituído a cada vez)",
+    )
+    p_pub.add_argument("--pasta", default=None)
+    p_pub.set_defaults(func=_cmd_site_publish)
 
     # all
     p_all = sub.add_parser("all", help="Run full end-to-end ETL pipeline")
