@@ -86,7 +86,8 @@
     let t = String(val).replace(/\u2014/g, '-');
     // SUSEP names with typos or all caps, like "1108 - Seguro Flore c coB do FESR(RUN OFF)" or "11 - RURAL"
     t = t.replace('Seguro Flore c coB do FESR(RUN OFF)', 'Seguro florestal com cobertura do FESR (run off)');
-    const m = t.match(/^(\d{1,4})\s*-\s*(.+)$/);
+    // only names like "11 - RURAL"; never ids like "2026-09"
+    const m = t.match(/^(\d{1,4})\s*-\s*([^\d\s].*)$/);
     if (m) {
       let rest = m[2].trim();
       if (rest === rest.toUpperCase() && /[A-Z]/.test(rest)) {

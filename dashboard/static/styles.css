@@ -2657,3 +2657,14 @@ html[data-theme="light"] .kpi-card.is-gold-accent .kpi-value { color: #7d5d0f !i
   padding: 0 !important;
   box-shadow: none !important;
 }
+
+/* lista aberta do select: fundo sólido, senão o Windows pinta branco e a letra clara some */
+select option,
+select optgroup {
+  background-color: #1c1630 !important;
+  color: #f5f3ff !important;
+}
+select option:checked { background-color: #5b21b6 !important; color: #ffffff !important; }
+html[data-theme="light"] select option,
+html[data-theme="light"] select optgroup { background-color: #ffffff !important; color: #1e1b4b !important; }
+html[data-theme="light"] select option:checked { background-color: #ede9fe !important; color: #1e1b4b !important; }
