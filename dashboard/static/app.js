@@ -1674,6 +1674,7 @@
     tbody.querySelectorAll('tr[data-macro-code]').forEach((trEl) => {
       trEl.addEventListener('click', (ev) => {
         if (ev.target.closest('[data-jump-leaders]')) return;
+        if (window.IAStatic) return; // public version: LoB shows the total market only
         const code = trEl.getAttribute('data-macro-code') || '';
         state.ramoDrilldownGroup = state.ramoDrilldownGroup === code ? '' : code;
         renderMacroLobTable();
@@ -1682,6 +1683,7 @@
     });
 
     tbody.querySelectorAll('[data-jump-leaders]').forEach((btn) => {
+      if (window.IAStatic) btn.hidden = true;
       btn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         const code = btn.getAttribute('data-jump-leaders') || '';
@@ -1795,6 +1797,7 @@
 
     tbody.querySelectorAll('tr[data-coramo]').forEach((trEl) => {
       trEl.addEventListener('click', async () => {
+        if (window.IAStatic) return; // public version: LoB shows the total market only
         const coramo = trEl.getAttribute('data-coramo') || '';
         const lg = trEl.getAttribute('data-lobgroup') || '';
         state.lobGroup = lg;
@@ -3217,8 +3220,37 @@
     }
   }
 
+  // Public version: LoB Analytics shows the total market only. The macro-LoB filter is locked
+  // while the tab is open. Cuts by macro-LoB, line or company stay in the full version.
+  function applyPublicLobLock(tab) {
+    if (!window.IAStatic) return;
+    const onLob = tab === 'lob';
+    const macroSel = document.getElementById('filter-macro-lob');
+    if (macroSel) {
+      macroSel.disabled = onLob;
+      macroSel.title = onLob ? 'Na versão pública, LoB Analytics mostra o mercado total' : '';
+    }
+    let note = document.getElementById('lob-public-lock');
+    const panel = document.getElementById('tab-panel-lob');
+    if (!note && panel) {
+      note = document.createElement('div');
+      note.id = 'lob-public-lock';
+      note.className = 'lob-public-lock';
+      note.textContent = 'Mercado total. O recorte por macro-ramo, ramo e companhia está na versão completa.';
+      panel.prepend(note);
+    }
+    if (onLob && (state.lobGroup || state.coramo)) {
+      state.lobGroup = '';
+      state.coramo = '';
+      state.ramoDrilldownGroup = '';
+      if (macroSel) macroSel.value = '';
+      refreshOverview();
+    }
+  }
+
   function switchAnalyticalTab(tab) {
     state.activeTab = tab;
+    applyPublicLobLock(tab);
     document.querySelectorAll('[data-tab]').forEach((btn) => {
       const active = btn.getAttribute('data-tab') === tab;
       btn.classList.toggle('is-active', active);

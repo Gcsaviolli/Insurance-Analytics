@@ -297,6 +297,9 @@
         sel.dispatchEvent(new Event('change', { bubbles: true }));
       } else if (macro && it.row.lob_group_code) {
         // Public version: no line-level cut, so open the macro-LoB that contains the line.
+        // LoB Analytics is locked to the total market there, so show it on the Overview.
+        if (ia.state.activeTab === 'lob') ia.switchAnalyticalTab('overview');
+        macro.disabled = false;
         macro.value = it.row.lob_group_code;
         macro.dispatchEvent(new Event('change', { bubbles: true }));
       }
