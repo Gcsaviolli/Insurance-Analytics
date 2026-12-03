@@ -87,7 +87,7 @@
       ['Margem de contribuição %', 'summary.contribution_margin_pct', 'pct', 'high'],
       ['Retenção', 'summary.retention_ratio_pct', 'pct', ''],
       ['Resultado do exercício', 'roi_card.dre_net_income', 'money', 'high'],
-      ['ROI anualizado', 'roi_card.roi_annualized_pct', 'pct', 'high'],
+      ['ROE anualizado', 'roi_card.roi_annualized_pct', 'pct', 'high'],
       ['ROA anualizado', 'roi_card.roa_annualized_pct', 'pct', 'high'],
       ['PL médio', 'roi_card.avg_equity', 'money', ''],
       ['Solvência (PLA / CMR)', 'accounting.solvency_ratio_pct', 'pct', 'high'],

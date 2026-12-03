@@ -83,7 +83,19 @@
   // ---------------------------------------------------------------------------
   function cleanText(val) {
     if (val === null || val === undefined) return '';
-    return String(val).replace(/\u2014/g, '-');
+    let t = String(val).replace(/\u2014/g, '-');
+    // SUSEP names with typos or all caps, like "1108 - Seguro Flore c coB do FESR(RUN OFF)" or "11 - RURAL"
+    t = t.replace('Seguro Flore c coB do FESR(RUN OFF)', 'Seguro florestal com cobertura do FESR (run off)');
+    const m = t.match(/^(\d{1,4})\s*-\s*(.+)$/);
+    if (m) {
+      let rest = m[2].trim();
+      if (rest === rest.toUpperCase() && /[A-Z]/.test(rest)) {
+        rest = rest.toLowerCase().replace(/(^|\s)(\S)/g, (x, sp, ch) => sp + ch.toUpperCase())
+          .replace(/\b(E|De|Do|Da|Dos|Das)\b/g, (w) => w.toLowerCase());
+      }
+      t = `${m[1]} - ${rest}`;
+    }
+    return t;
   }
 
   function escapeHtml(val) {
@@ -148,11 +160,20 @@
     return `${n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
   }
 
+  // "n.s." (não significativo) when a ratio has no meaning: sign flips, tiny bases, impossible retention
+  function fmtNs(val, kind) {
+    if (val === null || val === undefined || Number.isNaN(val)) return 'N/D';
+    if (kind === 'yoy' && (val > 500 || val < -100)) return 'n.s.';
+    if (kind === 'ret' && (val < 0 || val > 200)) return 'n.s.';
+    return kind === 'yoy' ? fmtYoY(val) : fmtPct(val, 1);
+  }
+
   function fmtYoY(val) {
     const n = num(val);
     if (n === null) return 'N/D';
-    const sign = n > 0 ? '+' : '';
-    return `${sign}${n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    const r = Math.round(n * 10) / 10 || 0;
+    const sign = r > 0 ? '+' : '';
+    return `${sign}${r.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   }
 
   function fmtInt(val) {
@@ -531,7 +552,7 @@
       ? `Ramo ${state.coramo}`
       : state.lobGroup
         ? `Macro-LoB ${state.lobGroup}`
-        : 'Mercado Geral';
+        : 'Mercado total';
     const entCount = fmtInt(kpis.entity_count);
     const basisLbl = state.basis === 'net' ? 'Retido' : 'Bruto';
     pill.textContent = `${yrLabel} · ${basisLbl} · ${lobLabel} · ${aggLabel} · ${entCount} seguradoras`;
@@ -703,77 +724,67 @@
     const yrTag = currentPeriodLabel();
     const yoyCompLbl = cleanText(k.yoy_comparison_label || 'comparável');
 
-    const tipPremio = isNet
-      ? 'Prêmios Retidos (Net de Resseguro Cedido) obtidos de ses_valoresmovramos (conta 12045 = Bruto 12009 menos Resseguro Cedido 12032).'
-      : 'Prêmios Emitidos Brutos de resseguro na base Ses_seguros (12009). Alterne para Net Resseguro para visualizar prêmios retidos (12045) e cessão (12032).';
-    const tipTech =
-      'Resultado Técnico SES = Receitas Operacionais (Prêmio Ganho + Resseguro) menos Despesas Técnicas (Sinistros + Desp. Comerciais + Outras). Não inclui despesas administrativas, tributos nem resultado financeiro da DRE (Quadro 23).';
-    const tipLoss = isNet
-      ? 'Sinistralidade Net = Sinistros Ocorridos Líquidos de Recuperação de Resseguro / Prêmio Ganho Líquido de Despesa de Resseguro.'
-      : 'Sinistralidade Bruta = Sinistros Ocorridos / Prêmio Ganho (base Ses_seguros, guarda Prêmio Ganho > 0).';
-    const tipComb = isNet
-      ? 'Índice Combinado Net = (Sinistros Líquidos + Despesas Comerciais + Outras Despesas Técnicas) / Prêmio Ganho Net. Na convenção FIP/SUSEP a comissão de resseguro cedido reduz Despesas com Resseguros.'
-      : 'Índice Combinado Unificado = (Sinistros Ocorridos + Despesas Comerciais + Outras Despesas Técnicas) / Prêmio Ganho.';
-
-    const retBadge =
-      retRatio !== null ? `<span>Retenção: <b>${fmtPct(retRatio, 1)}</b></span>` : '';
-    const premAltMeta = isNet
-      ? grossIssued !== null
-        ? `<span>Bruto: ${fmtCurrencyCompact(grossIssued)}</span>`
-        : ''
-      : cededPrem !== null
-        ? `<span>Cessão: ${fmtCurrencyCompact(cededPrem)}</span>`
-        : '';
+    const bridgeK = k.reinsurance_bridge || {};
+    const netEarned = num(bridgeK.net_earned_premium);
+    const cmPctEarned = techRes !== null && earned ? (techRes / earned) * 100 : techMargin;
+    const basisWord = isNet ? 'retido' : 'bruto';
 
     const cards = [
       {
-        label: isNet ? `Prêmio Retido Net (${yrTag})` : `Prêmio Emitido Bruto (${yrTag})`,
+        label: `Prêmio emitido ${basisWord}`,
         val: fmtCurrencyCompact(issued),
-        sub: `<span class="delta-pill ${yoyCls}">${fmtYoY(yoy)} YoY</span> ${retBadge} ${premAltMeta || `<span>${escapeHtml(yoyCompLbl)}</span>`}`,
-        tip: tipPremio,
+        sub: `<span class="delta-pill ${yoyCls}">${fmtYoY(yoy)} em 12 meses</span> ${
+          isNet
+            ? grossIssued !== null ? `<span>Bruto: ${fmtCurrencyCompact(grossIssued)}</span>` : ''
+            : cededPrem !== null ? `<span>Cedido: ${fmtCurrencyCompact(cededPrem)}</span>` : ''
+        }`,
+        tip: isNet ? 'Prêmio emitido menos o prêmio cedido em resseguro.' : 'Prêmio emitido antes do resseguro.',
       },
       {
-        label: 'Resultado técnico',
+        label: `Margem de contribuição ${basisWord}`,
         val: fmtCurrencyCompact(techRes),
         valCls: techRes === null ? '' : techRes >= 0 ? 'val-pos' : 'val-neg',
         highlight: true,
-        sub: `${techYoy !== null ? `<span class="delta-pill ${techYoyCls}">${fmtYoY(techYoy)} YoY</span>` : ''}<span>Margem Técnica: ${fmtPct(techMargin, 1)}</span> · <span>Lucro Líq.: ${fmtCurrencyCompact(netInc)}</span>`,
-        tip: tipTech,
+        sub: `${techYoy !== null ? `<span class="delta-pill ${techYoyCls}">${fmtYoY(techYoy)} em 12 meses</span> ` : ''}<span>${fmtPct(cmPctEarned, 1)} do prêmio ganho</span>`,
+        tip: 'Prêmio ganho menos sinistros, despesa comercial e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.',
       },
       {
-        label: isNet ? 'Sinistralidade Net' : 'Sinistralidade Bruta',
+        label: `Sinistralidade ${isNet ? 'retida' : 'bruta'}`,
         val: fmtPct(lossRatio),
-        sub: `<span>Sinistros: ${fmtCurrencyCompact(claims)}</span>${altLossRatio !== null ? ` · <span>${isNet ? 'Bruta' : 'Net'}: ${fmtPct(altLossRatio, 1)}</span>` : ''}`,
-        tip: tipLoss,
+        sub: `<span>Sinistros: ${fmtCurrencyCompact(claims)}</span>${altLossRatio !== null ? ` · <span>${isNet ? 'Bruta' : 'Retida'}: ${fmtPct(altLossRatio, 1)}</span>` : ''}`,
+        tip: 'Sinistros ocorridos sobre prêmio ganho.',
       },
       {
-        label: isNet ? 'Índice combinado retido' : 'Índice combinado',
+        label: 'Índice combinado operacional',
         val: fmtPct(combRatio),
-        sub: `<span>Com.: ${fmtPct(commRatio)}${otherRatio !== null && Math.abs(otherRatio) >= 0.05 ? ` | Out.: ${fmtPct(otherRatio)}` : ''}</span>${altCombRatio !== null ? ` · <span>${isNet ? 'Bruto' : 'Net'}: ${fmtPct(altCombRatio, 1)}</span>` : ''}`,
-        tip: tipComb,
+        sub: `<span>Despesa comercial: ${fmtPct(commRatio)}${otherRatio !== null && Math.abs(otherRatio) >= 0.05 ? ` · outras: ${fmtPct(otherRatio)}` : ''}</span>`,
+        tip: 'Sinistralidade mais despesa comercial e outras despesas técnicas, sobre o prêmio ganho. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.',
       },
       {
-        label: isNet ? 'Prêmio Ganho Net' : 'Prêmio Ganho Bruto',
+        label: `Prêmio ganho ${basisWord}`,
         val: fmtCurrencyCompact(earned),
-        sub:
-          retRatio !== null && retainedIssued !== null
-            ? `<span>Retenção: ${fmtPct(retRatio, 1)} | Retido: ${fmtCurrencyCompact(retainedIssued)}</span>`
-            : `<span>Ganho / Emitido: ${fmtPct(issued && issued > 0 && earned !== null ? (earned / issued) * 100 : null, 1)}</span>`,
+        sub: isNet
+          ? `<span>Bruto: ${fmtCurrencyCompact(num(bridgeK.gross_earned_premium))}</span>`
+          : `<span>Retenção: ${fmtPct(retRatio, 1)}${netEarned !== null ? ` · ganho retido: ${fmtCurrencyCompact(netEarned)}` : ''}</span>`,
+        tip: 'Parte do prêmio emitido que corresponde ao período já decorrido.',
       },
       {
-        label: 'Receitas Operacionais',
+        label: 'Receitas operacionais',
         val: fmtCurrencyCompact(revenues),
-        sub: `<span>Resseguro Líq.: ${fmtCurrencyCompact(reinsNet)}</span>`,
+        sub: `<span>Resultado do resseguro: ${fmtCurrencyCompact(reinsNet)}</span>`,
+        tip: 'Prêmio ganho mais receitas com resseguro e outras receitas técnicas.',
       },
       {
-        label: 'Concentração de Mercado',
+        label: 'Concentração',
         val: `Top 5: ${fmtPct(top5)}`,
-        sub: `<span>HHI: ${fmtInt(hhi)} · ${fmtInt(k.entity_count)} cias / ${fmtInt(k.group_count)} grupos</span>`,
+        sub: `<span>HHI ${fmtInt(hhi)} · ${fmtInt(k.entity_count)} seguradoras em ${fmtInt(k.group_count)} grupos</span>`,
+        tip: 'Participação dos 5 maiores no prêmio e índice Herfindahl-Hirschman.',
       },
       {
-        label: 'Solvência Agregada (PLA / CMR)',
+        label: 'Solvência (PLA / CMR)',
         val: fmtPct(solvRatio),
-        sub: `<span>PLA ${fmtCurrencyCompact(pla)} | CMR ${fmtCurrencyCompact(cmr)}</span>`,
+        sub: `<span>PLA ${fmtCurrencyCompact(pla)} · CMR ${fmtCurrencyCompact(cmr)}</span>`,
+        tip: 'Patrimônio líquido ajustado sobre o capital mínimo requerido. Acima de 100% está enquadrado.',
       },
     ];
 
@@ -803,7 +814,7 @@
       contribution_margin: { label: 'Margem de contribuição', unit: 'R$ bi', color: pal.emerald },
       dre_technical_result: { label: 'Resultado técnico', unit: 'R$ bi', color: pal.emerald },
       dre_net_income: { label: 'Lucro', unit: 'R$ bi', color: pal.violet || pal.gold },
-      roi_annualized_pct: { label: 'ROI', unit: '%', color: pal.violet || pal.gold },
+      roi_annualized_pct: { label: 'ROE', unit: '%', color: pal.violet || pal.gold },
     };
     const mKey = TOP15_METRICS[state.top15Metric] ? state.top15Metric : 'issued_premium';
     const metric = TOP15_METRICS[mKey];
@@ -1141,23 +1152,18 @@
         align: 'left',
         csvVal: (r) => r.entity_name || r.group_name,
       },
-      { key: 'issued_premium', label: isNet ? 'Prêmio Retido (R$)' : 'Prêmio Emitido (R$)', align: 'right' },
+      { key: 'issued_premium', label: isNet ? 'Prêmio retido' : 'Prêmio emitido', align: 'right' },
+      { key: 'market_share_pct', label: 'Part. %', align: 'right' },
+      { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
       { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
-      { key: 'yoy_growth_pct', label: 'YoY %', align: 'right' },
-      { key: 'market_share_pct', label: 'Market Share %', align: 'right' },
-      { key: 'underwriting_result', label: 'Resultado Técnico', align: 'right' },
-      { key: 'technical_margin_pct', label: 'Margem Técn. %', align: 'right' },
-      { key: 'incurred_claims', label: isNet ? 'Sinistros Net' : 'Sinistros Ocorridos', align: 'right' },
-      { key: 'commission_expense', label: 'Desp. Comerciais', align: 'right' },
-      { key: 'loss_ratio_pct', label: isNet ? 'Sinistr. Net %' : 'Sinistralidade %', align: 'right' },
-      { key: 'combined_ratio_pct', label: isNet ? 'Combinado Net %' : 'Índ. Combinado %', align: 'right' },
-      { key: 'cumulative_share_pct', label: 'Share Acum. %', align: 'right' },
-      { key: 'earned_premium', label: isNet ? 'Pr. Ganho Net' : 'Prêmio Ganho', align: 'right' },
-      { key: 'total_revenues', label: 'Receitas Totais', align: 'right' },
-      { key: 'total_assets', label: 'Ativo Total', align: 'right' },
+      { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
+      { key: 'technical_margin_pct', label: 'Margem %', align: 'right' },
+      { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
+      { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
+      { key: 'net_income', label: 'Lucro', align: 'right' },
       { key: 'equity', label: 'PL', align: 'right' },
-      { key: 'net_income', label: 'Lucro Líquido', align: 'right' },
-      { key: 'solvency_ratio_pct', label: 'Solvência (PLA/CMR)', align: 'right' },
+      { key: 'roi_annualized_pct', label: 'ROE %', align: 'right' },
+      { key: 'solvency_ratio_pct', label: 'Solvência %', align: 'right' },
     ];
   }
 
@@ -1226,7 +1232,7 @@
     if (!tbody) return;
     if (!visible.length) {
       tbody.innerHTML =
-        '<tr><td colspan="19" class="empty-state-cell">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
+        '<tr><td colspan="15" class="empty-state-cell">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
       return;
     }
 
@@ -1243,52 +1249,36 @@
         const ni = num(r.net_income);
         const niCls = ni === null ? 'val-muted' : ni >= 0 ? 'val-pos' : 'val-neg';
 
-        let ruleStr = '';
-        if (isEntity && r.source_rule) {
-          ruleStr = ruleBadgeHtml(r.source_rule);
-        } else if (!isEntity && r.member_rules) {
-          const mr = Array.isArray(r.member_rules)
-            ? r.member_rules[0]
-            : String(r.member_rules).split(',')[0].trim();
-          if (mr) ruleStr = ruleBadgeHtml(mr);
-        }
-
         const subLine = isEntity
-          ? `SUSEP ${cleanText(r.coenti)} · Grupo: ${cleanText(r.group_name || r.group_id || 'N/D')}`
-          : `${fmtInt(r.entity_count)} seguradora(s) · ID ${cleanText(r.group_id)}`;
+          ? `SUSEP ${cleanText(r.coenti)}${r.group_name ? ` · ${cleanText(r.group_name)}` : ''}`
+          : `${fmtInt(r.entity_count)} ${num(r.entity_count) === 1 ? 'seguradora' : 'seguradoras'}`;
+        const roe = num(r.roi_annualized_pct);
+        const roeTitle = roe !== null && Math.abs(roe) > 100 ? ' title="ROE muito alto: lucro grande perto de um patrimônio pequeno."' : '';
 
         return `<tr class="is-clickable" data-row-idx="${idx}">
           <td class="rank-col">${escapeHtml(r.rank ?? idx + 1)}</td>
           <td>
             <div class="entity-cell">
-              <div class="entity-primary">
-                <span>${escapeHtml(r.name_display)}</span>
-                ${ruleStr}
-              </div>
+              <div class="entity-primary"><span>${escapeHtml(r.name_display)}</span></div>
               <div class="entity-secondary" title="${escapeHtml(subLine)}">${escapeHtml(subLine)}</div>
             </div>
           </td>
           <td class="num-col">${fmtCurrencyCompact(r.issued_premium)}</td>
-          <td class="num-col val-muted">${fmtPct(r.retention_ratio_pct, 1)}</td>
-          <td class="num-col ${yoyCls}">${fmtYoY(yoy)}</td>
           <td class="num-col">
             <div class="share-inline">
               <span>${fmtPct(sharePct, 2)}</span>
               <span class="mini-bar"><span class="mini-bar-fill" style="width:${shareBarW.toFixed(1)}%"></span></span>
             </div>
           </td>
-          <td class="num-col ${uwCls}" style="font-weight:600;">${fmtCurrencyCompact(uw)}</td>
+          <td class="num-col ${yoyCls}">${fmtNs(yoy, 'yoy')}</td>
+          <td class="num-col val-muted">${fmtNs(num(r.retention_ratio_pct), 'ret')}</td>
+          <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
           <td class="num-col ${tmCls}">${fmtPct(tm, 1)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.incurred_claims)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.commission_expense)}</td>
           <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
           <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtPct(r.combined_ratio_pct, 1)}</span></td>
-          <td class="num-col val-muted">${fmtPct(r.cumulative_share_pct, 1)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.earned_premium)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.total_revenues)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.total_assets)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.equity)}</td>
           <td class="num-col ${niCls}">${fmtCurrencyCompact(ni)}</td>
+          <td class="num-col">${fmtCurrencyCompact(r.equity)}</td>
+          <td class="num-col"${roeTitle}>${fmtPct(roe, 1)}${roeTitle ? '*' : ''}</td>
           <td class="num-col"><span class="ratio-pill ${solvencyClass(r.solvency_ratio_pct)}">${fmtPct(r.solvency_ratio_pct, 0)}</span></td>
         </tr>`;
       })
@@ -1336,43 +1326,40 @@
   // TAB 2: RESULTADOS ANALITICOS POR LOB
   // ---------------------------------------------------------------------------
   const MACRO_LOB_COLS = [
-    { key: 'lob_group_name', label: 'Macro-Ramo SUSEP', align: 'left' },
+    { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
     { key: 'issued_premium', label: 'Prêmio', align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
-    { key: 'yoy_growth_pct', label: 'YoY %', align: 'right' },
-    { key: 'market_share_pct', label: 'Market Share %', align: 'right' },
-    { key: 'earned_premium', label: 'Prêmio Ganho', align: 'right' },
+    { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
+    { key: 'market_share_pct', label: 'Part. %', align: 'right' },
+    { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
     { key: 'total_revenues', label: 'Receitas', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
-    { key: 'commission_expense', label: 'Desp. Comerciais', align: 'right' },
-    { key: 'reinsurance_net_result', label: 'Resseguro Líq.', align: 'right' },
-    { key: 'total_expenses', label: 'Despesas Totais', align: 'right' },
-    { key: 'underwriting_result', label: 'Resultado Técnico', align: 'right' },
+    { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
+    { key: 'total_expenses', label: 'Despesas totais', align: 'right' },
+    { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-    { key: 'expense_ratio_pct', label: 'Índ. Despesas %', align: 'right' },
-    { key: 'combined_ratio_pct', label: 'Índ. Combinado %', align: 'right' },
-    { key: 'entity_count', label: 'Nº Seguradoras', align: 'right' },
+    { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
+    { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
+    { key: 'entity_count', label: 'Seguradoras', align: 'right' },
   ];
 
   const GRANULAR_RAMO_COLS = [
-    { key: 'coramo', label: 'Código', align: 'left' },
-    { key: 'ramo_display', label: 'Ramo SUSEP', align: 'left', csvVal: (r) => r.ramo_display },
-    { key: 'lob_group_name', label: 'Macro-Ramo', align: 'left' },
+    { key: 'ramo_display', label: 'Ramo', align: 'left', csvVal: (r) => r.ramo_display },
+    { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
     { key: 'issued_premium', label: 'Prêmio', align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
-    { key: 'yoy_growth_pct', label: 'YoY %', align: 'right' },
-    { key: 'market_share_pct', label: 'Market Share %', align: 'right' },
-    { key: 'earned_premium', label: 'Prêmio Ganho', align: 'right' },
+    { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
+    { key: 'market_share_pct', label: 'Part. %', align: 'right' },
+    { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
     { key: 'total_revenues', label: 'Receitas', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
-    { key: 'commission_expense', label: 'Desp. Comerciais', align: 'right' },
-    { key: 'reinsurance_net_result', label: 'Resseguro Líq.', align: 'right' },
-    { key: 'total_expenses', label: 'Despesas Totais', align: 'right' },
-    { key: 'underwriting_result', label: 'Resultado Técnico', align: 'right' },
+    { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
+    { key: 'total_expenses', label: 'Despesas totais', align: 'right' },
+    { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-    { key: 'expense_ratio_pct', label: 'Índ. Despesas %', align: 'right' },
-    { key: 'combined_ratio_pct', label: 'Índ. Combinado %', align: 'right' },
-    { key: 'entity_count', label: 'Nº Cias', align: 'right' },
+    { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
+    { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
+    { key: 'entity_count', label: 'Seguradoras', align: 'right' },
   ];
 
   function renderLobTab() {
@@ -1389,26 +1376,24 @@
     const k = state.overview.kpis || {};
     const macros = (state.overview.by_macro_lob || []).slice(0, 12);
 
-    // 1. Waterfall P&L Chart
-    const earned = num(pick(k, ['earned_premium', 'earned_premiums']), 0) / 1e9;
-    const reinsRev = num(k.reinsurance_revenue, 0) / 1e9;
-    const totRev = num(k.total_revenues, earned * 1e9) / 1e9;
-    const otherRev = Math.max(0, totRev - earned - reinsRev);
-    const claims = num(k.incurred_claims, 0) / 1e9;
-    const comm = num(k.commission_expense, 0) / 1e9;
-    const reinsExp = num(k.reinsurance_expense, 0) / 1e9;
-    const totExp = num(k.total_expenses, (claims + comm + reinsExp) * 1e9) / 1e9;
-    const otherExp = Math.max(0, totExp - claims - comm - reinsExp);
-    const uwRes = num(pick(k, ['underwriting_result', 'technical_result']), (totRev - totExp) * 1e9) / 1e9;
-
+    // 1. Waterfall: gross earned premium down to gross margin, then the reinsurance effect
+    // down to the retained margin. Every step comes from the same reinsurance bridge, so it closes.
+    const b = k.reinsurance_bridge || {};
+    const bi = (v) => num(v, 0) / 1e9;
+    const gEarned = bi(b.gross_earned_premium);
+    const gClaims = bi(b.gross_incurred_claims);
+    const gComm = bi(b.gross_commission_expense);
+    const gCm = bi(b.gross_contribution_margin);
+    const gOther = gEarned - gClaims - gComm - gCm;
+    const netCm = bi(b.net_contribution_margin);
     const wfSteps = [
-      { label: 'Prêmio Ganho', val: earned, kind: 'pos' },
-      { label: 'Rec. Resseguro+', val: reinsRev + otherRev, kind: 'pos' },
-      { label: 'Receita Total', val: totRev, kind: 'total' },
-      { label: '(-) Sinistros', val: -claims, kind: 'neg' },
-      { label: '(-) Comissões', val: -comm, kind: 'neg' },
-      { label: '(-) Ress./Outras', val: -(reinsExp + otherExp), kind: 'neg' },
-      { label: 'Resultado Técnico', val: uwRes, kind: 'total' },
+      { label: 'Prêmio ganho', val: gEarned, kind: 'total' },
+      { label: '(-) Sinistros', val: -gClaims, kind: 'neg' },
+      { label: '(-) Despesa comercial', val: -gComm, kind: 'neg' },
+      { label: '(-) Outras despesas', val: -gOther, kind: gOther >= 0 ? 'neg' : 'pos' },
+      { label: 'Margem bruta', val: gCm, kind: 'total' },
+      { label: '(±) Resseguro', val: netCm - gCm, kind: netCm - gCm >= 0 ? 'pos' : 'neg' },
+      { label: 'Margem retida', val: netCm, kind: 'total' },
     ];
 
     let running = 0;
@@ -1525,16 +1510,16 @@
             itemHeight: 8,
             itemGap: 10,
             textStyle: { color: pal.muted, fontSize: 10 },
-            data: ['Receitas Totais', 'Sinistros (-)', 'Comissões (-)', 'Resseguro Líq.', 'Resultado Técnico'],
+            data: ['Receitas', 'Sinistros (-)', 'Despesa comercial (-)', 'Margem de contribuição'],
           },
           grid: { left: 22, right: 16, top: 46, bottom: 16, containLabel: true },
           xAxis: {
             type: 'category',
             data: macros.map((m) => {
               const nm = cleanText(m.lob_group_name || m.lob_group_code).replace(/^\d+\s*-\s*/, '');
-              return nm.length > 15 ? `${nm.slice(0, 14)}…` : nm;
+              return nm;
             }),
-            axisLabel: { color: pal.muted, fontSize: 10, interval: 0, rotate: 20 },
+            axisLabel: { color: pal.muted, fontSize: 10, interval: 0, rotate: 35, width: 110, overflow: 'break' },
             axisLine: { lineStyle: { color: pal.grid } },
           },
           yAxis: {
@@ -1546,7 +1531,7 @@
           },
           series: [
             {
-              name: 'Receitas Totais',
+              name: 'Receitas',
               type: 'bar',
               barMaxWidth: 16,
               itemStyle: { color: pal.cyan },
@@ -1561,7 +1546,7 @@
               data: macros.map((m) => Number((-num(m.incurred_claims, 0) / 1e9).toFixed(2))),
             },
             {
-              name: 'Comissões (-)',
+              name: 'Despesa comercial (-)',
               type: 'bar',
               stack: 'outflows',
               barMaxWidth: 16,
@@ -1569,14 +1554,7 @@
               data: macros.map((m) => Number((-num(m.commission_expense, 0) / 1e9).toFixed(2))),
             },
             {
-              name: 'Resseguro Líq.',
-              type: 'bar',
-              barMaxWidth: 12,
-              itemStyle: { color: pal.violet },
-              data: macros.map((m) => Number((num(m.reinsurance_net_result, 0) / 1e9).toFixed(2))),
-            },
-            {
-              name: 'Resultado Técnico',
+              name: 'Margem de contribuição',
               type: 'line',
               symbolSize: 7,
               itemStyle: { color: pal.gold },
@@ -1650,8 +1628,8 @@
             <div class="entity-primary">${escapeHtml(name)}</div>
           </td>
           <td class="num-col">${fmtCurrencyCompact(m.issued_premium)}</td>
-          <td class="num-col val-muted">${fmtPct(m.retention_ratio_pct, 1)}</td>
-          <td class="num-col ${yoyCls}">${fmtYoY(yoy)}</td>
+          <td class="num-col val-muted">${fmtNs(num(m.retention_ratio_pct), 'ret')}</td>
+          <td class="num-col ${yoyCls}">${fmtNs(yoy, 'yoy')}</td>
           <td class="num-col">
             <div class="share-inline">
               <span>${fmtPct(m.market_share_pct, 1)}</span>
@@ -1662,7 +1640,6 @@
           <td class="num-col">${fmtCurrencyCompact(m.total_revenues)}</td>
           <td class="num-col">${fmtCurrencyCompact(m.incurred_claims)}</td>
           <td class="num-col">${fmtCurrencyCompact(m.commission_expense)}</td>
-          <td class="num-col ${reinsCls}">${fmtCurrencyCompact(reins)}</td>
           <td class="num-col">${fmtCurrencyCompact(m.total_expenses)}</td>
           <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
           <td class="num-col"><span class="ratio-pill ${lossRatioClass(m.loss_ratio_pct)}">${fmtPct(m.loss_ratio_pct, 1)}</span></td>
@@ -1700,11 +1677,17 @@
     });
   }
 
+  // a ramo with no premium, no claims and no result in the period is noise in a table
+  function hasMovement(r) {
+    return ['issued_premium', 'earned_premium', 'incurred_claims', 'claims', 'underwriting_result', 'commission_expense']
+      .some((k) => Math.abs(num(r[k], 0)) >= 1);
+  }
+
   function getFilteredGranularRamos() {
     const raw = ((state.overview && state.overview.by_ramo) || []).map((r) => ({
       ...r,
       ramo_display: cleanText(pick(r, ['ramo_name', 'line_of_business_name', 'name'], r.coramo)),
-    }));
+    })).filter(hasMovement);
     const q = state.ramoSearch.trim().toLowerCase();
     return raw.filter((r) => {
       if (state.ramoDrilldownGroup && String(r.lob_group_code) !== String(state.ramoDrilldownGroup)) {
@@ -1741,7 +1724,7 @@
 
     const filtered = getFilteredGranularRamos();
     const sorted = sortRows(filtered, state.ramoSortKey, state.ramoSortDir);
-    if (countEl) countEl.textContent = `${sorted.length} ramos ativos`;
+    if (countEl) countEl.textContent = `${sorted.length} ${sorted.length === 1 ? 'ramo' : 'ramos'} com movimento`;
 
     renderSortableThead(
       'granular-ramo-thead-row',
@@ -1775,18 +1758,16 @@
         const reinsCls = reins === null ? 'val-muted' : reins >= 0 ? 'val-pos' : 'val-neg';
 
         return `<tr class="is-clickable" data-coramo="${escapeHtml(r.coramo)}" data-lobgroup="${escapeHtml(r.lob_group_code)}">
-          <td class="mono">${escapeHtml(r.coramo)}</td>
           <td><span class="entity-primary">${escapeHtml(r.ramo_display)}</span></td>
           <td class="val-muted">${escapeHtml(r.lob_group_name || r.lob_group_code)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.issued_premium)}</td>
-          <td class="num-col val-muted">${fmtPct(r.retention_ratio_pct, 1)}</td>
-          <td class="num-col ${yoyCls}">${fmtYoY(yoy)}</td>
+          <td class="num-col val-muted">${fmtNs(num(r.retention_ratio_pct), 'ret')}</td>
+          <td class="num-col ${yoyCls}">${fmtNs(yoy, 'yoy')}</td>
           <td class="num-col">${fmtPct(r.market_share_pct, 2)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.earned_premium)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.total_revenues)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.incurred_claims)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.commission_expense)}</td>
-          <td class="num-col ${reinsCls}">${fmtCurrencyCompact(reins)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.total_expenses)}</td>
           <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
           <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
@@ -1874,21 +1855,20 @@
   }
 
   const ENTITY_PORTFOLIO_COLS = [
-    { key: 'coramo', label: 'Código', align: 'left' },
-    { key: 'ramo_display', label: 'Ramo SUSEP', align: 'left', csvVal: (r) => r.ramo_display },
-    { key: 'lob_group_name', label: 'Macro-Ramo', align: 'left' },
-    { key: 'issued_premium', label: 'Prêmio Emitido', align: 'right' },
-    { key: 'portfolio_weight_pct', label: 'Peso na Carteira %', align: 'right' },
-    { key: 'lob_market_share_pct', label: 'Market Share no Ramo %', align: 'right' },
-    { key: 'earned_premium', label: 'Prêmio Ganho', align: 'right' },
+    { key: 'ramo_display', label: 'Ramo', align: 'left', csvVal: (r) => r.ramo_display },
+    { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
+    { key: 'issued_premium', label: 'Prêmio emitido', align: 'right' },
+    { key: 'portfolio_weight_pct', label: 'Peso na carteira %', align: 'right' },
+    { key: 'lob_market_share_pct', label: 'Part. no ramo %', align: 'right' },
+    { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
     { key: 'total_revenues', label: 'Receitas', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
-    { key: 'commission_expense', label: 'Desp. Comerciais', align: 'right' },
-    { key: 'total_expenses', label: 'Despesas Totais', align: 'right' },
-    { key: 'underwriting_result', label: 'Resultado Técnico', align: 'right' },
+    { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
+    { key: 'total_expenses', label: 'Despesas totais', align: 'right' },
+    { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-    { key: 'expense_ratio_pct', label: 'Índ. Despesas %', align: 'right' },
-    { key: 'combined_ratio_pct', label: 'Índ. Combinado %', align: 'right' },
+    { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
+    { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
   ];
 
   function renderEntityTabContent() {
@@ -1908,7 +1888,8 @@
 
     // Rule badge
     const ruleEl = document.getElementById('entity-rule-badge');
-    if (ruleEl) {
+    if (ruleEl) ruleEl.hidden = true;
+    if (false) {
       const r = cleanText(prof.source_rule || 'susep_official');
       ruleEl.textContent = r;
       ruleEl.className = `rule-badge rule-${r.replace(/[^a-z0-9_]/gi, '')}`;
@@ -1919,28 +1900,16 @@
     if (govBody) {
       govBody.innerHTML = `
         <div class="gov-item">
-          <span class="gov-key">Código SUSEP (coenti)</span>
+          <span class="gov-key">Código SUSEP</span>
           <span class="gov-val mono">${escapeHtml(prof.coenti || 'N/D')}</span>
         </div>
         <div class="gov-item">
-          <span class="gov-key">CNPJ Oficial</span>
+          <span class="gov-key">CNPJ</span>
           <span class="gov-val mono">${escapeHtml(fmtCnpj(prof.cnpj))}</span>
         </div>
-        <div class="gov-item">
-          <span class="gov-key">Grupo SUSEP Oficial</span>
-          <span class="gov-val">${escapeHtml(`${prof.official_cogrupo || ''} · ${prof.official_nogrupo || 'N/D'}`)}</span>
-        </div>
-        <div class="gov-item">
-          <span class="gov-key">Grupo Econômico Resolvido</span>
-          <span class="gov-val">${escapeHtml(`${prof.resolved_group_id || ''} · ${prof.resolved_group_name || 'N/D'}`)}</span>
-        </div>
         <div class="gov-item gov-span-2">
-          <span class="gov-key">Motivo da Resolução (reason)</span>
-          <span class="gov-val">${escapeHtml(prof.reason || 'N/D')}</span>
-        </div>
-        <div class="gov-item gov-span-2">
-          <span class="gov-key">Evidência Documental (evidence)</span>
-          <span class="gov-val mono">${escapeHtml(prof.evidence || 'N/D')}</span>
+          <span class="gov-key">Grupo econômico</span>
+          <span class="gov-val">${escapeHtml(cleanText(prof.resolved_group_name || prof.official_nogrupo || 'N/D'))}</span>
         </div>
       `;
     }
@@ -1963,7 +1932,8 @@
       : Math.abs(num(diff, 0)) <= 1.0;
 
     const sealEl = document.getElementById('entity-balance-seal');
-    if (sealEl) {
+    if (sealEl) sealEl.hidden = true;
+    if (false) {
       const diffFmt = (num(diff, 0)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
       if (assets === null) {
         sealEl.className = 'seal-badge seal-warn';
@@ -1988,17 +1958,17 @@
         <div class="acc-box">
           <span class="acc-label">Ativo total</span>
           <strong class="acc-val">${fmtCurrencyCompact(assets)}</strong>
-          <span class="acc-sub">${fmtCurrencyFull(assets)}</span>
+          <span class="acc-sub">Bens e direitos</span>
         </div>
         <div class="acc-box">
           <span class="acc-label">Passivo + PL</span>
           <strong class="acc-val">${fmtCurrencyCompact(passivoMaisPl)}</strong>
-          <span class="acc-sub">Passivo Exigível: ${fmtCurrencyCompact(liab)}</span>
+          <span class="acc-sub">Passivo exigível: ${fmtCurrencyCompact(liab)}</span>
         </div>
         <div class="acc-box">
           <span class="acc-label">Patrimônio líquido</span>
           <strong class="acc-val">${fmtCurrencyCompact(eq)}</strong>
-          <span class="acc-sub">Lucro no ano: ${fmtCurrencyCompact(ytdNi)}</span>
+          <span class="acc-sub">Capital próprio contábil</span>
         </div>
         <div class="acc-box">
           <span class="acc-label">Patrimônio Líq. Ajustado (PLA)</span>
@@ -2238,12 +2208,12 @@
     const raw = ((state.entityData && state.entityData.lob_breakdown) || []).map((r) => ({
       ...r,
       ramo_display: cleanText(pick(r, ['ramo_name', 'line_of_business_name', 'name'], r.coramo)),
-    }));
+    })).filter(hasMovement);
     const sorted = sortRows(raw, state.portfolioSortKey, state.portfolioSortDir);
     const countEl = document.getElementById('entity-portfolio-count');
     const tbody = document.getElementById('entity-portfolio-tbody');
 
-    if (countEl) countEl.textContent = `${sorted.length} ramos operados`;
+    if (countEl) countEl.textContent = `${sorted.length} ${sorted.length === 1 ? 'ramo' : 'ramos'} com movimento`;
 
     renderSortableThead(
       'entity-portfolio-thead-row',
@@ -2278,7 +2248,6 @@
         const uwCls = uw === null ? 'val-muted' : uw >= 0 ? 'val-pos' : 'val-neg';
 
         return `<tr>
-          <td class="mono">${escapeHtml(r.coramo)}</td>
           <td><span class="entity-primary">${escapeHtml(r.ramo_display)}</span></td>
           <td class="val-muted">${escapeHtml(r.lob_group_name || r.lob_group_code)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.issued_premium)}</td>
@@ -3027,7 +2996,7 @@
         <article class="kpi-card">
           <span class="kpi-label">${isNetV ? 'Prêmio Retido Net' : 'Prêmio Emitido Bruto'} (${escapeHtml(yrLabel)})</span>
           <strong class="kpi-val">${fmtCurrencyCompact(k.issued_premium)}</strong>
-          <span class="kpi-sub">${fmtYoY(k.yoy_growth_pct)} YoY${retV !== null ? ` · Retenção ${fmtPct(retV, 1)}` : ''}</span>
+          <span class="kpi-sub">${fmtNs(num(k.yoy_growth_pct), 'yoy')} em 12 meses${retV !== null ? ` · Retenção ${fmtPct(retV, 1)}` : ''}</span>
         </article>
         <article class="kpi-card is-headline-highlight">
           <span class="kpi-label">Resultado Técnico (${escapeHtml(yrLabel)})</span>
@@ -3160,7 +3129,7 @@
             const yoy = num(r.yoy_growth_pct);
             const yoyCls = yoy === null ? 'val-muted' : yoy >= 0 ? 'val-pos' : 'val-neg';
             const subTxt = isGrupos
-              ? `${fmtInt(r.entity_count)} seguradora(s) · ${cleanText(r.group_id)}`
+              ? `${fmtInt(r.entity_count)} ${num(r.entity_count) === 1 ? 'seguradora' : 'seguradoras'}`
               : `Código SES ${cleanText(r.coenti)} · Grupo ${cleanText(r.group_name || '')}`;
             return `<tr class="is-clickable" data-v-idx="${i}">
               <td class="rank-col">${escapeHtml(r.rank)}</td>
@@ -3179,7 +3148,7 @@
                   <span class="mini-bar"><span class="mini-bar-fill" style="width:${shW.toFixed(1)}%"></span></span>
                 </div>
               </td>
-              <td class="num-col ${yoyCls}">${fmtYoY(yoy)}</td>
+              <td class="num-col ${yoyCls}">${fmtNs(yoy, 'yoy')}</td>
             </tr>`;
           })
           .join('');

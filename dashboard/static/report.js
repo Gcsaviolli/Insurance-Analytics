@@ -70,8 +70,9 @@
 
   function fmtPp(v) {
     if (v === null || v === undefined) return 'N/D';
-    const sign = v > 0 ? '+' : '';
-    return `${sign}${v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
+    const r = Math.round(v * 10) / 10 || 0;
+    const sign = r > 0 ? '+' : '';
+    return `${sign}${r.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
   }
 
   function fmtSigned(v) {
@@ -191,7 +192,7 @@
     const basisLbl = ia.state.basis === 'net' ? 'Líquido de resseguro' : 'Bruto';
     const prior = priorPeriodId();
     const auditBadge = f.is_df_audit_base
-      ? '<span class="panel-badge report-badge-gold">Com demonstrações publicadas</span>'
+      ? '<span class="info-note">Com demonstrações publicadas</span>'
       : '';
     const scope = ia.state.coramo
       ? `Ramo ${esc(ia.state.coramo)}`
@@ -258,7 +259,7 @@
         `${deltaPill(n(k.contribution_margin_yoy_pct), `${fmtSigned(n(k.contribution_margin_yoy_pct))} em 12 meses`)} <span>${pct(k.contribution_margin_pct)} do prêmio ganho</span>`),
       kpiCard('Resultado do exercício', money(k.dre_net_income),
         deltaPill(n(k.dre_net_income_yoy_pct), `${fmtSigned(n(k.dre_net_income_yoy_pct))} em 12 meses`), true, 'is-gold'),
-      kpiCard('ROI anualizado', pct(k.roi_annualized_pct),
+      kpiCard('ROE anualizado', pct(k.roi_annualized_pct),
         deltaPill(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct), fmtPp(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct)))),
       kpiCard('Taxa de retenção', pct(k.retention_ratio_pct),
         deltaPill(ppDelta(k.retention_ratio_pct, p.retention_ratio_pct), fmtPp(ppDelta(k.retention_ratio_pct, p.retention_ratio_pct)))),
@@ -275,11 +276,11 @@
   function dreRows(k, p) {
     const nonOp = (x) => (n(x.dre_lair) !== null && n(x.dre_operating_result) !== null ? n(x.dre_lair) - n(x.dre_operating_result) : null);
     return [
-      ['Resultado técnico (antes de DA, DO e tributos)', k.dre_technical_result, p.dre_technical_result, ''],
-      ['Outras receitas e despesas operacionais (DO)', k.dre_other_operational_do, p.dre_other_operational_do, ''],
-      ['Despesas administrativas (DA)', k.dre_admin_expenses_da, p.dre_admin_expenses_da, ''],
+      ['Resultado técnico', k.dre_technical_result, p.dre_technical_result, ''],
+      ['Outras receitas e despesas operacionais', k.dre_other_operational_do, p.dre_other_operational_do, ''],
+      ['Despesas administrativas', k.dre_admin_expenses_da, p.dre_admin_expenses_da, ''],
       ['Despesas com tributos', k.dre_tax_expenses, p.dre_tax_expenses, ''],
-      ['(=) Resultado técnico após DA, DO e tributos', k.dre_technical_post_da_do_trib, p.dre_technical_post_da_do_trib, 'subtotal'],
+      ['(=) Resultado técnico após despesas', k.dre_technical_post_da_do_trib, p.dre_technical_post_da_do_trib, 'subtotal'],
       ['Resultado financeiro', k.dre_financial_result, p.dre_financial_result, ''],
       ['Resultado patrimonial', k.dre_equity_result, p.dre_equity_result, ''],
       ['(=) Resultado operacional', k.dre_operating_result, p.dre_operating_result, 'subtotal'],
@@ -419,10 +420,10 @@
     const k = ov.kpis || {};
     const p = (prior && prior.kpis) || {};
     const cards = [
-      kpiCard('ROI anualizado', pct(k.roi_annualized_pct),
+      kpiCard('ROE anualizado', pct(k.roi_annualized_pct),
         `${deltaPill(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct), fmtPp(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct)))} <span>lucro anualizado / PL médio</span>`, true, 'is-gold'),
       kpiCard('ROA anualizado', pct(k.roa_annualized_pct, 2), '<span>lucro anualizado / ativo total</span>'),
-      kpiCard('Retorno técnico antes de IR', pct(k.technical_roi_before_tax_pct), '<span>técnico após DA, DO e tributos / PL médio</span>'),
+      kpiCard('Retorno técnico antes de IR', pct(k.technical_roi_before_tax_pct), '<span>resultado técnico após despesas / PL médio</span>'),
       kpiCard('Retorno financeiro antes de IR', pct(k.financial_roi_before_tax_pct), '<span>financeiro e patrimonial / PL médio</span>'),
       kpiCard('PL médio', money(k.avg_equity), `<span>abertura ${money(k.opening_equity)} · final ${money(k.closing_equity)}</span>`),
       kpiCard('Fator de anualização', (n(k.annualization_factor) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 }), `<span>12 / ${n(k.months_included) || '?'} meses</span>`),
@@ -442,7 +443,7 @@
     ['combined_ratio_pct', 'Combinado', true],
     ['contribution_margin_pct', 'Margem %', true],
     ['dre_net_income', 'Res. exercício', true],
-    ['roi_annualized_pct', 'ROI', true],
+    ['roi_annualized_pct', 'ROE', true],
     ['solvency_ratio_pct', 'Solvência', true],
   ];
 
@@ -469,7 +470,7 @@
     </tr>`).join('');
     return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : '')}
       <div class="report-toolbar">
-        <span class="count-pill">${ia.fmtInt(src.length)} ${isGroups ? 'grupos' : 'companhias'} · clique para ver os dados</span>
+        <span class="count-pill">${ia.fmtInt(src.length)} ${isGroups ? 'grupos' : 'companhias'}</span>
         <button type="button" class="btn-secondary btn-sm" id="btn-report-rank-all">${local.rankShowAll ? 'Mostrar 20' : `Mostrar todos (${src.length})`}</button>
       </div>
       <div class="table-scroll"><table class="analytical-table">
@@ -551,8 +552,8 @@
       const k = ov.kpis;
       const steps = [
         ['Técnico', n(k.dre_technical_result), 'total'],
-        ['DO', n(k.dre_other_operational_do), 'delta'],
-        ['DA', n(k.dre_admin_expenses_da), 'delta'],
+        ['Outras oper.', n(k.dre_other_operational_do), 'delta'],
+        ['Administrativas', n(k.dre_admin_expenses_da), 'delta'],
         ['Tributos', n(k.dre_tax_expenses), 'delta'],
         ['Financ.', n(k.dre_financial_result), 'delta'],
         ['Patrim.', n(k.dre_equity_result), 'delta'],
@@ -715,20 +716,20 @@
     const nonOp = (n(k.dre_lair) || 0) - (n(k.dre_operating_result) || 0);
     const boxes = [
       ['01', 'Resultado técnico', k.dre_technical_result, `${fmtSigned(n(k.dre_technical_result_yoy_pct))} em 12 meses`, ''],
-      ['02', 'DO, DA e tributos', (n(k.dre_other_operational_do) || 0) + (n(k.dre_admin_expenses_da) || 0) + (n(k.dre_tax_expenses) || 0), `DA ${money(k.dre_admin_expenses_da)}`, ''],
-      ['03', 'Técnico após DA, DO e tributos', k.dre_technical_post_da_do_trib, 'subtotal', 'is-subtotal'],
+      ['02', 'Despesas administrativas, tributos e outras', (n(k.dre_other_operational_do) || 0) + (n(k.dre_admin_expenses_da) || 0) + (n(k.dre_tax_expenses) || 0), `administrativas ${money(k.dre_admin_expenses_da)}`, ''],
+      ['03', 'Resultado técnico após despesas', k.dre_technical_post_da_do_trib, '', 'is-subtotal'],
       ['04', 'Financeiro e patrimonial', k.dre_financial_and_equity_result, `financeiro ${money(k.dre_financial_result)}`, ''],
-      ['05', 'Resultado operacional', k.dre_operating_result, 'subtotal', 'is-subtotal'],
+      ['05', 'Resultado operacional', k.dre_operating_result, '', 'is-subtotal'],
       ['06', 'Não operacional', nonOp, `LAIR ${money(k.dre_lair)}`, ''],
       ['07', 'IR, CSLL e participações', k.dre_income_taxes_and_part, '', ''],
-      ['08', 'Resultado do exercício', k.dre_net_income, `${fmtSigned(n(k.dre_net_income_yoy_pct))} em 12 meses · ROI ${pct(k.roi_annualized_pct)}`, 'is-final-net'],
+      ['08', 'Resultado do exercício', k.dre_net_income, `${fmtSigned(n(k.dre_net_income_yoy_pct))} em 12 meses · ROE ${pct(k.roi_annualized_pct)}`, 'is-final-net'],
     ];
     strip.innerHTML = boxes.map(([num, label, val, sub, cls]) => `<div class="dre-step-box ${cls}">
       <span class="dre-step-num">${num} · ${esc(label)}</span>
       <strong class="dre-step-val">${money(val)}</strong>
       <span class="dre-step-sub">${esc(sub)}</span></div>`).join('');
     const sub = document.getElementById('overview-dre-sub');
-    if (sub) sub.textContent = `${ia.fmtInt(k.cias_count)} companhias, acumulado até ${ia.currentPeriodLabel()}.`;
+    if (sub) sub.textContent = `Soma das DREs de ${ia.fmtInt(k.cias_count)} companhias (seguradoras, previdência, capitalização e resseguradores), acumulado até ${ia.currentPeriodLabel()}. Os cartões acima cobrem só as ${ia.fmtInt(k.entity_count)} seguradoras com operação por ramo.`;
     drawDreWaterfall('chart-overview-dre-waterfall');
   }
 
@@ -802,7 +803,7 @@
         ['Prêmio emitido', L.q23_seg_issued_premium, ''],
         ['Prêmio ganho', L.q23_seg_earned_premium, ''],
         ['Sinistros', L.q23_seg_claims, ''],
-        ['Custo de aquisição', L.q23_seg_acquisition, ''],
+        ['Despesa comercial', L.q23_seg_acquisition, ''],
         ['Resultado do resseguro', L.q23_seg_reinsurance_net, ''],
         ['(=) Resultado técnico', L.dre_technical_result, 'dre-row-subtotal'],
         ['Outras receitas e despesas operacionais', L.dre_other_operational_do, ''],
@@ -825,10 +826,10 @@
     if (!roiEl) return;
     const r = (d && d.roi_card) || {};
     const cards = [
-      ['ROI anualizado', pct(r.roi_annualized_pct), 'Lucro sobre o patrimônio médio'],
+      ['ROE anualizado', pct(r.roi_annualized_pct), 'Lucro sobre o patrimônio líquido médio'],
       ['ROA anualizado', pct(r.roa_annualized_pct), 'Lucro sobre os ativos'],
       ['Resultado do exercício', money(r.dre_net_income), `PL médio ${money(r.avg_equity)}`],
-      ['Retorno operacional', pct(r.technical_roi_before_tax_pct), `Resultado técnico ${money(r.dre_technical_post_da_do_trib)}`],
+      ['Retorno operacional', pct(r.technical_roi_before_tax_pct), `Técnico após despesas ${money(r.dre_technical_post_da_do_trib)}`],
       ['Retorno financeiro', pct(r.financial_roi_before_tax_pct), `Financeiro e patrimonial ${money(r.dre_financial_and_equity_result)}`],
     ];
     roiEl.innerHTML = `<div class="kpi-grid-5">${cards.map(([l, v, s2]) => `<article class="kpi-card">
