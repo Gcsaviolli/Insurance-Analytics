@@ -2414,3 +2414,21 @@ html[data-theme="light"] .search-suggestions { background-color: #fff; }
 /* Entity Analytics: return cards */
 .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }
 @media (max-width: 900px) { .kpi-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Readability: bigger, bolder button text. In the dark theme inactive buttons use a lighter grey. */
+.btn-secondary, .btn-primary, .btn-sm, .basis-btn, .theme-toggle-btn, .seg-btn, .seg-btn-xs, .pill-clear-btn {
+  font-size: 12.5px !important;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.tab-btn { font-size: 13px !important; font-weight: 600; }
+.th-sort-btn { font-size: 10.5px !important; font-weight: 700; }
+.panel-badge, .count-pill, .scope-pill, .warehouse-badge { font-size: 11px !important; }
+.tab-btn.is-active, .basis-btn.is-active, .seg-btn.is-active { font-weight: 700; }
+html[data-theme="dark"] .tab-btn:not(.is-active),
+html[data-theme="dark"] .basis-btn:not(.is-active),
+html[data-theme="dark"] .seg-btn:not(.is-active),
+html[data-theme="dark"] .th-sort-btn:not(.is-sorted) { color: #dbe4f0; }
+html[data-theme="dark"] .btn-secondary { color: #f1f5f9; border-color: rgba(148, 163, 184, 0.45); }
+html[data-theme="dark"] .tab-btn:not(.is-active):hover,
+html[data-theme="dark"] .seg-btn:not(.is-active):hover { color: #ffffff; }
