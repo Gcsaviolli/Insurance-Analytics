@@ -2406,3 +2406,7 @@ html[data-theme="light"] .search-suggestions { background-color: #fff; }
 .brand-mark { border: none; background: transparent; color: var(--gold); }
 .brand-mark .brand-bar { fill: #60a5fa; }
 .brand-mark .brand-bar-top { fill: var(--gold); }
+
+/* Public version: Validations tab hidden */
+.is-public [data-tab="validations"],
+.is-public [data-report-tab="validations"] { display: none !important; }

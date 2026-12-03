@@ -366,6 +366,10 @@
   const lbl = (pid) => `${MONTHS[Number(pid.slice(5, 7)) - 1]}/${pid.slice(0, 4)}`;
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   document.addEventListener('DOMContentLoaded', () => {
+    // Validations stays in the full version only. Summary becomes tab 04 here.
+    document.body.classList.add('is-public');
+    const summaryIdx = document.querySelector('[data-tab="report"] .tab-index');
+    if (summaryIdx) summaryIdx.textContent = '04';
     const strip = document.createElement('div');
     strip.className = 'public-strip';
     const periods = (cfg.periods || []).map(lbl).join(', ');
