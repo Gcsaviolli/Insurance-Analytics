@@ -2693,3 +2693,4 @@ select option:checked { background-color: #5b21b6 !important; color: #ffffff !im
 html[data-theme="light"] select option,
 html[data-theme="light"] select optgroup { background-color: #ffffff !important; color: #1e1b4b !important; }
 html[data-theme="light"] select option:checked { background-color: #ede9fe !important; color: #1e1b4b !important; }
+.sug-item.is-current .sug-label { color: var(--violet-bright, #a78bfa); font-weight: 600; }

@@ -239,27 +239,18 @@
         row: g,
       });
     });
-    [...(ov.by_ramo || [])]
-      .sort((a, b) => (ia.num(b.issued_premium) || 0) - (ia.num(a.issued_premium) || 0))
-      .forEach((r, k) => {
-        const sc = score(r.coramo, [r.ramo_name], r.lob_group_name);
-        if (sc < 0) return;
-        items.push({
-          kind: 'ramo', tag: 'Ramo', sc, order: 2, k,
-          label: ia.cleanText(r.ramo_name),
-          meta: `${ia.cleanText(r.lob_group_name)} · ${ia.fmtCurrencyCompact(r.issued_premium)}`,
-          row: r,
-        });
-      });
     return items.sort((x, y) => x.sc - y.sc || x.order - y.order || x.k - y.k);
   }
 
+  // On focus the full list opens even if a name is already in the box (no need to clear
+  // it first). The current text is selected, so typing replaces it and filters the list.
+  let sugFull = false;
   function renderSuggestions() {
     const ia = IA();
     const input = document.getElementById('filter-search');
     const box = suggestionBox();
     if (!input || !box || input.disabled) return;
-    const q = input.value || '';
+    const q = sugFull ? '' : input.value || '';
     if (q !== sugQuery) {
       sugQuery = q;
       sugShowAll = false;
@@ -272,8 +263,9 @@
       box.hidden = false;
       return;
     }
+    const cur = norm(input.value);
     const rows = sugItems
-      .map((it, i) => `<button type="button" class="sug-item sug-${it.kind}" role="option" data-sug="${i}">
+      .map((it, i) => `<button type="button" class="sug-item${sugFull && cur && norm(it.label) === cur ? ' is-current' : ''} sug-${it.kind}" role="option" data-sug="${i}">
           <span class="sug-tag">${it.tag}</span>
           <span class="sug-label">${ia.escapeHtml(it.label)}</span>
           <span class="sug-meta">${ia.escapeHtml(it.meta)}</span></button>`)
@@ -343,14 +335,26 @@
   document.addEventListener('DOMContentLoaded', () => {
     const input = document.getElementById('filter-search');
     if (!input) return;
-    input.setAttribute('placeholder', 'Seguradora, grupo, ramo ou código SUSEP');
-    input.addEventListener('focus', renderSuggestions);
-    input.addEventListener('input', renderSuggestions);
+    input.setAttribute('placeholder', 'Seguradora, grupo ou código SUSEP');
+    const openFull = () => {
+      sugFull = true;
+      renderSuggestions();
+      if (input.value) input.select();
+    };
+    input.addEventListener('focus', openFull);
+    input.addEventListener('click', () => {
+      const box = document.getElementById('search-suggestions');
+      if (!box || box.hidden) openFull();
+    });
+    input.addEventListener('input', () => {
+      sugFull = false;
+      renderSuggestions();
+    });
     input.addEventListener('keydown', (ev) => {
       const box = document.getElementById('search-suggestions');
       if (ev.key === 'ArrowDown') {
         ev.preventDefault();
-        if (!box || box.hidden) renderSuggestions();
+        if (!box || box.hidden) openFull();
         highlight(sugIndex + 1);
       } else if (ev.key === 'ArrowUp') {
         ev.preventDefault();
