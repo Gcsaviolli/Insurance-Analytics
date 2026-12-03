@@ -360,7 +360,7 @@ def publish_site(site_dir: Path | None = None, remote: str = "origin", branch: s
 
     git_dir = site / ".git"
     if git_dir.exists():
-        shutil.rmtree(git_dir)
+        _remove_tree(git_dir)
     git("init", "-q", "-b", branch, cwd=site)
     git("config", "user.name", name, cwd=site)
     git("config", "user.email", email, cwd=site)
@@ -369,5 +369,18 @@ def publish_site(site_dir: Path | None = None, remote: str = "origin", branch: s
     git("commit", "-q", "-m", f"Painel público atualizado em {stamp}", cwd=site)
     log(f"[site] enviando para {url} ({branch})...")
     git("push", "--force", url, f"{branch}:{branch}", cwd=site)
-    shutil.rmtree(git_dir, ignore_errors=True)
+    _remove_tree(git_dir)
     log("[site] enviado. O GitHub Pages leva 1 a 2 minutos para atualizar.")
+
+
+def _remove_tree(path: Path) -> None:
+    """Delete a folder created by this module. Git marks its objects read-only on Windows."""
+    import os
+    import stat
+
+    def unlock(func: Callable[..., Any], target: str, _exc: Any) -> None:
+        os.chmod(target, stat.S_IWRITE)
+        func(target)
+
+    if path.exists():
+        shutil.rmtree(path, onexc=unlock)
