@@ -26,6 +26,33 @@ Plataforma analítica aberta em Python para ingestão determinística, modelagem
   - **`Validations`**: painel unificado de reconciliação contábil e de resseguro, auditoria contra DFs publicadas, trilha de grupos econômicos e Notas Explicativas.
   - **`Report`**: relatório completo de uma competência numa única página (indicadores, tendência mensal, escada DRE, margem por ramo, ponte de resseguro, ROI, grupos e validação), com navegação entre competências, comparação com o ano anterior e link direto `#report/AAAA-MM`.
 
+## Sobre os Dados: o que é o SES da SUSEP
+
+A **SUSEP (Superintendência de Seguros Privados)** é a autarquia federal que supervisiona os mercados de seguros, previdência complementar aberta, capitalização e resseguro no Brasil. O **SES (Sistema de Estatísticas da SUSEP)** é o canal pelo qual ela torna públicas as informações contábeis e estatísticas das companhias supervisionadas.
+
+### De onde vêm os números
+
+Seguradoras, resseguradoras, entidades abertas de previdência complementar (EAPC) e sociedades de capitalização enviam todo mês à SUSEP o **FIP (Formulário de Informações Periódicas)**. A obrigação está na Circular SUSEP nº 517/2015 e no Manual de Orientação do FIP. O formulário é dividido em quadros:
+
+- **Quadros contábeis**: balanço patrimonial (Quadros 22A e 22P), demonstração de resultado (Quadro 23), capital e solvência, entre outros.
+- **Quadros estatísticos**: abertura por ramo, prêmios, sinistros, cessões em resseguro e provisões, que precisam bater com os quadros contábeis.
+
+A SUSEP publica um calendário com a data limite de cada mês de competência, normalmente por volta do dia 20 do mês seguinte (dezembro tem prazo maior por causa do fechamento anual). Depois de recebidos e criticados, os dados vão para a base pública do SES.
+
+### O que isso significa para quem usa os dados
+
+- **Defasagem**: a base pública costuma ficar cerca de dois meses atrás do mês corrente. A competência mais recente disponível aparece na página do SES.
+- **Dados reportados, não auditados**: o FIP mensal é o que a companhia declarou ao regulador. As demonstrações financeiras auditadas só existem nas datas-base de junho e dezembro. Por isso a auditoria deste projeto (`is_df_audit_base`) se limita a essas datas.
+- **Recargas**: as companhias podem reenviar quadros já entregues para corrigir informações, e a SUSEP avisa que os valores do SES podem mudar depois das análises internas. Rodar o download em datas diferentes pode trazer números diferentes para a mesma competência. O manifesto com SHA-256 gerado pelo `download` registra exatamente qual versão da base foi usada.
+- **Escopo**: o SES cobre só entidades supervisionadas pela SUSEP. Planos de saúde (ANS) e previdência fechada (Previc) ficam de fora.
+
+### Documentação oficial
+
+- Página do SES e download da base completa: https://www2.susep.gov.br/menuestatistica/SES/principal.aspx
+- FIP, manual de orientação e calendário de entrega: https://www2.susep.gov.br/menumercado/FIP/fipsusep22_2011.asp
+- Dicionário das 40 tabelas: `docs_susep/Documentacao_das_tabelas.rtf` (cópia do arquivo oficial, com hash em `docs_susep/CATALOGO_FONTES.md`)
+- Catálogo de contas com vigência: `docs_susep/catalogo_contas_ses.csv`
+
 ## Estrutura em Camadas
 
 1. **Documentação Oficial e Notas (`docs_susep/`)**: documentos regulatórios coletados da SUSEP com hash SHA-256 (`CATALOGO_FONTES.md`), dicionário oficial (`Documentacao_das_tabelas.rtf`), catálogo de contas com vigência (`catalogo_contas_ses.csv`) e Notas Explicativas (`NOTAS_EXPLICATIVAS.md`).
