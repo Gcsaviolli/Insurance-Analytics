@@ -45,7 +45,7 @@ PRIVACY_PATTERNS: dict[str, re.Pattern[str]] = {
     "e-mail": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(?:com|br|org|net|io)\b"),
     "caminho do computador": re.compile(r"[A-Za-z]:[\\/]+(?:Users|Dev|DoryRuntime)", re.IGNORECASE),
     "pasta OneDrive": re.compile(r"OneDrive", re.IGNORECASE),
-    "nome de usuário local": re.compile(r"\bgabri\b|saviolli", re.IGNORECASE),
+    "nome de usuário local": re.compile(r"\bgabri\b", re.IGNORECASE),  # GitHub handle is public on purpose
 }
 
 
@@ -191,6 +191,32 @@ def _write_index(static_src: Path, site_dir: Path, periods: list[str], generated
     (site_dir / "index.html").write_text(html, encoding="utf-8")
 
 
+def _copy_pages(site_dir: Path, periods: list[str], generated_at: str) -> list[str]:
+    """Copy dashboard/static and write index.html. Returns privacy problems found in them."""
+    static_out = site_dir / "static"
+    if static_out.exists():
+        shutil.rmtree(static_out)
+    shutil.copytree(STATIC_DIR, static_out, ignore=shutil.ignore_patterns("index.html"))
+    _write_index(STATIC_DIR, site_dir, periods, generated_at)
+    (site_dir / ".nojekyll").write_text("", encoding="utf-8")  # GitHub Pages: serve files as they are
+    page_text = "\n".join(
+        p.read_text(encoding="utf-8", errors="ignore")
+        for p in [site_dir / "index.html", *static_out.rglob("*")]
+        if p.is_file() and p.suffix in {".html", ".js", ".css"}
+    )
+    return [f"arquivos da página: {label}" for label in find_private_text(page_text)]
+
+
+def refresh_pages(site_dir: Path | None = None) -> Path:
+    """Update only the page files (layout, buttons, styles), keeping the saved numbers."""
+    site = Path(site_dir) if site_dir else default_site_dir()
+    build = json.loads((site / "build.json").read_text(encoding="utf-8"))
+    problems = _copy_pages(site, list(build["periods"]), str(build["generated_at"]))
+    if problems:
+        raise RuntimeError("Texto pessoal encontrado:\n  " + "\n  ".join(problems))
+    return site
+
+
 def build_public_site(
     output_dir: Path | None = None,
     db_path: Path = DUCKDB_PATH,
@@ -273,21 +299,7 @@ def build_public_site(
 
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # Page files: everything in dashboard/static, plus an index with the public switch.
-    static_out = site_dir / "static"
-    if static_out.exists():
-        shutil.rmtree(static_out)
-    shutil.copytree(STATIC_DIR, static_out, ignore=shutil.ignore_patterns("index.html"))
-    _write_index(STATIC_DIR, site_dir, public, generated_at)
-    (site_dir / ".nojekyll").write_text("", encoding="utf-8")  # GitHub Pages: serve files as they are
-
-    page_text = "\n".join(
-        p.read_text(encoding="utf-8", errors="ignore")
-        for p in [site_dir / "index.html", *static_out.rglob("*")]
-        if p.is_file() and p.suffix in {".html", ".js", ".css"}
-    )
-    for label in find_private_text(page_text):
-        fetch.problems.append(f"arquivos da página: {label}")
+    fetch.problems.extend(_copy_pages(site_dir, public, generated_at))
 
     if fetch.problems:
         listing = "\n  ".join(fetch.problems[:20])

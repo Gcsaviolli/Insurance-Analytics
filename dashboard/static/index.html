@@ -21,7 +21,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/styles.css?v=2026-12-03e" />
+    <link rel="stylesheet" href="/static/styles.css?v=2026-12-03f" />
     <script
       src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
       onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
@@ -108,19 +108,8 @@
 
         <div class="filters-bar" role="region" aria-label="Filtros analíticos globais">
           <div class="filter-field period-filter-field">
-            <div class="period-label-row">
-              <label for="filter-year" class="filter-label">Competência YTD</label>
-              <div class="period-Quick-chips" role="group" aria-label="Filtro de competências">
-                <button type="button" class="chip-btn is-active" data-period-filter="all" title="A lista de competências mostra todos os meses">Todos os meses</button>
-                <button type="button" class="chip-btn" data-period-filter="audit" title="A lista mostra só junho e dezembro, as datas com demonstrações financeiras publicadas">Só Jun e Dez</button>
-              </div>
-            </div>
-            <div class="period-select-row">
-              <select id="filter-year" class="filter-select"></select>
-              <div class="milestone-pills" id="milestone-pills">
-                <!-- Atalhos preenchidos por controls.js com as competências mais recentes da base -->
-              </div>
-            </div>
+            <label for="filter-year" class="filter-label" title="Todos os números são acumulados de janeiro até o mês escolhido. Saldos de balanço (PL, ativos, solvência) são os do fim desse mês.">Mês de referência (acumulado no ano)</label>
+            <select id="filter-year" class="filter-select"></select>
           </div>
 
           <div class="filter-field">
@@ -949,10 +938,10 @@
       <div class="drawer-body" id="drawer-body-content"></div>
     </aside>
 
-    <script src="/static/static-api.js?v=2026-12-03e" defer></script>
-    <script src="/static/app.js?v=2026-12-03e" defer></script>
-    <script src="/static/report.js?v=2026-12-03e" defer></script>
-    <script src="/static/controls.js?v=2026-12-03e" defer></script>
-    <script src="/static/validations.js?v=2026-12-03e" defer></script>
+    <script src="/static/static-api.js?v=2026-12-03f" defer></script>
+    <script src="/static/app.js?v=2026-12-03f" defer></script>
+    <script src="/static/report.js?v=2026-12-03f" defer></script>
+    <script src="/static/controls.js?v=2026-12-03f" defer></script>
+    <script src="/static/validations.js?v=2026-12-03f" defer></script>
   </body>
 </html>

@@ -3701,9 +3701,6 @@
       state.year = Number(fromHash.slice(0, 4));
       const sel = document.getElementById('filter-year');
       if (sel && [...sel.options].some((o) => o.value === fromHash)) sel.value = fromHash;
-      document.querySelectorAll('[data-quick-period]').forEach((b) => {
-        b.classList.toggle('is-active', b.getAttribute('data-quick-period') === fromHash);
-      });
     }
     state.activeTab = 'report';
     document.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -3723,7 +3720,6 @@
     try {
       state.meta = await apiGet('/api/meta');
       populateMetaControls();
-      if (window.IAControls) window.IAControls.initPeriodControls();
       applyReportDeepLink();
       await refreshOverview();
     } catch (err) {

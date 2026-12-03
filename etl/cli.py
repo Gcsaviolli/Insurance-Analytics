@@ -164,8 +164,12 @@ def _cmd_linkedin(args: argparse.Namespace) -> int:
 
 
 def _cmd_site(args: argparse.Namespace) -> int:
-    from etl.static_site import build_public_site
+    from etl.static_site import build_public_site, refresh_pages
 
+    if args.so_pagina:
+        site = refresh_pages(Path(args.saida) if args.saida else None)
+        print(f"[site] página atualizada em {site}, números mantidos")
+        return 0
     periods = [p.strip() for p in args.periodos.split(",") if p.strip()] if args.periodos else None
     report = build_public_site(
         output_dir=Path(args.saida) if args.saida else None,
@@ -319,6 +323,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Lista própria de competências, ex.: 2026-09,2025-12")
     p_site.add_argument("--sem-companhias", action="store_true",
                         help="Não gera as fichas de cada companhia (site bem menor)")
+    p_site.add_argument("--so-pagina", action="store_true",
+                        help="Atualiza só o visual (botões, estilos), sem recalcular os números")
     p_site.set_defaults(func=_cmd_site)
 
     p_prev = sub.add_parser("site-preview", help="Abre a versão pública no navegador local")

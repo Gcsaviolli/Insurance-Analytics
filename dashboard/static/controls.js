@@ -1,132 +1,20 @@
 /* Insurance Analytics | Controls that existed in the page but did nothing.
  *
- * 1. Competence chips: "Todos os meses" and "Só Jun e Dez" now filter the competence list,
- *    and the shortcut pills are built from the latest competences in the base
- *    (latest month, latest June, latest December) instead of fixed dates.
- * 2. Head-to-head: the "Comparar com" select, the "Top #1 vs #2" button and the drawer
+ * The competence chips were removed: every number is year to date up to the chosen month,
+ * so a single month selector is enough.
+ * 1. Head-to-head: the "Comparar com" select, the "Top #1 vs #2" button and the drawer
  *    button "Comparar com #1" now load a second company and show a side by side table.
  *    The server already returned the second company (compare_entity); nobody asked for it.
  */
 (function () {
   'use strict';
 
-  const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-  let periodMode = 'all';
-
   function IA() {
     return window.IA;
   }
 
-  function shortLabel(pid) {
-    const m = Number(String(pid).slice(5, 7));
-    return `${MONTHS[m - 1] || '?'}/${String(pid).slice(0, 4)}`;
-  }
-
   // ---------------------------------------------------------------------------
-  // 1. Competence list filter and shortcut pills
-  // ---------------------------------------------------------------------------
-  function allPeriods() {
-    const ia = IA();
-    return (ia.state.meta && ia.state.meta.reference_periods) || [];
-  }
-
-  function visiblePeriods() {
-    const all = allPeriods();
-    return periodMode === 'audit' ? all.filter((p) => p.is_df_audit_base) : all;
-  }
-
-  function fillSelect() {
-    const ia = IA();
-    const sel = document.getElementById('filter-year');
-    if (!sel) return;
-    const list = visiblePeriods();
-    sel.innerHTML = list
-      .map((p) => {
-        const selected = p.period_id === ia.state.period ? 'selected' : '';
-        return `<option value="${ia.escapeHtml(p.period_id)}" ${selected}>${ia.escapeHtml(ia.formatPeriodLabel(p))}</option>`;
-      })
-      .join('');
-  }
-
-  function buildPills() {
-    const box = document.getElementById('milestone-pills');
-    if (!box) return;
-    const all = allPeriods();
-    const picks = [];
-    const add = (p, tag) => {
-      if (p && !picks.some((x) => x.p.period_id === p.period_id)) picks.push({ p, tag });
-    };
-    add(all[0], 'mais recente');
-    add(all.find((p) => p.ref_month === '12'), 'último fechamento anual');
-    add(all.find((p) => p.ref_month === '06'), 'último fechamento semestral');
-    picks.sort((a, b) => String(a.p.period_id).localeCompare(String(b.p.period_id)));
-    box.innerHTML = picks
-      .map(({ p, tag }) => `<button type="button" class="chip-btn" data-quick-period="${p.period_id}" title="${tag}">${shortLabel(p.period_id)}</button>`)
-      .join('');
-    syncPills();
-  }
-
-  function syncPills() {
-    const cur = IA().state.period;
-    document.querySelectorAll('[data-quick-period]').forEach((b) => {
-      b.classList.toggle('is-active', b.getAttribute('data-quick-period') === cur);
-    });
-  }
-
-  async function goToPeriod(pid) {
-    const ia = IA();
-    if (!pid || pid === ia.state.period) {
-      syncPills();
-      return;
-    }
-    // A shortcut to a month that the "Só Jun e Dez" filter hides switches the filter back.
-    if (periodMode === 'audit' && !visiblePeriods().some((p) => p.period_id === pid)) {
-      setMode('all', false);
-    }
-    ia.state.period = pid;
-    ia.state.year = Number(pid.slice(0, 4));
-    const sel = document.getElementById('filter-year');
-    if (sel) sel.value = pid;
-    syncPills();
-    await ia.refreshOverview();
-  }
-
-  async function setMode(mode, reload) {
-    periodMode = mode === 'audit' ? 'audit' : 'all';
-    document.querySelectorAll('[data-period-filter]').forEach((b) => {
-      b.classList.toggle('is-active', b.getAttribute('data-period-filter') === periodMode);
-    });
-    const ia = IA();
-    const list = visiblePeriods();
-    const stillVisible = list.some((p) => p.period_id === ia.state.period);
-    fillSelect();
-    if (!stillVisible && list.length && reload !== false) {
-      // The current month is not a June or December: go to the latest closing.
-      await goToPeriod(list[0].period_id);
-    }
-  }
-
-  function initPeriodControls() {
-    buildPills();
-    fillSelect();
-  }
-
-  document.addEventListener('click', (ev) => {
-    const quick = ev.target.closest('[data-quick-period]');
-    if (quick) {
-      goToPeriod(quick.getAttribute('data-quick-period'));
-      return;
-    }
-    const filt = ev.target.closest('[data-period-filter]');
-    if (filt) setMode(filt.getAttribute('data-period-filter'));
-  });
-
-  document.addEventListener('change', (ev) => {
-    if (ev.target && ev.target.id === 'filter-year') syncPills();
-  });
-
-  // ---------------------------------------------------------------------------
-  // 2. Head-to-head comparison
+  // 1. Head-to-head comparison
   // ---------------------------------------------------------------------------
   function entities() {
     const ia = IA();
@@ -283,7 +171,7 @@
   });
 
   // ---------------------------------------------------------------------------
-  // 3. Global search suggestions
+  // 2. Global search suggestions
   // ---------------------------------------------------------------------------
   // The box used to filter only the ranking table, silently. Now a list opens under it
   // with what exists in the selected competence: companies, economic groups and SUSEP
@@ -466,7 +354,7 @@
     });
   });
 
-  window.IAControls = { initPeriodControls, populateCompareSelect, renderHeadToHead, syncPills };
+  window.IAControls = { populateCompareSelect, renderHeadToHead };
 })();
 
 /* Public version notice: a thin strip under the header saying what this page is. */
