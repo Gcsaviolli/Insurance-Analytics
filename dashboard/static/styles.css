@@ -2410,3 +2410,7 @@ html[data-theme="light"] .search-suggestions { background-color: #fff; }
 /* Public version: Validations tab hidden */
 .is-public [data-tab="validations"],
 .is-public [data-report-tab="validations"] { display: none !important; }
+
+/* Entity Analytics: return cards */
+.kpi-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }
+@media (max-width: 900px) { .kpi-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

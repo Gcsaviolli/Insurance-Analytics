@@ -471,7 +471,7 @@
       <td class="num-col">${pct(r.roi_annualized_pct)}</td>
       <td class="num-col ${ia.solvencyClass(r.solvency_ratio_pct)}">${pct(r.solvency_ratio_pct, 0)}</td>
     </tr>`).join('');
-    return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : 'Clique numa companhia para abrir a ficha.')}
+    return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : 'Clique numa companhia para ver todos os dados dela.')}
       <div class="report-toolbar">
         <div class="segmented segmented-xs" role="tablist" aria-label="Ranking por grupo ou companhia">
           <button type="button" class="seg-btn seg-btn-xs ${isGroups ? 'is-active' : ''}" data-report-rank-view="groups">Grupos (${ia.fmtInt((ov.ranking_groups || []).length)})</button>
@@ -748,10 +748,15 @@
     if (badge) {
       badge.textContent = ia.state.coramo ? `Ramo ${ia.state.coramo}` : ia.state.lobGroup ? `Macro-ramo ${ia.state.lobGroup}` : 'Todos os ramos';
     }
+    grid.innerHTML = bridgeHtml(b);
+  }
+
+  // The 3-column card: gross, reinsurance effect, retained. Used for the market and for one company.
+  function bridgeHtml(b) {
     const line = (label, val, total = false) => `<div class="bridge-line ${total ? 'is-bridge-total' : ''}">
       <span class="bridge-line-lbl">${esc(label)}</span><span class="bridge-line-val">${esc(val)}</span></div>`;
     const neg = (v) => (n(v) === null ? null : -n(v));
-    grid.innerHTML = `
+    return `
       <div class="bridge-col-card is-gross">
         <div class="bridge-col-title"><span>1. Bruto</span><span>antes do resseguro</span></div>
         ${line('Prêmio emitido', money(b.gross_issued_premium))}
@@ -783,5 +788,57 @@
       </div>`;
   }
 
-  window.IAReport = { render, renderCharts, renderOverviewDre, renderLobBridge, periodFromHash };
+  // Entity Analytics: return card and reinsurance card for the chosen company
+  function renderEntityPanels(d) {
+    const ia = IA();
+    const reins = document.getElementById('entity-reins-bridge-container');
+    if (reins) {
+      reins.className = 'three-col-bridge-grid';
+      reins.innerHTML = d && d.reinsurance_bridge ? bridgeHtml(d.reinsurance_bridge) : '';
+    }
+    const dreBody = document.getElementById('entity-dre-tbody');
+    const dreHead = document.getElementById('entity-dre-thead');
+    const L = (d && d.dre_ladder) || {};
+    if (dreHead) dreHead.innerHTML = '<tr><th>Linha</th><th class="num-col">Acumulado</th><th class="num-col">% do prêmio ganho</th></tr>';
+    if (dreBody) {
+      const base = n(L.q23_seg_earned_premium);
+      const share = (v) => (base && n(v) !== null ? pct((n(v) / base) * 100) : '');
+      const rows = [
+        ['Prêmio emitido', L.q23_seg_issued_premium, ''],
+        ['Prêmio ganho', L.q23_seg_earned_premium, ''],
+        ['Sinistros', L.q23_seg_claims, ''],
+        ['Custo de aquisição', L.q23_seg_acquisition, ''],
+        ['Resultado do resseguro', L.q23_seg_reinsurance_net, ''],
+        ['(=) Resultado técnico', L.dre_technical_result, 'dre-row-subtotal'],
+        ['Outras receitas e despesas operacionais', L.dre_other_operational_do, ''],
+        ['Despesas administrativas', L.dre_admin_expenses_da, ''],
+        ['Despesas com tributos', L.dre_tax_expenses, ''],
+        ['(=) Resultado técnico após despesas', L.dre_technical_post_da_do_trib, 'dre-row-subtotal'],
+        ['Resultado financeiro', L.dre_financial_result, ''],
+        ['Resultado patrimonial', L.dre_equity_result, ''],
+        ['(=) Resultado operacional', L.dre_operating_result, 'dre-row-subtotal'],
+        ['(=) Resultado antes dos impostos', L.dre_lair, 'dre-row-subtotal'],
+        ['IR, CSLL e participações', L.dre_income_taxes_and_part, ''],
+        ['(=) Resultado do exercício', L.dre_net_income, 'dre-row-final'],
+      ];
+      dreBody.innerHTML = rows.map(([lbl, v, cls]) => `<tr class="${cls}"><td>${esc(lbl)}</td>
+        <td class="num-col">${esc(money(v))}</td><td class="num-col">${esc(share(v))}</td></tr>`).join('');
+    }
+    const roiEl = document.getElementById('entity-roi-container');
+    const badge = document.getElementById('entity-roi-period-badge');
+    if (badge && d) badge.textContent = d.period_label || ia.currentPeriodLabel();
+    if (!roiEl) return;
+    const r = (d && d.roi_card) || {};
+    const cards = [
+      ['ROI anualizado', pct(r.roi_annualized_pct), 'Lucro sobre o patrimônio médio'],
+      ['ROA anualizado', pct(r.roa_annualized_pct), 'Lucro sobre os ativos'],
+      ['Resultado do exercício', money(r.dre_net_income), `PL médio ${money(r.avg_equity)}`],
+      ['Retorno operacional', pct(r.technical_roi_before_tax_pct), `Resultado técnico ${money(r.dre_technical_post_da_do_trib)}`],
+      ['Retorno financeiro', pct(r.financial_roi_before_tax_pct), `Financeiro e patrimonial ${money(r.dre_financial_and_equity_result)}`],
+    ];
+    roiEl.innerHTML = `<div class="kpi-grid-5">${cards.map(([l, v, s2]) => `<article class="kpi-card">
+      <div class="kpi-head"><span class="kpi-label">${esc(l)}</span></div><strong class="kpi-val">${esc(v)}</strong><div class="kpi-sub">${esc(s2)}</div></article>`).join('')}</div>`;
+  }
+
+  window.IAReport = { render, renderCharts, renderOverviewDre, renderLobBridge, renderEntityPanels, periodFromHash };
 })();

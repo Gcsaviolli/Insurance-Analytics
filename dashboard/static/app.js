@@ -1295,9 +1295,19 @@
     });
   }
 
+  // Choosing a company anywhere opens Entity Analytics with all of its data (no side card).
+  function selectEntity(coenti) {
+    if (!coenti) return;
+    closeEntityDrawer();
+    if (state.appMode !== 'analytical') switchAppMode('analytical');
+    state.selectedCoenti = String(coenti);
+    switchAnalyticalTab('entity');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function handleRankingRowClick(row) {
     if (row.coenti) {
-      openEntityDrawer(row.coenti);
+      selectEntity(row.coenti);
       return;
     }
     // Group row clicked: find member insurers in ranking_entities
@@ -1307,10 +1317,10 @@
         (row.group_id && e.group_id === row.group_id) ||
         (row.group_name && e.group_name === row.group_name)
     );
-    if (members.length === 1) {
-      openEntityDrawer(members[0].coenti);
-    } else if (members.length > 1) {
-      openGroupMembersDrawer(row, members);
+    // Group row: open its largest company. The other members are in the company selector.
+    if (members.length) {
+      const top = members.slice().sort((a, b) => (num(b.issued_premium) || 0) - (num(a.issued_premium) || 0))[0];
+      selectEntity(top.coenti);
     }
   }
 
@@ -1851,6 +1861,7 @@
       );
       state.entityData = data;
       renderEntityTabContent();
+      if (window.IAReport && window.IAReport.renderEntityPanels) window.IAReport.renderEntityPanels(data);
       if (window.IAControls) window.IAControls.renderHeadToHead(data);
     } catch (err) {
       showErrorBanner('Falha ao consultar /api/entity', err.message || String(err));
@@ -1970,24 +1981,24 @@
 
       accGrid.innerHTML = `
         <div class="acc-box">
-          <span class="acc-label">Ativo Total (Quadro 22A)</span>
+          <span class="acc-label">Ativo total</span>
           <strong class="acc-val">${fmtCurrencyCompact(assets)}</strong>
           <span class="acc-sub">${fmtCurrencyFull(assets)}</span>
         </div>
         <div class="acc-box">
-          <span class="acc-label">Passivo + PL (Quadro 22P)</span>
+          <span class="acc-label">Passivo + PL</span>
           <strong class="acc-val">${fmtCurrencyCompact(passivoMaisPl)}</strong>
           <span class="acc-sub">Passivo Exigível: ${fmtCurrencyCompact(liab)}</span>
         </div>
         <div class="acc-box">
-          <span class="acc-label">Patrimônio Líquido (22P)</span>
+          <span class="acc-label">Patrimônio líquido</span>
           <strong class="acc-val">${fmtCurrencyCompact(eq)}</strong>
-          <span class="acc-sub">Lucro Líq. YTD (23): ${fmtCurrencyCompact(ytdNi)}</span>
+          <span class="acc-sub">Lucro no ano: ${fmtCurrencyCompact(ytdNi)}</span>
         </div>
         <div class="acc-box">
           <span class="acc-label">Patrimônio Líq. Ajustado (PLA)</span>
           <strong class="acc-val">${fmtCurrencyCompact(pla)}</strong>
-          <span class="acc-sub">Capital Regulatório Elegível</span>
+          <span class="acc-sub">Capital regulatório</span>
         </div>
         <div class="acc-box">
           <span class="acc-label">Capital Mínimo Requerido (CMR)</span>
@@ -1997,7 +2008,7 @@
         <div class="acc-box">
           <span class="acc-label">Suficiência de Solvência</span>
           <strong class="acc-val">${fmtPct(solvPct, 1)}</strong>
-          <span class="acc-sub">${solvPct !== null && solvPct >= 100 ? 'Enquadrada (>= 100%)' : 'Atenção Regulatória'}</span>
+          <span class="acc-sub">${solvPct !== null && solvPct >= 100 ? 'Enquadrada' : 'Abaixo do mínimo'}</span>
         </div>
       `;
     }
@@ -2346,7 +2357,7 @@
               <span class="acc-sub">${isBal ? `Equação OK (${diffFmt})` : `Dif: ${diffFmt}`}</span>
             </div>
             <div class="acc-box">
-              <span class="acc-label">Patrimônio Líquido (22P)</span>
+              <span class="acc-label">Patrimônio líquido</span>
               <strong class="acc-val">${fmtCurrencyCompact(eq)}</strong>
               <span class="acc-sub">Lucro YTD (23): ${fmtCurrencyCompact(ytdNi)}</span>
             </div>
@@ -2477,7 +2488,7 @@
       body.querySelectorAll('tr[data-member-coenti]').forEach((trEl) => {
         trEl.addEventListener('click', () => {
           const c = trEl.getAttribute('data-member-coenti');
-          if (c) openEntityDrawer(c);
+          if (c) selectEntity(c);
         });
       });
     }
@@ -2642,7 +2653,7 @@
     tbody.querySelectorAll('tr[data-audit-coenti]').forEach((trEl) => {
       trEl.addEventListener('click', () => {
         const c = trEl.getAttribute('data-audit-coenti');
-        if (c) openEntityDrawer(c);
+        if (c) selectEntity(c);
       });
     });
   }
@@ -3660,7 +3671,8 @@
     apiGet,
     loadAndRenderEntityTab,
     closeEntityDrawer,
-    openEntityDrawer,
+    openEntityDrawer: selectEntity,
+    selectEntity,
     handleRankingRowClick,
     switchAppMode,
     cleanText,

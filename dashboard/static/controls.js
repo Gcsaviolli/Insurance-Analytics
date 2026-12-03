@@ -313,7 +313,7 @@
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     hideSuggestions();
-    if (it.kind === 'entity') ia.openEntityDrawer(it.row.coenti);
+    if (it.kind === 'entity') ia.selectEntity(it.row.coenti);
     else ia.handleRankingRowClick(it.row);
   }
 
