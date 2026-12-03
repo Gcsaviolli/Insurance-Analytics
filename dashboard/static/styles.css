@@ -2649,3 +2649,11 @@ html[data-theme="light"] {
 html[data-theme="light"] .kpi-card.is-gold-accent .kpi-value { color: #7d5d0f !important; }
 .select-entity-b { border-color: rgba(45, 212, 191, 0.6) !important; }
 .entity-b-label { color: #5eead4; }
+
+/* número grande de solvência: só a cor, sem caixa em volta */
+.kpi-val.ratio-good, .kpi-val.ratio-warn, .kpi-val.ratio-bad, .kpi-val.ratio-neutral {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}

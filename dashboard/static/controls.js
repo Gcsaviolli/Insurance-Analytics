@@ -82,7 +82,7 @@
       ['Prêmio ganho', 'summary.earned_premium', 'money', 'high'],
       ['Sinistralidade', 'summary.loss_ratio_pct', 'pct', 'low'],
       ['Despesa comercial', 'summary.commercial_expense_ratio_pct', 'pct', 'low'],
-      ['Índice combinado', 'summary.combined_ratio_pct', 'pct', 'low'],
+      ['Índice combinado operacional', 'summary.combined_ratio_pct', 'pct', 'low'],
       ['Margem de contribuição', 'summary.contribution_margin', 'money', 'high'],
       ['Margem de contribuição %', 'summary.contribution_margin_pct', 'pct', 'high'],
       ['Retenção', 'summary.retention_ratio_pct', 'pct', ''],

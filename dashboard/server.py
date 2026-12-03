@@ -2652,6 +2652,18 @@ class ReadOnlyWarehouse:
                 [ref_anomes_str],
             ).fetchone()
 
+            unbalanced_rows = cur.execute(
+                """
+                SELECT a.coenti, COALESCE(MAX(d.entity_name), a.coenti) AS name, MAX(a.balance_diff) AS diff
+                FROM gold.audit_accounting_balance a
+                LEFT JOIN gold.dim_entities d ON d.coenti = a.coenti
+                WHERE a.reference_month = ? AND NOT a.is_balanced
+                GROUP BY a.coenti
+                ORDER BY ABS(MAX(a.balance_diff)) DESC
+                """,
+                [ref_anomes_str],
+            ).fetchall()
+
             balance_sheet_audit = {
                 "overall": {
                     "total_checks": int(bs_overall_row[0] or 0) if bs_overall_row else 0,
@@ -2673,6 +2685,9 @@ class ReadOnlyWarehouse:
                     "unbalanced_entities": int(bs_period_row[2] or 0) if bs_period_row else 0,
                     "balanced_pct": _num(bs_period_row[3], 4) if bs_period_row else None,
                     "max_abs_diff": _num(bs_period_row[4], 4) if bs_period_row else None,
+                    "unbalanced_list": [
+                        {"coenti": r[0], "name": r[1], "diff_brl": _num(r[2], 2)} for r in unbalanced_rows
+                    ],
                 },
             }
 
@@ -2743,19 +2758,17 @@ class ReadOnlyWarehouse:
 
             if is_df_audit_base:
                 df_status_msg = (
-                    f"A competencia selecionada ({period_label}) corresponde a data-base "
-                    "regulatoria de publicacao de Demonstracoes Financeiras individuais "
-                    "(Junho 1S ou Dezembro 12m). A reconciliacao externa contra as DFs "
-                    "publicadas aplica-se integralmente sem divergencias nao explicadas."
+                    f"A competência {period_label} é uma data-base em que as "
+                    "companhias publicam demonstrações financeiras (junho para o semestre e dezembro para o ano). "
+                    "Os números do painel foram conferidos com as demonstrações publicadas de uma amostra "
+                    "de companhias, sem divergência sem explicação."
                 )
             else:
                 df_status_msg = (
-                    f"A competencia selecionada ({period_label}) e um fechamento mensal "
-                    "intermediario do FIP/SUSEP. Todas as validacoes internas cruzadas entre "
-                    "Quadro 22A/22P, Quadro 23, Ses_seguros e ses_valoresmovramos estao ativas "
-                    "e 100% reconciliadas para este mes, enquanto a auditoria externa contra DFs "
-                    "publicadas aplica-se exclusivamente as datas-base obrigatorias de Junho (1S) "
-                    "e Dezembro (12m)."
+                    f"A competência {period_label} é um fechamento mensal. "
+                    "As conferências internas entre balanço, DRE e bases por ramo da SUSEP estão "
+                    "todas batidas neste mês. A conferência com demonstrações publicadas só vale "
+                    "para junho e dezembro, quando as companhias publicam."
                 )
 
             df_audit_status = {

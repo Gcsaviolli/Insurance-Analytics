@@ -155,9 +155,20 @@
   }
 
   function fmtPct(val, digits = 1) {
+    const n0 = num(val);
+    if (n0 === null) return 'N/D';
+    const f = 10 ** digits;
+    const n = Math.round(n0 * f) / f || 0;
+    return `${n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+  }
+
+  // ratios over earned premium lose meaning when the base is zero or negative
+  function fmtRatio(val, row) {
     const n = num(val);
     if (n === null) return 'N/D';
-    return `${n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+    const earned = num(row && row.earned_premium);
+    if ((earned !== null && earned <= 0) || n < 0 || n > 1000) return 'n.s.';
+    return fmtPct(n, 1);
   }
 
   // "n.s." (não significativo) when a ratio has no meaning: sign flips, tiny bases, impossible retention
@@ -850,8 +861,8 @@
                 Prêmio Emitido: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
                 ${mKey === 'issued_premium' ? '' : `${metric.label}: <b>${isPctMetric ? fmtPct(r[mKey], 1) : fmtCurrencyCompact(r[mKey])}</b><br/>`}
                 Market Share: <b>${fmtPct(r.market_share_pct, 2)}</b><br/>
-                Sinistralidade: <b>${fmtPct(r.loss_ratio_pct, 1)}</b><br/>
-                Índ. Combinado: <b>${fmtPct(r.combined_ratio_pct, 1)}</b>`;
+                Sinistralidade: <b>${fmtRatio(r.loss_ratio_pct, r)}</b><br/>
+                Combinado oper.: <b>${fmtRatio(r.combined_ratio_pct, r)}</b>`;
             },
           },
           legend: {
@@ -863,14 +874,14 @@
             textStyle: { color: pal.muted, fontSize: 10.5 },
             data: [metricLabel, 'Sinistralidade (%)'],
           },
-          grid: { left: 8, right: 16, top: 52, bottom: 18, containLabel: true },
+          grid: { left: 8, right: 16, top: 52, bottom: 34, containLabel: true },
           xAxis: [
             {
               type: 'value',
               position: 'bottom',
               name: metric.unit,
-              nameLocation: 'end',
-              nameGap: 6,
+              nameLocation: 'middle',
+              nameGap: 22,
               nameTextStyle: { color: pal.muted, fontSize: 10 },
               axisLabel: { color: pal.muted, fontSize: 10 },
               splitLine: { lineStyle: { color: pal.grid } },
@@ -1054,8 +1065,8 @@
               const nm = cleanText(isEntity ? r.entity_name : r.group_name);
               return `<strong>#${r.rank} ${escapeHtml(nm)}</strong><br/>
                 Market Share: <b>${fmtPct(r.market_share_pct, 2)}</b><br/>
-                Sinistralidade: <b>${fmtPct(r.loss_ratio_pct, 1)}</b><br/>
-                Índ. Combinado: <b>${fmtPct(r.combined_ratio_pct, 1)}</b><br/>
+                Sinistralidade: <b>${fmtRatio(r.loss_ratio_pct, r)}</b><br/>
+                Combinado oper.: <b>${fmtRatio(r.combined_ratio_pct, r)}</b><br/>
                 Prêmio Emitido: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
                 Resultado Técnico: <b>${fmtCurrencyCompact(r.underwriting_result)}</b>`;
             },
@@ -1063,7 +1074,7 @@
           grid: { left: 8, right: 16, top: 32, bottom: 28, containLabel: true },
           xAxis: {
             type: 'value',
-            name: 'Market Share (%)',
+            name: 'Participação de mercado (%)',
             nameLocation: 'middle',
             nameGap: 22,
             nameTextStyle: { color: pal.muted, fontSize: 10 },
@@ -1122,7 +1133,7 @@
                     label: {
                       position: 'insideEndTop',
                       distance: [6, 3],
-                      formatter: 'Teto 100%',
+                      formatter: 'Referência 100%',
                       color: pal.coral,
                       fontSize: 9.5,
                     },
@@ -1244,7 +1255,7 @@
         const yoyCls = yoy === null ? 'val-muted' : yoy >= 0 ? 'val-pos' : 'val-neg';
         const uw = num(r.underwriting_result);
         const uwCls = uw === null ? 'val-muted' : uw >= 0 ? 'val-pos' : 'val-neg';
-        const tm = num(r.technical_margin_pct);
+        const tm = num(r.earned_premium) !== null && num(r.earned_premium) <= 0 ? null : num(r.technical_margin_pct);
         const tmCls = tm === null ? 'val-muted' : tm >= 0 ? 'val-pos' : 'val-neg';
         const ni = num(r.net_income);
         const niCls = ni === null ? 'val-muted' : ni >= 0 ? 'val-pos' : 'val-neg';
@@ -1274,8 +1285,8 @@
           <td class="num-col val-muted">${fmtNs(num(r.retention_ratio_pct), 'ret')}</td>
           <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
           <td class="num-col ${tmCls}">${fmtPct(tm, 1)}</td>
-          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
-          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtPct(r.combined_ratio_pct, 1)}</span></td>
+          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtRatio(r.loss_ratio_pct, r)}</span></td>
+          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtRatio(r.combined_ratio_pct, r)}</span></td>
           <td class="num-col ${niCls}">${fmtCurrencyCompact(ni)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.equity)}</td>
           <td class="num-col"${roeTitle}>${fmtPct(roe, 1)}${roeTitle ? '*' : ''}</td>
@@ -1332,10 +1343,8 @@
     { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
     { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
-    { key: 'total_revenues', label: 'Receitas', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
     { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
-    { key: 'total_expenses', label: 'Despesas totais', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
     { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
@@ -1351,10 +1360,8 @@
     { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
     { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
-    { key: 'total_revenues', label: 'Receitas', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
     { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
-    { key: 'total_expenses', label: 'Despesas totais', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
     { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
@@ -1374,7 +1381,7 @@
     if (!state.overview) return;
     const pal = chartPalette();
     const k = state.overview.kpis || {};
-    const macros = (state.overview.by_macro_lob || []).slice(0, 12);
+    const macros = (state.overview.by_macro_lob || []).filter(hasMovement).slice(0, 12);
 
     // 1. Waterfall: gross earned premium down to gross margin, then the reinsurance effect
     // down to the retained margin. Every step comes from the same reinsurance bridge, so it closes.
@@ -1510,7 +1517,7 @@
             itemHeight: 8,
             itemGap: 10,
             textStyle: { color: pal.muted, fontSize: 10 },
-            data: ['Receitas', 'Sinistros (-)', 'Despesa comercial (-)', 'Margem de contribuição'],
+            data: ['Prêmio ganho', 'Sinistros (-)', 'Despesa comercial (-)', 'Margem de contribuição'],
           },
           grid: { left: 22, right: 16, top: 46, bottom: 16, containLabel: true },
           xAxis: {
@@ -1531,11 +1538,11 @@
           },
           series: [
             {
-              name: 'Receitas',
+              name: 'Prêmio ganho',
               type: 'bar',
               barMaxWidth: 16,
               itemStyle: { color: pal.cyan },
-              data: macros.map((m) => Number((num(m.total_revenues, 0) / 1e9).toFixed(2))),
+              data: macros.map((m) => Number((num(m.earned_premium, 0) / 1e9).toFixed(2))),
             },
             {
               name: 'Sinistros (-)',
@@ -1579,12 +1586,12 @@
   }
 
   function renderMacroLobTable() {
-    const raw = (state.overview && state.overview.by_macro_lob) || [];
+    const raw = ((state.overview && state.overview.by_macro_lob) || []).filter(hasMovement);
     const sorted = sortRows(raw, state.macroLobSortKey, state.macroLobSortDir);
     const countEl = document.getElementById('macro-lob-count');
     const tbody = document.getElementById('macro-lob-tbody');
 
-    if (countEl) countEl.textContent = `${sorted.length} macro-ramos`;
+    if (countEl) countEl.textContent = `${sorted.length} macro-ramos com movimento`;
 
     renderSortableThead(
       'macro-lob-thead-row',
@@ -1637,14 +1644,12 @@
             </div>
           </td>
           <td class="num-col">${fmtCurrencyCompact(m.earned_premium)}</td>
-          <td class="num-col">${fmtCurrencyCompact(m.total_revenues)}</td>
           <td class="num-col">${fmtCurrencyCompact(m.incurred_claims)}</td>
           <td class="num-col">${fmtCurrencyCompact(m.commission_expense)}</td>
-          <td class="num-col">${fmtCurrencyCompact(m.total_expenses)}</td>
           <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
-          <td class="num-col"><span class="ratio-pill ${lossRatioClass(m.loss_ratio_pct)}">${fmtPct(m.loss_ratio_pct, 1)}</span></td>
-          <td class="num-col">${fmtPct(m.expense_ratio_pct, 1)}</td>
-          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(m.combined_ratio_pct)}">${fmtPct(m.combined_ratio_pct, 1)}</span></td>
+          <td class="num-col"><span class="ratio-pill ${lossRatioClass(m.loss_ratio_pct)}">${fmtRatio(m.loss_ratio_pct, m)}</span></td>
+          <td class="num-col">${fmtRatio(m.expense_ratio_pct, m)}</td>
+          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(m.combined_ratio_pct)}">${fmtRatio(m.combined_ratio_pct, m)}</span></td>
           <td class="num-col">${fmtInt(m.entity_count)}</td>
         </tr>`;
       })
@@ -1765,14 +1770,12 @@
           <td class="num-col ${yoyCls}">${fmtNs(yoy, 'yoy')}</td>
           <td class="num-col">${fmtPct(r.market_share_pct, 2)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.earned_premium)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.total_revenues)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.incurred_claims)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.commission_expense)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.total_expenses)}</td>
           <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
-          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
-          <td class="num-col">${fmtPct(r.expense_ratio_pct, 1)}</td>
-          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtPct(r.combined_ratio_pct, 1)}</span></td>
+          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtRatio(r.loss_ratio_pct, r)}</span></td>
+          <td class="num-col">${fmtRatio(r.expense_ratio_pct, r)}</td>
+          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtRatio(r.combined_ratio_pct, r)}</span></td>
           <td class="num-col">${fmtInt(r.entity_count)}</td>
         </tr>`;
       })
@@ -1861,10 +1864,8 @@
     { key: 'portfolio_weight_pct', label: 'Peso na carteira %', align: 'right' },
     { key: 'lob_market_share_pct', label: 'Part. no ramo %', align: 'right' },
     { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
-    { key: 'total_revenues', label: 'Receitas', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
     { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
-    { key: 'total_expenses', label: 'Despesas totais', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
     { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
@@ -2264,14 +2265,12 @@
             </div>
           </td>
           <td class="num-col">${fmtCurrencyCompact(r.earned_premium)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.total_revenues)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.incurred_claims)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.commission_expense)}</td>
-          <td class="num-col">${fmtCurrencyCompact(r.total_expenses)}</td>
           <td class="num-col ${uwCls}">${fmtCurrencyCompact(uw)}</td>
-          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
-          <td class="num-col">${fmtPct(r.expense_ratio_pct, 1)}</td>
-          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtPct(r.combined_ratio_pct, 1)}</span></td>
+          <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtRatio(r.loss_ratio_pct, r)}</span></td>
+          <td class="num-col">${fmtRatio(r.expense_ratio_pct, r)}</td>
+          <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtRatio(r.combined_ratio_pct, r)}</span></td>
         </tr>`;
       })
       .join('');
@@ -2387,8 +2386,8 @@
                       <td class="num-col">${fmtCurrencyCompact(r.issued_premium)}</td>
                       <td class="num-col">${fmtPct(r.portfolio_weight_pct, 1)}</td>
                       <td class="num-col">${fmtPct(r.lob_market_share_pct, 2)}</td>
-                      <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
-                      <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtPct(r.combined_ratio_pct, 1)}</span></td>
+                      <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtRatio(r.loss_ratio_pct, r)}</span></td>
+                      <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtRatio(r.combined_ratio_pct, r)}</span></td>
                     </tr>`
                     )
                     .join('')}
@@ -2450,7 +2449,7 @@
                     <td>${ruleBadgeHtml(m.source_rule)}</td>
                     <td class="num-col">${fmtCurrencyCompact(m.issued_premium)}</td>
                     <td class="num-col">${fmtPct(m.market_share_pct, 2)}</td>
-                    <td class="num-col"><span class="ratio-pill ${lossRatioClass(m.loss_ratio_pct)}">${fmtPct(m.loss_ratio_pct, 1)}</span></td>
+                    <td class="num-col"><span class="ratio-pill ${lossRatioClass(m.loss_ratio_pct)}">${fmtRatio(m.loss_ratio_pct, m)}</span></td>
                   </tr>`
                   )
                   .join('')}
@@ -3076,7 +3075,7 @@
               </div>
               <div class="v-bar-line">
                 <div class="v-bar-track"><div class="v-bar-fill v-bar-cyan" style="width:${lrW.toFixed(1)}%"></div></div>
-                <span class="v-bar-num">${fmtPct(r.loss_ratio_pct, 1)}</span>
+                <span class="v-bar-num">${fmtRatio(r.loss_ratio_pct, r)}</span>
               </div>
             </div>
           </div>`;
@@ -3141,7 +3140,7 @@
               </td>
               <td class="num-col">${fmtMillions(r.issued_premium)}</td>
               <td class="num-col ${num(r.underwriting_result, 0) >= 0 ? 'val-pos' : 'val-neg'}">${fmtMillions(r.underwriting_result)}</td>
-              <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtPct(r.loss_ratio_pct, 1)}</span></td>
+              <td class="num-col"><span class="ratio-pill ${lossRatioClass(r.loss_ratio_pct)}">${fmtRatio(r.loss_ratio_pct, r)}</span></td>
               <td class="num-col">
                 <div class="share-inline">
                   <span>${fmtPct(sh, 1)}</span>
@@ -3207,7 +3206,7 @@
       note = document.createElement('div');
       note.id = 'lob-public-lock';
       note.className = 'lob-public-lock';
-      note.textContent = 'Mercado total. O recorte por macro-ramo, ramo e companhia está na versão completa.';
+      note.textContent = 'Mercado total. Filtrar o painel inteiro por ramo ou companhia está na versão completa.';
       panel.prepend(note);
     }
     if (onLob && (state.lobGroup || state.coramo)) {

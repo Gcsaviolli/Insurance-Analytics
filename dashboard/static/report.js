@@ -58,7 +58,10 @@
     const a = n(cur);
     const b = n(prev);
     if (a === null || b === null || b === 0) return null;
-    return ((a / b) - 1) * 100 * (b < 0 ? -1 : 1);
+    // a sign flip or a tiny base gives a meaningless percent: NaN prints as "n.s."
+    if (a * b < 0) return NaN;
+    const g = ((a / b) - 1) * 100 * (b < 0 ? -1 : 1);
+    return Math.abs(g) > 500 ? NaN : g;
   }
 
   function ppDelta(cur, prev) {
@@ -77,13 +80,16 @@
 
   function fmtSigned(v) {
     if (v === null || v === undefined) return 'N/D';
-    const sign = v > 0 ? '+' : '';
-    return `${sign}${v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    if (Number.isNaN(v)) return 'n.s.';
+    const r = Math.round(v * 10) / 10 || 0;
+    const sign = r > 0 ? '+' : '';
+    return `${sign}${r.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   }
 
   // higherIsBetter decides the colour of a change: premium up is good, combined ratio up is bad
   function deltaPill(value, text, higherIsBetter = true) {
     if (value === null || value === undefined) return '<span class="delta-pill delta-neu">sem base</span>';
+    if (Number.isNaN(value)) return '<span class="delta-pill delta-neu" title="Mudança de sinal ou base muito pequena">n.s.</span>';
     const good = higherIsBetter ? value >= 0 : value <= 0;
     return `<span class="delta-pill ${good ? 'delta-pos' : 'delta-neg'}">${esc(text)}</span>`;
   }
@@ -253,7 +259,7 @@
         deltaPill(yoyPct(k.earned_premium, p.earned_premium), `${fmtSigned(yoyPct(k.earned_premium, p.earned_premium))} em 12 meses`)),
       kpiCard('Sinistralidade', pct(k.loss_ratio_pct),
         deltaPill(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct), fmtPp(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct)), false)),
-      kpiCard('Índice combinado', pct(k.combined_ratio_pct),
+      kpiCard('Índice combinado operacional', pct(k.combined_ratio_pct),
         deltaPill(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct), fmtPp(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct)), false)),
       kpiCard('Margem de contribuição', money(k.contribution_margin),
         `${deltaPill(n(k.contribution_margin_yoy_pct), `${fmtSigned(n(k.contribution_margin_yoy_pct))} em 12 meses`)} <span>${pct(k.contribution_margin_pct)} do prêmio ganho</span>`),
@@ -269,7 +275,7 @@
   }
 
   function trendHtml() {
-    return `${sectionOpen('rep-trend', 2, 'Tendência mensal', 'Prêmio do mês (barras) e índice combinado do mês (linha).', '36 meses')}
+    return `${sectionOpen('rep-trend', 2, 'Tendência mensal', 'Prêmio do mês (barras) e índice combinado operacional do mês (linha).', '36 meses')}
       <div id="chart-report-trend" class="echart-box echart-tall"></div></section>`;
   }
 
@@ -327,7 +333,7 @@
     ['yoy_growth_pct', '12 meses', true],
     ['loss_ratio_pct', 'Sinistr.', true],
     ['commercial_expense_ratio_pct', 'Comerc.', true],
-    ['combined_ratio_pct', 'Combinado', true],
+    ['combined_ratio_pct', 'Combinado oper.', true],
     ['contribution_margin', 'Margem', true],
     ['contribution_margin_pct', 'Margem %', true],
     ['retention_ratio_pct', 'Retenção', true],
@@ -400,7 +406,7 @@
       ['Margem de contribuição', b.gross_contribution_margin, b.reinsurance_net_impact, b.net_contribution_margin, 'money-total'],
       ['Sinistralidade', b.gross_loss_ratio_pct, ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct), b.net_loss_ratio_pct, 'pct'],
       ['Despesa comercial / prêmio ganho', b.gross_commercial_ratio_pct, ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct), b.net_commercial_expense_ratio_pct, 'pct'],
-      ['Índice combinado', b.gross_combined_ratio_pct, ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct), b.net_combined_ratio_pct, 'pct'],
+      ['Índice combinado operacional', b.gross_combined_ratio_pct, ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct), b.net_combined_ratio_pct, 'pct'],
       ['Margem de contribuição %', b.gross_contribution_margin_pct, ppDelta(b.net_contribution_margin_pct, b.gross_contribution_margin_pct), b.net_contribution_margin_pct, 'pct'],
     ].map(([label, g, eff, net, kind]) => {
       const isPct = kind === 'pct';
@@ -426,7 +432,6 @@
       kpiCard('Retorno técnico antes de IR', pct(k.technical_roi_before_tax_pct), '<span>resultado técnico após despesas / PL médio</span>'),
       kpiCard('Retorno financeiro antes de IR', pct(k.financial_roi_before_tax_pct), '<span>financeiro e patrimonial / PL médio</span>'),
       kpiCard('PL médio', money(k.avg_equity), `<span>abertura ${money(k.opening_equity)} · final ${money(k.closing_equity)}</span>`),
-      kpiCard('Fator de anualização', (n(k.annualization_factor) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 }), `<span>12 / ${n(k.months_included) || '?'} meses</span>`),
       kpiCard('Solvência (PLA / CMR)', pct(k.solvency_ratio_pct, 0), `<span>PLA ${money(k.solvency_pla)} · CMR ${money(k.solvency_cmr)}</span>`, false, IA().solvencyClass(k.solvency_ratio_pct)),
       kpiCard('Ativo total', money(k.total_assets), `<span>${IA().fmtInt(k.cias_count)} companhias na DRE</span>`),
     ];
@@ -440,7 +445,7 @@
     ['issued_premium', 'Prêmio', true],
     ['market_share_pct', 'Part.', true],
     ['yoy_growth_pct', '12 meses', true],
-    ['combined_ratio_pct', 'Combinado', true],
+    ['combined_ratio_pct', 'Combinado oper.', true],
     ['contribution_margin_pct', 'Margem %', true],
     ['dre_net_income', 'Res. exercício', true],
     ['roi_annualized_pct', 'ROE', true],
@@ -493,12 +498,22 @@
         `${ia.fmtInt(bs.balanced_entities)} de ${ia.fmtInt(bs.checked_entities)} companhias (${pct(bs.balanced_pct, 1)})`],
       ['Escada da DRE fecha sem resíduo', dre.is_exact === true ? 'Sim' : dre.is_exact === false ? 'Não' : 'N/D'],
       ['Bases por ramo conferem com a DRE', cross.is_reconciled === true ? 'Conciliado' : cross.is_reconciled === false ? 'Divergente' : 'N/D'],
-      ['Auditoria contra DFs publicadas', dfs.is_df_audit_base ? 'Aplicável nesta data-base' : 'Não se aplica (mês intermediário)'],
+      ['Conferência com demonstrações publicadas', (() => {
+        if (!dfs.is_df_audit_base) return 'Não se aplica (mês intermediário)';
+        const sc = (dfs.reconciliation && dfs.reconciliation.status_counts) || null;
+        if (!sc) return 'Sem resultado';
+        const div = n(sc.DIVERGENTE) || 0;
+        return `${div === 0 ? 'Passou' : 'Com divergência'}: ${ia.fmtInt(sc.BATIDO)} batidas, ${ia.fmtInt(sc.DIFERENCA_EXPLICADA)} com diferença explicada, ${ia.fmtInt(div)} divergentes`;
+      })()],
     ];
+    const unb = bs.unbalanced_list || [];
+    const unbHtml = unb.length
+      ? `<p class="panel-sub">Não fecham: ${unb.map((u) => `${esc(ia.cleanText(u.name))} (diferença de ${esc((n(u.diff_brl) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))})`).join(', ')}. São diferenças pequenas perto do tamanho dos balanços, provavelmente arredondamento no envio à SUSEP.</p>`
+      : '';
     const rows = items.map(([label, txt]) => `<tr><td>${esc(label)}</td><td class="num-col">${esc(txt)}</td></tr>`).join('');
     return `${sectionOpen('rep-valid', 8, 'Validação', '')}
       <div class="report-two-col">
-        <div class="table-scroll"><table class="analytical-table"><tbody>${rows}</tbody></table></div>
+        <div class="table-scroll"><table class="analytical-table"><tbody>${rows}</tbody></table>${unbHtml}</div>
         <div class="architectural-notice">${esc(dfs.message || '')}</div>
       </div>
     </section>`;
@@ -521,7 +536,7 @@
         animation: false,
         grid: { left: 60, right: 60, top: 30, bottom: 40 },
         tooltip: { trigger: 'axis', backgroundColor: pal.tooltipBg, borderColor: pal.tooltipBorder, textStyle: { color: pal.text } },
-        legend: { data: ['Prêmio do mês', 'Índice combinado do mês'], textStyle: { color: pal.muted }, top: 0 },
+        legend: { data: ['Prêmio do mês', 'Índice combinado operacional do mês'], textStyle: { color: pal.muted }, top: 0 },
         xAxis: { type: 'category', data: rows.map((r) => ia.fmtAnomes(r.anomes)), axisLabel },
         yAxis: [
           { type: 'value', axisLabel: { ...axisLabel, formatter: (v) => `${(v / 1e9).toFixed(0)} bi` }, splitLine: { lineStyle: { color: pal.grid } } },
@@ -530,7 +545,7 @@
         series: [
           { name: 'Prêmio do mês', type: 'bar', data: rows.map((r) => n(r.issued_premium)), itemStyle: { color: pal.cyan, opacity: 0.85, borderRadius: [3, 3, 0, 0] },
             tooltip: { valueFormatter: (v) => money(v) } },
-          { name: 'Índice combinado do mês', type: 'line', yAxisIndex: 1, smooth: false, symbolSize: 5,
+          { name: 'Índice combinado operacional do mês', type: 'line', yAxisIndex: 1, smooth: false, symbolSize: 5,
             data: rows.map((r) => n(r.combined_ratio_pct)), lineStyle: { color: pal.emerald, width: 2.5 }, itemStyle: { color: pal.emerald },
             tooltip: { valueFormatter: (v) => pct(v) } },
         ],
@@ -752,6 +767,10 @@
     const line = (label, val, total = false) => `<div class="bridge-line ${total ? 'is-bridge-total' : ''}">
       <span class="bridge-line-lbl">${esc(label)}</span><span class="bridge-line-val">${esc(val)}</span></div>`;
     const neg = (v) => (n(v) === null ? null : -n(v));
+    const other = (earned, claims, cm) => {
+      const e = n(earned); const c = n(claims); const k = n(b.gross_commission_expense); const m = n(cm);
+      return e === null || c === null || k === null || m === null ? null : e - c - k - m;
+    };
     return `
       <div class="bridge-col-card is-gross">
         <div class="bridge-col-title"><span>1. Bruto</span><span>antes do resseguro</span></div>
@@ -759,8 +778,9 @@
         ${line('Prêmio ganho', money(b.gross_earned_premium))}
         ${line('Sinistros ocorridos', money(b.gross_incurred_claims))}
         ${line('Despesa comercial', money(b.gross_commission_expense))}
+        ${line('Outras despesas', money(other(b.gross_earned_premium, b.gross_incurred_claims, b.gross_contribution_margin)))}
         ${line('Sinistralidade', pct(b.gross_loss_ratio_pct))}
-        ${line('Índice combinado', pct(b.gross_combined_ratio_pct))}
+        ${line('Índice combinado operacional', pct(b.gross_combined_ratio_pct))}
         ${line('Margem de contribuição', `${money(b.gross_contribution_margin)} · ${pct(b.gross_contribution_margin_pct)}`, true)}
       </div>
       <div class="bridge-col-card is-ceded">
@@ -778,8 +798,9 @@
         ${line('Prêmio ganho líquido', money(b.net_earned_premium))}
         ${line('Sinistros retidos', money(b.net_incurred_claims))}
         ${line('Despesa comercial', money(b.gross_commission_expense))}
+        ${line('Outras despesas', money(other(b.net_earned_premium, b.net_incurred_claims, b.net_contribution_margin)))}
         ${line('Sinistralidade', pct(b.net_loss_ratio_pct))}
-        ${line('Índice combinado', pct(b.net_combined_ratio_pct))}
+        ${line('Índice combinado operacional', pct(b.net_combined_ratio_pct))}
         ${line('Margem de contribuição', `${money(b.net_contribution_margin)} · ${pct(b.net_contribution_margin_pct)}`, true)}
       </div>`;
   }
