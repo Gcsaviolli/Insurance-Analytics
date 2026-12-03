@@ -24,13 +24,13 @@
   };
 
   const SECTIONS = [
+    ['rep-groups', 'Ranking'],
     ['rep-kpis', 'Indicadores'],
     ['rep-trend', 'Tendência mensal'],
     ['rep-dre', 'DRE do mercado'],
     ['rep-lob', 'Margem por ramo'],
-    ['rep-reins', 'Ponte de resseguro'],
-    ['rep-roi', 'Rentabilidade (ROI)'],
-    ['rep-groups', 'Grupos e companhias'],
+    ['rep-reins', 'Resseguro'],
+    ['rep-roi', 'Rentabilidade'],
     ['rep-valid', 'Validação'],
   ];
 
@@ -188,11 +188,11 @@
     const k = ov.kpis || {};
     const f = ov.filters || {};
     const { prev, next } = neighbourPeriods();
-    const basisLbl = ia.state.basis === 'net' ? 'Retido (Net de resseguro)' : 'Bruto (antes do resseguro)';
+    const basisLbl = ia.state.basis === 'net' ? 'Líquido de resseguro' : 'Bruto';
     const prior = priorPeriodId();
     const auditBadge = f.is_df_audit_base
-      ? '<span class="panel-badge report-badge-gold">Data-base com DFs publicadas</span>'
-      : '<span class="panel-badge">Mês intermediário, validação interna</span>';
+      ? '<span class="panel-badge report-badge-gold">Com demonstrações publicadas</span>'
+      : '';
     const scope = ia.state.coramo
       ? `Ramo ${esc(ia.state.coramo)}`
       : ia.state.lobGroup
@@ -202,33 +202,32 @@
       <div class="report-header panel-card">
         <div class="report-nav">
           <button type="button" class="btn-secondary btn-sm" data-report-go="${prev ? esc(prev.period_id) : ''}" ${prev ? '' : 'disabled'}>
-            &lsaquo; ${prev ? esc(ia.formatPeriodLabel(prev)) : 'Início da série'}
+            &lsaquo; ${prev ? esc(ia.formatPeriodLabel(prev)) : ''}
           </button>
           <div class="report-title-block">
-            <span class="eyebrow">Relatório da competência</span>
             <h2 class="report-title">${esc(f.period_label || ia.currentPeriodLabel())}</h2>
-            <p class="panel-sub">${scope} · ${basisLbl} · ${n(k.months_included) || '?'} meses acumulados · ${prior ? `comparado com ${esc(prior)}` : 'sem competência comparável no ano anterior'}</p>
+            <p class="panel-sub">${scope} · ${basisLbl} · ${n(k.months_included) || '?'} meses${prior ? ` · vs ${esc(ia.fmtAnomes(prior.replace("-", "")))}` : ''}</p>
           </div>
           <button type="button" class="btn-secondary btn-sm" data-report-go="${next ? esc(next.period_id) : ''}" ${next ? '' : 'disabled'}>
-            ${next ? esc(ia.formatPeriodLabel(next)) : 'Competência mais recente'} &rsaquo;
+            ${next ? esc(ia.formatPeriodLabel(next)) : ''} &rsaquo;
           </button>
         </div>
         <div class="report-badges">
           ${auditBadge}
-          <button type="button" class="btn-secondary btn-sm" id="btn-report-copy-link">Copiar link desta competência</button>
-          <button type="button" class="btn-secondary btn-sm" id="btn-report-print">Imprimir ou salvar PDF</button>
+          <button type="button" class="btn-secondary btn-sm" id="btn-report-copy-link">Copiar link</button>
+          <button type="button" class="btn-secondary btn-sm" id="btn-report-print">PDF</button>
         </div>
       </div>`;
   }
 
   function tocHtml() {
     return `<nav class="report-toc" aria-label="Índice do relatório">
-      <span class="report-toc-title">Nesta página</span>
       ${SECTIONS.map(([id, label], i) => `<a href="#${id}" data-report-jump="${id}"><span class="tab-index">${String(i + 1).padStart(2, '0')}</span>${esc(label)}</a>`).join('')}
     </nav>`;
   }
 
-  function sectionOpen(id, idx, title, sub, badge = '') {
+  function sectionOpen(id, _idx, title, sub, badge = '') {
+    const idx = SECTIONS.findIndex(([sid]) => sid === id) + 1;
     return `<section class="panel-card report-section" id="${id}">
       <div class="panel-head">
         <div>
@@ -270,12 +269,12 @@
       kpiCard('Taxa de retenção', pct(k.retention_ratio_pct),
         deltaPill(ppDelta(k.retention_ratio_pct, p.retention_ratio_pct), fmtPp(ppDelta(k.retention_ratio_pct, p.retention_ratio_pct)))),
     ];
-    return `${sectionOpen('rep-kpis', 1, 'Indicadores da competência', 'Acumulado de janeiro até o mês. As variações comparam com a mesma competência do ano anterior.')}
+    return `${sectionOpen('rep-kpis', 1, 'Indicadores', 'Variações contra a mesma competência do ano anterior.')}
       <div class="kpi-grid-8">${cards.join('')}</div></section>`;
   }
 
   function trendHtml() {
-    return `${sectionOpen('rep-trend', 2, 'Tendência mensal', 'Prêmio de cada mês (barras) e índice combinado do mês (linha). Ajuda a ver se o acumulado esconde uma virada recente.', 'Últimos 36 meses')}
+    return `${sectionOpen('rep-trend', 2, 'Tendência mensal', 'Prêmio do mês (barras) e índice combinado do mês (linha).', '36 meses')}
       <div id="chart-report-trend" class="echart-box echart-tall"></div></section>`;
   }
 
@@ -314,7 +313,7 @@
       </tr>`;
     }).join('');
     const pid = priorPeriodId();
-    return `${sectionOpen('rep-dre', 3, 'DRE do mercado (Quadro 23)', `Soma das DREs individuais de ${IA().fmtInt(k.cias_count)} companhias: seguradoras, EAPCs, capitalização e resseguradores locais. Na coluna de variação, sinal negativo indica que a linha piorou o resultado.`, 'Escada completa')}
+    return `${sectionOpen('rep-dre', 3, 'DRE do mercado', `Soma de ${IA().fmtInt(k.cias_count)} companhias.`)}
       <div class="report-two-col">
         <div class="table-scroll">
           <table class="analytical-table accounting-statement-table">
@@ -389,7 +388,7 @@
       }
       return html;
     }).join('');
-    return `${sectionOpen('rep-lob', 4, 'Margem de contribuição por ramo', 'Clique num macro-ramo para abrir os ramos SUSEP. Clique no título de uma coluna para ordenar. Margem = prêmio ganho menos sinistros, despesas comerciais e outras despesas do ramo.', `${macro.length} macro-ramos`)}
+    return `${sectionOpen('rep-lob', 4, 'Margem de contribuição por ramo', 'Clique num macro-ramo para abrir os ramos.')}
       <div class="table-scroll"><table class="analytical-table">
         <thead><tr>${theadHtml(LOB_COLS, local.lobSortKey, local.lobSortDir, 'data-report-lob-sort')}</tr></thead>
         <tbody>${body}</tbody>
@@ -415,7 +414,7 @@
       return `<tr class="${kind === 'money-total' ? 'dre-row-final' : ''}">
         <td>${esc(label)}</td><td class="num-col">${fmt(g)}</td><td class="num-col">${effTxt}</td><td class="num-col">${fmt(net)}</td></tr>`;
     }).join('');
-    return `${sectionOpen('rep-reins', 5, 'Ponte de resseguro em 3 colunas', `O mercado cedeu ${money(b.ceded_reinsurance_premium)} e reteve ${pct(b.retention_ratio_pct)} do prêmio emitido. Bruto mais efeito do resseguro é igual ao retido.`, 'Bruto, resseguro, retido')}
+    return `${sectionOpen('rep-reins', 5, 'Resseguro', `Cedido ${money(b.ceded_reinsurance_premium)} · retenção ${pct(b.retention_ratio_pct)}.`)}
       <div class="table-scroll"><table class="analytical-table accounting-statement-table">
         <thead><tr><th>Linha</th><th class="num-col">1. Bruto</th><th class="num-col">2. Efeito do resseguro</th><th class="num-col">3. Retido</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -436,7 +435,7 @@
       kpiCard('Solvência (PLA / CMR)', pct(k.solvency_ratio_pct, 0), `<span>PLA ${money(k.solvency_pla)} · CMR ${money(k.solvency_cmr)}</span>`, false, IA().solvencyClass(k.solvency_ratio_pct)),
       kpiCard('Ativo total', money(k.total_assets), `<span>${IA().fmtInt(k.cias_count)} companhias na DRE</span>`),
     ];
-    return `${sectionOpen('rep-roi', 6, 'Rentabilidade do capital', 'Quanto o patrimônio investido no setor rende, separando o que vem da operação de seguros e o que vem das aplicações financeiras.')}
+    return `${sectionOpen('rep-roi', 6, 'Rentabilidade', '')}
       <div class="kpi-grid-8">${cards.join('')}</div></section>`;
   }
 
@@ -472,8 +471,7 @@
       <td class="num-col">${pct(r.roi_annualized_pct)}</td>
       <td class="num-col ${ia.solvencyClass(r.solvency_ratio_pct)}">${pct(r.solvency_ratio_pct, 0)}</td>
     </tr>`).join('');
-    const modeLbl = ia.state.aggregation === 'as_reported' ? 'grupos como informados à SUSEP' : 'grupos com a curadoria auditável';
-    return `${sectionOpen('rep-groups', 7, 'Grupos econômicos e companhias', `Ranking da competência. Em grupos, usa ${modeLbl}. Em companhias, clique na linha para abrir a ficha em Entity Analytics.`)}
+    return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : 'Clique numa companhia para abrir a ficha.')}
       <div class="report-toolbar">
         <div class="segmented segmented-xs" role="tablist" aria-label="Ranking por grupo ou companhia">
           <button type="button" class="seg-btn seg-btn-xs ${isGroups ? 'is-active' : ''}" data-report-rank-view="groups">Grupos (${ia.fmtInt((ov.ranking_groups || []).length)})</button>
@@ -504,7 +502,7 @@
       ['Auditoria contra DFs publicadas', dfs.is_df_audit_base ? 'Aplicável nesta data-base' : 'Não se aplica (mês intermediário)'],
     ];
     const rows = items.map(([label, txt]) => `<tr><td>${esc(label)}</td><td class="num-col">${esc(txt)}</td></tr>`).join('');
-    return `${sectionOpen('rep-valid', 8, 'Validação da competência', 'Resumo das checagens. O detalhe completo fica na aba Validations.')}
+    return `${sectionOpen('rep-valid', 8, 'Validação', '')}
       <div class="report-two-col">
         <div class="table-scroll"><table class="analytical-table"><tbody>${rows}</tbody></table></div>
         <div class="architectural-notice">${esc(dfs.message || '')}</div>
@@ -625,13 +623,13 @@
       if (toc) toc.innerHTML = tocHtml();
       root.innerHTML = [
         headerHtml(ov),
+        groupsHtml(ov),
         kpisHtml(ov, prior),
         trendHtml(),
         dreHtml(ov, prior),
         lobHtml(ov),
         reinsHtml(ov),
         roiHtml(ov, prior),
-        groupsHtml(ov),
         validationHtml(valid),
       ].join('');
       renderCharts();
@@ -735,7 +733,7 @@
       <strong class="dre-step-val">${money(val)}</strong>
       <span class="dre-step-sub">${esc(sub)}</span></div>`).join('');
     const sub = document.getElementById('overview-dre-sub');
-    if (sub) sub.textContent = `Soma das DREs individuais de ${ia.fmtInt(k.cias_count)} companhias (seguradoras, EAPCs, capitalização e resseguradores locais), acumuladas até ${ia.currentPeriodLabel()}.`;
+    if (sub) sub.textContent = `${ia.fmtInt(k.cias_count)} companhias, acumulado até ${ia.currentPeriodLabel()}.`;
     drawDreWaterfall('chart-overview-dre-waterfall');
   }
 

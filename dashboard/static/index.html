@@ -11,7 +11,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%2308070B' stroke='%23D4AF37' stroke-width='1.5'/%3E%3Cpolygon points='16,5 27,16 16,27 5,16' fill='none' stroke='%237C3AED' stroke-width='2'/%3E%3Cpolygon points='16,10 22,16 16,22 10,16' fill='%23D4AF37'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 L28 6.5 V15 C28 22.5 22.8 27.8 16 30 C9.2 27.8 4 22.5 4 15 V6.5 Z' fill='%230B1A33' stroke='%23D4AF37' stroke-width='1.8'/%3E%3Crect x='10' y='17' width='3' height='6' rx='0.6' fill='%2360A5FA'/%3E%3Crect x='14.5' y='13' width='3' height='10' rx='0.6' fill='%2360A5FA'/%3E%3Crect x='19' y='9' width='3' height='14' rx='0.6' fill='%23D4AF37'/%3E%3C/svg%3E"
     />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,7 +21,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/styles.css?v=2026-12-03f" />
+    <link rel="stylesheet" href="/static/styles.css?v=2026-12-03h" />
     <script
       src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
       onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
@@ -33,19 +33,21 @@
         <div class="command-top-row">
           <div class="brand-block">
             <div class="brand-mark" aria-hidden="true">
-              <span class="brand-diamond"></span>
+              <svg viewBox="0 0 32 32" width="30" height="30">
+                <path d="M16 2 L28 6.5 V15 C28 22.5 22.8 27.8 16 30 C9.2 27.8 4 22.5 4 15 V6.5 Z" fill="none" stroke="currentColor" stroke-width="1.8" class="brand-shield"/>
+                <rect x="10" y="17" width="3" height="6" rx="0.6" class="brand-bar"/>
+                <rect x="14.5" y="13" width="3" height="10" rx="0.6" class="brand-bar"/>
+                <rect x="19" y="9" width="3" height="14" rx="0.6" class="brand-bar-top"/>
+              </svg>
             </div>
             <div class="brand-copy">
               <div class="brand-title-row">
                 <h1 class="brand-title">Insurance Analytics</h1>
-                <span class="warehouse-badge" id="warehouse-badge" title="Telemetria em tempo real do Data Warehouse DuckDB">
+                <span class="warehouse-badge" id="warehouse-badge" title="Última competência disponível">
                   <span class="pulse-dot" aria-hidden="true"></span>
-                  <span id="warehouse-badge-text">63,0M linhas | 181 competências | DuckDB &lt;20ms | Comp. 09/2026</span>
+                  <span id="warehouse-badge-text">Dados SUSEP</span>
                 </span>
               </div>
-              <p class="brand-subtitle">
-                Base Oficial SUSEP/SES · Margem de Contribuição por Ramo, Escada DRE Individual (Quadro 23), Solvência e ROI
-              </p>
             </div>
           </div>
 
@@ -58,9 +60,9 @@
                 class="basis-btn is-active"
                 aria-selected="true"
                 data-basis="gross"
-                title=" Modo 100% Bruto pré-resseguro: Prêmios Emitidos Brutos, Sinistralidade Bruta e Margem de Contribuição Bruta"
+                title="Antes do resseguro"
               >
-                Bruto (Gross)
+                Bruto
               </button>
               <button
                 type="button"
@@ -68,30 +70,9 @@
                 class="basis-btn"
                 aria-selected="false"
                 data-basis="net"
-                title="Modo 100% Retido pós-resseguro: Prêmios Retidos, Sinistralidade Net e Margem de Contribuição Net"
+                title="Depois do resseguro"
               >
-                Net Resseguro
-              </button>
-            </div>
-
-            <div class="mode-switcher" role="tablist" aria-label="Modo principal">
-              <button
-                type="button"
-                role="tab"
-                class="mode-btn is-active"
-                aria-selected="true"
-                data-app-mode="analytical"
-              >
-                Insurance Analytics
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="mode-btn"
-                aria-selected="false"
-                data-app-mode="summary"
-              >
-                Summary
+                Retido
               </button>
             </div>
 
@@ -99,7 +80,7 @@
               type="button"
               class="theme-toggle-btn"
               id="btn-theme-toggle"
-              title="Alternar tema Obsidian (Escuro) e Papel Editorial (Claro)"
+              title="Alternar tema"
             >
               <span id="theme-label">Tema Claro</span>
             </button>
@@ -108,7 +89,7 @@
 
         <div class="filters-bar" role="region" aria-label="Filtros analíticos globais">
           <div class="filter-field period-filter-field">
-            <label for="filter-year" class="filter-label" title="Todos os números são acumulados de janeiro até o mês escolhido. Saldos de balanço (PL, ativos, solvência) são os do fim desse mês.">Mês de referência (acumulado no ano)</label>
+            <label for="filter-year" class="filter-label" title="Acumulado de janeiro até o mês escolhido. Saldos de balanço são os do fim do mês.">Mês de referência (acumulado no ano)</label>
             <select id="filter-year" class="filter-select"></select>
           </div>
 
@@ -216,7 +197,6 @@
             class="tab-btn"
             aria-selected="false"
             data-tab="report"
-            title="Relatório completo de uma competência numa única página"
           >
             <span class="tab-index">05</span>
             Report
@@ -224,7 +204,6 @@
         </div>
 
         <div class="scope-pill-wrap">
-          <span class="basis-mode-pill" id="pure-basis-indicator">Modo Puro: Base Bruta Pré-Resseguro</span>
           <span class="scope-pill" id="active-scope-pill">Carregando recorte...</span>
         </div>
       </nav>
@@ -239,13 +218,12 @@
         <section class="panel-card dre-bridge-panel" id="overview-dre-bridge-panel">
           <div class="panel-head">
             <div>
-              <span class="eyebrow">Demonstração de Resultado Individual Agregada · Quadro 23 SUSEP</span>
-              <h2 class="panel-title">Ponte Contábil: do Resultado Técnico (Pré-DA, DO e Tributos) ao Resultado do Exercício</h2>
+              <h2 class="panel-title">DRE do mercado</h2>
               <p class="panel-sub" id="overview-dre-sub">
                 Conciliação integral das DREs societárias individuais acumuladas até a competência selecionada (Seguradoras, EAPCs, Capitalização e Resseguradoras Locais).
               </p>
             </div>
-            <span class="panel-badge" id="overview-dre-badge">Escada DRE · Quadro 23</span>
+            <span class="panel-badge" id="overview-dre-badge">Acumulado no ano</span>
           </div>
           <div class="dre-overview-layout">
             <div class="dre-steps-strip" id="overview-dre-steps"></div>
@@ -258,7 +236,6 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title" id="chart-top15-title">Top 15 · Prêmio &amp; Sinistralidade</h2>
-                <p class="panel-sub">Clique em qualquer barra para inspecionar a entidade em Entity Analytics.</p>
               </div>
               <div class="segmented segmented-xs" role="tablist" aria-label="Métrica do gráfico Top 15">
                 <button type="button" class="seg-btn seg-btn-xs is-active" data-top15-metric="issued_premium">Prêmio</button>
@@ -274,7 +251,7 @@
           <article class="panel-card chart-card">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title">Evolução Mensal (36 Meses)</h2>
+                <h2 class="panel-title">Evolução mensal</h2>
                 <p class="panel-sub" id="chart-trend-sub">Volume mensal vs Sinistralidade (%) e Índice Combinado (%)</p>
               </div>
               <span class="panel-badge" id="chart-trend-badge">Série Mensal</span>
@@ -285,10 +262,8 @@
           <article class="panel-card chart-card">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title">Matriz Competitiva (Share vs Sinistralidade)</h2>
-                <p class="panel-sub">Área = Prêmio · Ouro = Margem de Contribuição Positiva · Linhas de referência</p>
+                <h2 class="panel-title">Participação x sinistralidade</h2>
               </div>
-              <span class="panel-badge">Top Players</span>
             </div>
             <div id="chart-competitive-matrix" class="echart-box echart-tall"></div>
           </article>
@@ -297,7 +272,7 @@
         <section class="table-card">
           <div class="table-head-bar">
             <div>
-              <h2 class="panel-title" id="master-ranking-title">Ranking Analítico Mestre</h2>
+              <h2 class="panel-title" id="master-ranking-title">Ranking</h2>
               <p class="panel-sub" id="master-ranking-sub">
                 Ordene por qualquer métrica operacional, contábil (DRE) ou de retorno (ROI %). Clique na linha para abrir o Raio-X ou comparar 2 seguradoras.
               </p>
@@ -332,11 +307,7 @@
         <section class="panel-card">
           <div class="panel-head">
             <div>
-              <span class="eyebrow">Transparência Atuarial por Ramo · Ses_seguros + ses_valoresmovramos</span>
-              <h2 class="panel-title">Ponte em 3 Colunas: 1. Base Bruta | 2. Efeito Resseguro Cedido | 3. Base Retida (Net)</h2>
-              <p class="panel-sub">
-                Separação estrita pré e pós-resseguro até a formação da Margem de Contribuição Técnica de Ramos (antes de DA, DO, Tributos e Financeiro corporativos).
-              </p>
+              <h2 class="panel-title">Bruto, resseguro e retido</h2>
             </div>
             <span class="panel-badge" id="lob-bridge-scope-badge">Todos os Ramos</span>
           </div>
@@ -347,10 +318,7 @@
           <article class="panel-card chart-card">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title" id="chart-lob-wf-title">Formação da Margem de Contribuição</h2>
-                <p class="panel-sub">
-                  Prêmio Ganho menos Sinistros Ocorridos, Despesas de Comercialização e Outras Técnicas
-                </p>
+                <h2 class="panel-title" id="chart-lob-wf-title">Formação da margem</h2>
               </div>
               <span class="panel-badge" id="chart-waterfall-badge">Base Selecionada</span>
             </div>
@@ -360,12 +328,8 @@
           <article class="panel-card chart-card">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title">Decomposição de Margem de Contribuição por Macro-LoB</h2>
-                <p class="panel-sub">
-                  Prêmio Ganho vs Sinistros, Comissões e Margem de Contribuição (clique para filtrar ramos abaixo)
-                </p>
+                <h2 class="panel-title">Margem por macro-ramo</h2>
               </div>
-              <span class="panel-badge">Top 12 Macro-Ramos</span>
             </div>
             <div id="chart-macro-lob-pnl" class="echart-box echart-medium"></div>
           </article>
@@ -374,10 +338,7 @@
         <section class="table-card">
           <div class="table-head-bar">
             <div>
-              <h2 class="panel-title">Macro-Ramos SUSEP · Margem de Contribuição (Bruto, Resseguro e Net)</h2>
-              <p class="panel-sub">
-                Clique em qualquer Macro-Ramo para filtrar a tabela granular de Ramos SUSEP abaixo ou inspecionar as seguradoras líderes.
-              </p>
+              <h2 class="panel-title">Macro-ramos</h2>
             </div>
             <div class="table-actions">
               <span class="count-pill" id="macro-lob-count">0 macro-ramos</span>
@@ -401,15 +362,12 @@
           <div class="table-head-bar">
             <div>
               <div class="title-with-pill">
-                <h2 class="panel-title">Ramos SUSEP Individuais (coramo) · Margem de Contribuição &amp; Retenção</h2>
+                <h2 class="panel-title">Ramos</h2>
                 <span class="drilldown-pill" id="ramo-drilldown-pill" hidden>
                   Filtro ativo: <strong id="ramo-drilldown-label"></strong>
                   <button type="button" id="btn-clear-ramo-drilldown" class="pill-clear-btn" title="Remover filtro">×</button>
                 </span>
               </div>
-              <p class="panel-sub">
-                Indicadores puros Bruto/Net e Margem de Contribuição por código de ramo SUSEP. Clique em um ramo para aplicar ao filtro global.
-              </p>
             </div>
             <div class="table-actions">
               <input
@@ -442,7 +400,6 @@
       <section id="tab-panel-entity" class="tab-panel" role="tabpanel" hidden>
         <div class="entity-selector-bar panel-card">
           <div class="entity-selector-left">
-            <span class="eyebrow">Análise Individual &amp; Comparação Head-to-Head · Quadros 22A, 22P, 23 e Ramos</span>
             <h2 class="panel-title" id="entity-xray-headline">Selecione uma Seguradora</h2>
             <p class="panel-sub" id="entity-xray-subline">
               Ficha executiva completa com ROI Anualizado sobre PL Médio, Ponte de Resseguro em 3 Colunas, Escada da DRE Individual e Carteira por Ramo.
@@ -481,7 +438,6 @@
         <section class="panel-card" id="entity-h2h-section" hidden>
           <div class="panel-head">
             <div>
-              <span class="eyebrow">Comparação lado a lado</span>
               <h3 class="panel-title" id="entity-h2h-title">Head-to-Head</h3>
               <p class="panel-sub" id="entity-h2h-sub"></p>
             </div>
@@ -496,11 +452,7 @@
         <section class="panel-card" id="entity-roi-section">
           <div class="panel-head">
             <div>
-              <span class="eyebrow">Retorno sobre Capital Investido · Anualizado</span>
-              <h3 class="panel-title">Card Executivo de ROI Anualizado (%) &amp; Decomposição Operacional vs Financeira</h3>
-              <p class="panel-sub">
-                ROI Anualizado = (Resultado do Exercício × Fator de Anualização) / Patrimônio Líquido Médio ((PL Inicial + PL Final) / 2).
-              </p>
+              <h3 class="panel-title">Retorno anualizado</h3>
             </div>
             <span class="panel-badge" id="entity-roi-period-badge">Competência</span>
           </div>
@@ -511,11 +463,7 @@
         <section class="panel-card">
           <div class="panel-head">
             <div>
-              <span class="eyebrow">Operação de Seguros · Ses_seguros + ses_valoresmovramos</span>
-              <h3 class="panel-title">Ponte de Resseguro em 3 Colunas: Bruto | Cessão Resseguro | Retido Net</h3>
-              <p class="panel-sub">
-                 Separação integral pré e pós-resseguro da carteira de ramos da entidade na competência.
-              </p>
+              <h3 class="panel-title">Resseguro</h3>
             </div>
             <span class="panel-badge" id="entity-reins-badge">3 Colunas Puras</span>
           </div>
@@ -527,11 +475,8 @@
           <article class="panel-card">
             <div class="panel-head">
               <div>
-                <span class="eyebrow">Demonstração de Resultado Individual · Quadro 23</span>
-                <h3 class="panel-title">Escada Completa da DRE Societária</h3>
-                <p class="panel-sub">Do Resultado Técnico (Pré-DA, DO e Tributos) até (=) Resultado do Exercício</p>
+                <h3 class="panel-title">DRE</h3>
               </div>
-              <span class="panel-badge">Valores Acumulados YTD</span>
             </div>
             <div class="table-scroll">
               <table class="analytical-table accounting-statement-table" id="entity-dre-ladder-table">
@@ -545,8 +490,7 @@
             <article class="panel-card">
               <div class="panel-head">
                 <div>
-                  <span class="eyebrow">Balanço Patrimonial (22A/22P) &amp; Solvência</span>
-                  <h3 class="panel-title">Posição Patrimonial &amp; Suficiência PLA/CMR</h3>
+                  <h3 class="panel-title">Balanço e solvência</h3>
                 </div>
                 <span id="entity-balance-seal" class="seal-badge seal-ok">Ativo = Passivo + PL</span>
               </div>
@@ -556,8 +500,7 @@
             <article class="panel-card">
               <div class="panel-head">
                 <div>
-                  <span class="eyebrow">Governança Societária</span>
-                  <h3 class="panel-title">Cadastro SUSEP &amp; Grupo Econômico</h3>
+                  <h3 class="panel-title">Cadastro</h3>
                 </div>
                 <span id="entity-rule-badge" class="rule-badge">susep_official</span>
               </div>
@@ -571,10 +514,9 @@
           <article class="panel-card chart-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title" id="chart-entity-left-title">Histórico Operacional Mensal (24 Meses)</h3>
+                <h3 class="panel-title" id="chart-entity-left-title">Histórico mensal</h3>
                 <p class="panel-sub" id="chart-entity-left-sub">Evolução mensal de Prêmios e Sinistralidade (%)</p>
               </div>
-              <span class="panel-badge">Série 24m</span>
             </div>
             <div id="chart-entity-ops" class="echart-box echart-medium"></div>
           </article>
@@ -582,7 +524,7 @@
           <article class="panel-card chart-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title" id="chart-entity-right-title">Suficiência de Solvência &amp; Patrimônio (24 Meses)</h3>
+                <h3 class="panel-title" id="chart-entity-right-title">Solvência e patrimônio</h3>
                 <p class="panel-sub" id="chart-entity-right-sub">PLA vs Capital Mínimo Requerido (CMR) e PL Contábil</p>
               </div>
               <span class="panel-badge" id="chart-entity-right-badge">Solvência SUSEP</span>
@@ -595,7 +537,7 @@
         <section class="table-card">
           <div class="table-head-bar">
             <div>
-              <h3 class="panel-title" id="entity-portfolio-title">Abertura Completa da Carteira por Ramo SUSEP</h3>
+              <h3 class="panel-title" id="entity-portfolio-title">Carteira por ramo</h3>
               <p class="panel-sub" id="entity-portfolio-sub">
                 Prêmio Bruto, Cessão, Retido Net, Taxa de Retenção, Peso na Carteira, Market Share no Ramo e Margem de Contribuição.
               </p>
@@ -652,11 +594,7 @@
         <section class="table-card" id="val-section-cross">
           <div class="table-head-bar">
             <div>
-              <span class="eyebrow">Integridade Interna 100% Automatizada · Todos os 181 Períodos</span>
-              <h2 class="panel-title">Reconciliação Cruzada: Ses_seguros × ses_valoresmovramos × Bloco Seguros Q23 × Balanço 22A/22P</h2>
-              <p class="panel-sub">
-                Confronto de escopo idêntico (zero falsas divergências com Previdência, Capitalização ou Resseguradoras Locais).
-              </p>
+              <h2 class="panel-title">Conferência interna das bases</h2>
             </div>
             <span class="seal-badge seal-ok" id="cross-val-seal">181/181 Competências Reconciliadas</span>
           </div>
@@ -667,11 +605,7 @@
         <section class="table-card" id="val-section-dfs">
           <div class="table-head-bar">
             <div>
-              <span class="eyebrow">Auditoria Externa Documental · Circular SUSEP 648/2021</span>
-              <h2 class="panel-title">Reconciliação contra Demonstrações Financeiras Publicadas (Datas-Base Junho &amp; Dezembro)</h2>
-              <p class="panel-sub">
-                Confronto linha a linha entre as DFs individuais publicadas (SHA-256 verificado) e o Data Warehouse.
-              </p>
+              <h2 class="panel-title">Conferência com as demonstrações publicadas</h2>
             </div>
             <div class="table-actions">
               <span class="count-pill" id="dfs-audit-count">0 linhas</span>
@@ -715,11 +649,7 @@
         <section class="table-card" id="val-section-groups">
           <div class="table-head-bar">
             <div>
-              <span class="eyebrow">Governança de Conglomerados em 3 Camadas</span>
-              <h2 class="panel-title">Trilha Auditável de Grupos Econômicos (audit_economic_groups · 771 Entidades)</h2>
-              <p class="panel-sub">
-                Mapeamento SUSEP Oficial, desmembramento de buckets genéricos (01225/99999), Receita/QSA e 35 overrides verificados.
-              </p>
+              <h2 class="panel-title">Grupos econômicos</h2>
             </div>
             <div class="table-actions">
               <span class="count-pill" id="audit-rows-count">0 entidades</span>
@@ -761,11 +691,7 @@
         <section class="panel-card" id="val-section-notes">
           <div class="table-head-bar">
             <div>
-              <span class="eyebrow">Documentação Técnica &amp; Normativa</span>
-              <h2 class="panel-title">Notas Explicativas Contábeis e Atuariais (/api/notes)</h2>
-              <p class="panel-sub">
-                Definições formais de Margem de Contribuição vs Escada DRE Quadro 23, Ponte de Resseguro, ROI Anualizado e política de datas-base.
-              </p>
+              <h2 class="panel-title">Notas metodológicas</h2>
             </div>
             <div class="segmented" role="tablist" aria-label="Escopo das notas">
               <button type="button" class="seg-btn is-active" data-note-scope="">Todas</button>
@@ -778,130 +704,6 @@
           <div class="notes-grid" id="explanatory-notes-grid"></div>
         </section>
       </section>
-    </main>
-
-    <!-- =================================================================== -->
-    <!-- MODO 2: SUMMARY (EXECUTIVE PREVIEW FOR PERSONAL WEBSITE)            -->
-    <!-- =================================================================== -->
-    <main id="summary-workspace" class="vitrine-shell" hidden>
-      <div class="vitrine-container">
-        <div class="vitrine-head">
-          <div class="vitrine-eyebrow-row">
-            <span class="eyebrow">Dados Públicos SUSEP · Engenharia Contábil &amp; Atuarial · Summary</span>
-            <span class="vitrine-live-pill" id="vitrine-period-pill">SUSEP Dez/2025 (12m)</span>
-          </div>
-          <h2 class="vitrine-title" id="vitrine-main-title">
-            Insurance Analytics · Panorama Executivo do Mercado Segurador
-          </h2>
-          <p class="vitrine-sub" id="vitrine-main-sub">
-            Síntese executiva homologada para publicação web, integrando Prêmios, Margem de Contribuição por Ramo, Resultado Técnico da DRE Individual, Resultado do Exercício e ROI Anualizado.
-          </p>
-        </div>
-
-        <div class="vitrine-controls-card">
-          <div class="vitrine-control-block">
-            <span class="control-label">Segmento</span>
-            <div class="vitrine-pills" role="tablist" aria-label="Segmentos principais">
-              <button type="button" class="seg-btn is-active" data-vitrine-seg="all">Mercado Geral</button>
-              <button type="button" class="seg-btn" data-vitrine-seg="05">Automóvel</button>
-              <button type="button" class="seg-btn" data-vitrine-seg="pessoas">Pessoas</button>
-              <button type="button" class="seg-btn" data-vitrine-seg="01">Patrimonial</button>
-              <button type="button" class="seg-btn" data-vitrine-seg="11">Rural</button>
-              <button type="button" class="seg-btn" data-vitrine-seg="07">Riscos Financeiros</button>
-            </div>
-          </div>
-
-          <div class="vitrine-secondary-controls">
-            <div class="vitrine-control-block">
-              <span class="control-label">Consolidação</span>
-              <div class="segmented">
-                <button type="button" class="seg-btn is-active" data-vitrine-view="grupos">Grupos</button>
-                <button type="button" class="seg-btn" data-vitrine-view="seguradoras">Seguradoras</button>
-              </div>
-            </div>
-
-            <div class="vitrine-control-block">
-              <span class="control-label">Base Resseguro</span>
-              <div class="segmented">
-                <button type="button" class="seg-btn is-active" data-basis="gross">Bruto</button>
-                <button type="button" class="seg-btn" data-basis="net">Net Resseguro</button>
-              </div>
-            </div>
-
-            <div class="vitrine-control-block">
-              <span class="control-label">Corte</span>
-              <div class="segmented">
-                <button type="button" class="seg-btn" data-vitrine-top="10">Top 10</button>
-                <button type="button" class="seg-btn is-active" data-vitrine-top="15">Top 15</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="vitrine-kpi-grid-5" id="vitrine-kpi-grid" aria-live="polite"></div>
-
-        <div class="vitrine-panels-grid">
-          <section class="panel-card">
-            <div class="panel-head">
-              <div>
-                <h3 class="panel-title">Escada DRE &amp; Dinâmica Recente</h3>
-                <p class="panel-sub" id="vitrine-left-sub">Síntese contábil e evolução mensal recente</p>
-              </div>
-              <span class="panel-badge" id="vitrine-trend-badge">Mercado Geral</span>
-            </div>
-            <div class="vitrine-history-bars" id="vitrine-history-bars"></div>
-          </section>
-
-          <section class="panel-card">
-            <div class="panel-head">
-              <div>
-                <h3 class="panel-title">Participação vs Sinistralidade (Top 8)</h3>
-                <p class="panel-sub" id="vitrine-compare-sub">Líderes do recorte selecionado</p>
-              </div>
-              <span class="panel-legend">
-                <span class="leg-dot leg-violet"></span> Share
-                <span class="leg-dot leg-gold"></span> Sinistralidade
-              </span>
-            </div>
-            <div class="vitrine-compare-list" id="vitrine-compare-list"></div>
-          </section>
-        </div>
-
-        <section class="table-card">
-          <div class="table-head-bar">
-            <div>
-              <h3 class="panel-title" id="vitrine-table-title">Top 15 Grupos Econômicos · Mercado Geral</h3>
-              <p class="panel-sub">
-                Clique nos cabeçalhos para ordenar. Valores monetários em milhões de reais (R$ mi) e retorno anualizado (ROI %).
-              </p>
-            </div>
-            <div class="table-actions">
-              <span class="count-pill" id="vitrine-row-count">Exibindo 15</span>
-              <button type="button" class="btn-secondary btn-sm" id="btn-export-vitrine-json">
-                Baixar JSON Summary
-              </button>
-            </div>
-          </div>
-
-          <div class="table-scroll">
-            <table class="analytical-table vitrine-table">
-              <thead>
-                <tr id="vitrine-thead-row"></tr>
-              </thead>
-              <tbody id="vitrine-tbody"></tbody>
-            </table>
-          </div>
-
-          <div class="vitrine-methodology-box" id="vitrine-methodology-box"></div>
-        </section>
-
-        <footer class="vitrine-footnote">
-          <span>
-            Fonte: Sistema de Estatísticas SUSEP (SES / BaseCompleta.zip) · Quadros 22A, 22P, 23 e Operações por Ramo.
-          </span>
-          <span class="mono">Insurance Analytics · Summary Export</span>
-        </footer>
-      </div>
     </main>
 
     <!-- =================================================================== -->
@@ -918,7 +720,7 @@
     >
       <div class="drawer-header">
         <div>
-          <span class="eyebrow" id="drawer-eyebrow">Ficha Executiva · SUSEP</span>
+          <span class="eyebrow" id="drawer-eyebrow">Ficha</span>
           <h2 class="drawer-title" id="drawer-entity-title">Seguradora</h2>
           <p class="drawer-subtitle" id="drawer-entity-subtitle"></p>
         </div>
@@ -938,10 +740,10 @@
       <div class="drawer-body" id="drawer-body-content"></div>
     </aside>
 
-    <script src="/static/static-api.js?v=2026-12-03f" defer></script>
-    <script src="/static/app.js?v=2026-12-03f" defer></script>
-    <script src="/static/report.js?v=2026-12-03f" defer></script>
-    <script src="/static/controls.js?v=2026-12-03f" defer></script>
-    <script src="/static/validations.js?v=2026-12-03f" defer></script>
+    <script src="/static/static-api.js?v=2026-12-03h" defer></script>
+    <script src="/static/app.js?v=2026-12-03h" defer></script>
+    <script src="/static/report.js?v=2026-12-03h" defer></script>
+    <script src="/static/controls.js?v=2026-12-03h" defer></script>
+    <script src="/static/validations.js?v=2026-12-03h" defer></script>
   </body>
 </html>

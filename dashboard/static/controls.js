@@ -370,9 +370,10 @@
     strip.className = 'public-strip';
     const periods = (cfg.periods || []).map(lbl).join(', ');
     const repo = /^https:\/\//.test(cfg.repo_url || '')
-      ? ` · <a href="${esc(cfg.repo_url)}" target="_blank" rel="noopener">código aberto no GitHub</a>`
+      ? ` · <a href="${esc(cfg.repo_url)}" target="_blank" rel="noopener">código no GitHub</a>`
       : '';
-    strip.innerHTML = `<strong>Versão pública</strong> · dados abertos da SUSEP (SES) · competências disponíveis: ${esc(periods)} · atualizada em ${esc(cfg.generated_at || '')}${repo}`;
+    strip.innerHTML = `Dados abertos da SUSEP${repo}`;
+    strip.title = `Competências disponíveis: ${periods}`;
     const bar = document.querySelector('.command-bar') || document.body.firstElementChild;
     if (bar && bar.parentNode) bar.parentNode.insertBefore(strip, bar.nextSibling);
     else document.body.prepend(strip);

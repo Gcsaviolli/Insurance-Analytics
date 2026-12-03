@@ -2401,3 +2401,8 @@ html[data-theme="light"] .search-suggestions { background-color: #fff; }
 }
 .public-strip strong { color: var(--gold); font-weight: 600; }
 .public-strip a { color: var(--violet-bright, #60a5fa); }
+
+/* Brand mark: shield with rising bars */
+.brand-mark { border: none; background: transparent; color: var(--gold); }
+.brand-mark .brand-bar { fill: #60a5fa; }
+.brand-mark .brand-bar-top { fill: var(--gold); }

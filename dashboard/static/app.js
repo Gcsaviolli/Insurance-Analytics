@@ -263,15 +263,7 @@
     const comp = fmtAnomes(
       pick(stats, ['latest_balance_anomes'], state.meta && state.meta.latest_anomes) || '202609'
     );
-    const totalRows = num(stats.total_rows);
-    const rowsLabel = totalRows
-      ? `${(totalRows / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M linhas`
-      : '63,0M linhas';
-    const engine = window.IAStatic ? 'Versão pública' : 'DuckDB';
-    const latLabel = window.IAStatic
-      ? engine
-      : state.lastLatencyMs !== null ? `${engine} ${state.lastLatencyMs}ms` : `${engine} <20ms`;
-    el.textContent = `${rowsLabel} | ${latLabel} | Comp. ${comp}`;
+    el.textContent = `Dados SUSEP até ${comp}`;
   }
 
   // ---------------------------------------------------------------------------
@@ -541,7 +533,7 @@
         ? `Macro-LoB ${state.lobGroup}`
         : 'Mercado Geral';
     const entCount = fmtInt(kpis.entity_count);
-    const basisLbl = state.basis === 'net' ? 'Net Resseguro' : 'Bruto (Gross)';
+    const basisLbl = state.basis === 'net' ? 'Retido' : 'Bruto';
     pill.textContent = `${yrLabel} · ${basisLbl} · ${lobLabel} · ${aggLabel} · ${entCount} seguradoras`;
   }
 
@@ -1171,10 +1163,10 @@
     if (titleEl) {
       titleEl.textContent =
         state.aggregation === 'entities'
-          ? 'Ranking Analítico Mestre de Seguradoras (Entidades SUSEP)'
+          ? 'Ranking de seguradoras'
           : state.aggregation === 'curated'
-            ? 'Ranking Analítico Mestre por Grupo Econômico (Curado)'
-            : 'Ranking Analítico Mestre por Grupo SUSEP (Oficial)';
+            ? 'Ranking de grupos econômicos'
+            : 'Ranking de grupos SUSEP';
     }
 
     const enriched = getActiveRankingRows().map((r) => {
@@ -1895,7 +1887,7 @@
       headline.textContent = `${cleanText(prof.entity_name || 'Seguradora')} (SUSEP ${cleanText(prof.coenti)})`;
     }
     if (subline) {
-      subline.textContent = `CNPJ ${fmtCnpj(prof.cnpj)} · Grupo Resolvido: ${cleanText(prof.resolved_group_name || 'N/D')} · Exercício ${state.year}`;
+      subline.textContent = `CNPJ ${fmtCnpj(prof.cnpj)} · Grupo ${cleanText(prof.resolved_group_name || 'N/D')}`;
     }
 
     // Rule badge
@@ -2014,7 +2006,7 @@
     const reinsBadge = document.getElementById('entity-reins-badge');
     const reinsGrid = document.getElementById('entity-reins-kpis');
     if (reinsBadge) {
-      reinsBadge.textContent = state.basis === 'net' ? 'Base Net Resseguro' : 'Base Bruta (Gross)';
+      reinsBadge.textContent = state.basis === 'net' ? 'Retido' : 'Bruto';
     }
     if (reinsGrid) {
       const lobs = d.lob_breakdown || [];
