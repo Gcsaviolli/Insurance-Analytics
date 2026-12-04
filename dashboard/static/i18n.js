@@ -298,6 +298,7 @@
     'Tributos': 'Taxes',
     'Financeiro': 'Investment',
     'Patrimonial': 'Equity method',
+    '01 - Patrimonial': '01 - Property',
     'Não operacional': 'Non-operating',
     'Média': 'Average',
     'Média de mercado': 'Market average',
