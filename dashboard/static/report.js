@@ -463,7 +463,7 @@
     const src = isGroups ? ov.ranking_groups || [] : ov.ranking_entities || [];
     const labelFn = (r) => (isGroups ? r.group_name : r.entity_name);
     const sorted = sortRows(src, local.rankSortKey, local.rankSortDir, labelFn);
-    const shown = local.rankShowAll ? sorted : sorted.slice(0, 20);
+    const shown = local.rankShowAll ? sorted : sorted.slice(0, 15);
     local.shownRankRows = shown;
     const body = shown.map((r, i) => `<tr class="is-clickable" ${isGroups ? `data-report-group="${i}"` : `data-report-entity="${esc(r.coenti)}"`}>
       <td class="num-col">${ia.fmtInt(r.rank)}</td>
@@ -478,7 +478,7 @@
     return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : '')}
       <div class="report-toolbar">
         <span class="count-pill">${ia.fmtInt(src.length)} ${isGroups ? 'grupos' : 'companhias'}</span>
-        <button type="button" class="btn-secondary btn-sm" id="btn-report-rank-all">${local.rankShowAll ? 'Mostrar 20' : `Mostrar todos (${src.length})`}</button>
+        <button type="button" class="btn-secondary btn-sm" id="btn-report-rank-all">${local.rankShowAll ? 'Mostrar 15' : `Mostrar todos (${src.length})`}</button>
       </div>
       <div class="table-scroll"><table class="analytical-table">
         <thead><tr>${theadHtml(RANK_COLS, local.rankSortKey, local.rankSortDir, 'data-report-rank-sort')}</tr></thead>

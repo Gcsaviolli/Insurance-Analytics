@@ -301,6 +301,8 @@
     'Não se aplica (mês intermediário)': 'Not applicable (interim month)',
     'Índice do relatório': 'Report contents',
     'Mostrar menos': 'Show less',
+    'Mostrar Top 15': 'Show Top 15',
+    'Mostrar 15': 'Show 15',
     'Seções de validação': 'Validation sections',
     'Tendência': 'Trend',
     'Sinistralidade (%)': 'Loss ratio (%)',

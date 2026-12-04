@@ -1257,16 +1257,16 @@
     const sorted = sortRows(enriched, state.rankingSortKey, state.rankingSortDir);
     const maxShare = Math.max(...enriched.map((r) => num(r.market_share_pct, 0)), 1);
 
-    const limit = state.rankingShowAll ? sorted.length : Math.min(50, sorted.length);
+    const limit = state.rankingShowAll ? sorted.length : Math.min(15, sorted.length);
     const visible = sorted.slice(0, limit);
 
     if (countEl) {
       countEl.textContent = `Exibindo ${visible.length} de ${sorted.length}`;
     }
     if (toggleBtn) {
-      toggleBtn.hidden = sorted.length <= 50;
+      toggleBtn.hidden = sorted.length <= 15;
       toggleBtn.textContent = state.rankingShowAll
-        ? 'Mostrar Top 50'
+        ? 'Mostrar Top 15'
         : `Mostrar Todos (${sorted.length})`;
     }
 
