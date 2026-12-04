@@ -21,12 +21,12 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/styles.css?v=2026-12-04m" />
+    <link rel="stylesheet" href="/static/styles.css?v=2026-12-04n" />
     <script
       src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
       onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
     ></script>
-    <script src="/static/i18n.js?v=2026-12-04m"></script>
+    <script src="/static/i18n.js?v=2026-12-04n"></script>
   </head>
   <body>
     <header class="command-bar" id="top-command-bar">
@@ -574,6 +574,7 @@
         <div class="validations-subnav panel-card">
           <div class="segmented" role="tablist" aria-label="Seções de validação">
             <button type="button" class="seg-btn is-active" data-val-sec="all">Tudo</button>
+            <button type="button" class="seg-btn" data-val-sec="susep">Painel da SUSEP</button>
             <button type="button" class="seg-btn" data-val-sec="cross">Bases internas</button>
             <button type="button" class="seg-btn" data-val-sec="dfs">Demonstrações publicadas</button>
             <button type="button" class="seg-btn" data-val-sec="groups">Grupos econômicos</button>
@@ -581,6 +582,34 @@
           </div>
           <span class="panel-badge" id="validations-period-pill">Competência</span>
         </div>
+
+        <!-- SECTION 0: EXTERNAL CHECK AGAINST THE SUSEP MARKET INTELLIGENCE PANEL -->
+        <section class="table-card" id="val-section-susep" hidden>
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Conferência com o Painel de Inteligência da SUSEP</h2>
+              <p class="panel-sub" id="susep-panel-sub"></p>
+            </div>
+            <span class="seal-badge seal-ok" id="susep-panel-seal">Conferido</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="susep-panel-table">
+              <thead>
+                <tr>
+                  <th>Competência</th>
+                  <th>Medida</th>
+                  <th>Segmento</th>
+                  <th class="num-col">Painel SUSEP</th>
+                  <th class="num-col">Insurance Analytics</th>
+                  <th class="num-col">Diferença</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="panel-sub" id="susep-panel-note"></p>
+        </section>
 
         <!-- SECTION A: CROSS-TABLE GROSS, REINSURANCE, BS & DRE RECONCILIATION -->
         <section class="table-card" id="val-section-cross">
@@ -732,10 +761,10 @@
       <div class="drawer-body" id="drawer-body-content"></div>
     </aside>
 
-    <script src="/static/static-api.js?v=2026-12-04m" defer></script>
-    <script src="/static/app.js?v=2026-12-04m" defer></script>
-    <script src="/static/report.js?v=2026-12-04m" defer></script>
-    <script src="/static/controls.js?v=2026-12-04m" defer></script>
-    <script src="/static/validations.js?v=2026-12-04m" defer></script>
+    <script src="/static/static-api.js?v=2026-12-04n" defer></script>
+    <script src="/static/app.js?v=2026-12-04n" defer></script>
+    <script src="/static/report.js?v=2026-12-04n" defer></script>
+    <script src="/static/controls.js?v=2026-12-04n" defer></script>
+    <script src="/static/validations.js?v=2026-12-04n" defer></script>
   </body>
 </html>

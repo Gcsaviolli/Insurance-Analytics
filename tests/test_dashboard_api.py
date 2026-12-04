@@ -227,6 +227,12 @@ def test_api_validations_df_base_vs_intermediate_month(live_api: str) -> None:
     assert summary_all["zero_false_differences"] is True
     assert val_dec["dre_ladder_audit"]["is_exact"] is True
 
+    # Conferência externa com o Painel de Inteligência da SUSEP (config/susep_painel_inteligencia.json)
+    sp = val_dec["susep_panel_check"]
+    assert sp["has_current_period"] is True
+    assert len(sp["rows"]) >= 12
+    assert sp["all_ok"] is True
+
     st_sep, _, _, val_sep = _get_json(live_api, "/api/validations?period=2026-09")
     assert st_sep == 200
     assert val_sep["is_df_audit_base"] is False

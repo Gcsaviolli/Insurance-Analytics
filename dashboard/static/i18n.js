@@ -37,6 +37,14 @@
     'Solvência SUSEP': 'SUSEP solvency',
     'Só ramos com movimento no período.': 'Only lines with activity in the period.',
     'Demonstrações publicadas': 'Published statements',
+    'Painel da SUSEP': 'SUSEP panel',
+    'Painel SUSEP': 'SUSEP panel',
+    'Medida': 'Measure',
+    'Segmento': 'Segment',
+    'Situação': 'Status',
+    'Danos + pessoas': 'Property + life',
+    'Danos': 'Property and casualty',
+    'Pessoas': 'Life and personal',
     'Conferência interna das bases': 'Internal data checks',
     'Conferência com as demonstrações publicadas': 'Check against published statements',
     'Exportar Reconciliação CSV': 'Export reconciliation CSV',
@@ -316,6 +324,10 @@
   };
   // Pieces inside longer strings. Longest first. Case sensitive, so SUSEP names in capitals are left alone.
   const PHRASES = [
+    ['Tolerância de 0,5% no prêmio e 0,1% nos sinistros. O prêmio emitido bruto inclui o prêmio em regime de capitalização, exceto VGBL, como no painel da SUSEP (Nota Explicativa 6). Pessoas são os macro-ramos 09, 13 e 22.', 'Tolerance of 0.5% for premium and 0.1% for claims. Gross written premium includes premium written under the capitalization regime, excluding VGBL, as in the SUSEP panel (Explanatory Note 6). Life and personal lines are macro-lines 09, 13 and 22.'],
+    ['Fonte externa: painel da SUSEP, aba Danos e Pessoas, sem VGBL, acumulado no ano.', 'External source: SUSEP panel, Property and Life tab, excluding VGBL, year to date.'],
+    ['Conferência com o Painel de Inteligência da SUSEP', 'Check against the SUSEP Market Intelligence Panel'],
+    ['linhas dentro da tolerância', 'rows within tolerance'],
     ['O VMR 12009 não traz o prêmio em regime de capitalização. O painel soma essa parcela', 'VMR 12009 does not include premium written under the capitalization regime. The dashboard adds that portion'],
     [', sem VGBL) ao prêmio emitido bruto. Ver Nota Explicativa 2026-12.', ', excluding VGBL) to gross written premium. See Explanatory Note 2026-12.'],
     ['Ses_seguros sem capitalização', 'Ses_seguros excluding capitalization'],

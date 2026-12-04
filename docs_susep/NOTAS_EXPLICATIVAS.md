@@ -77,6 +77,10 @@ Em **todos os meses** (inclusive competencias intermediarias como `2026-09`), a 
 3. **Cruzamento `Ses_seguros` x `ses_valoresmovramos`**: `issued_premium - issued_premium_cap_included == cmpid 12009` (a parcela de capitalizacao nao existe no VMR, ver Nota 6), `12009 - 12032 == 12045` (Premio Retido) e `incurred_claims - reinsurance_revenue == cmpid 12231` (Sinistro Retido).
 4. **Cruzamento `Ses_seguros` YTD x Bloco Seguros do `Quadro 23`**: reconciliacao direta contra as contas exclusivas de seguros do Quadro 23 (`6183` Premio Emitido, `4027` Premio Ganho, `11232` Sinistros e `11237` Custos de Aquisicao), evitando falsas diferencas com entidades de previdencia, capitalizacao ou resseguro local.
 
+### 3.1.1 Conferencia Externa contra o Painel de Inteligencia da SUSEP
+
+O premio emitido bruto e os sinistros ocorridos brutos de danos, de pessoas (macro-ramos `09`, `13` e `22`) e do total sao comparados com o Painel de Inteligencia do Mercado de Seguros da SUSEP (aba Danos e Pessoas, sem VGBL, acumulado no ano). Os totais de referencia ficam em `config/susep_painel_inteligencia.json`, com a data da consulta, e a comparacao aparece na aba `Validations`, secao "Painel da SUSEP". Tolerancia de 0,5% no premio e 0,1% nos sinistros. Na consulta de 04/12/2026 (dez/2025 e set/2026), as 12 linhas ficaram dentro da tolerancia (ver Nota 6).
+
 ### 3.2 Reconciliacao Externa contra DFs Publicadas (`applicable_months = [6, 12]`)
 
 A reconciliacao contra Demonstracoes Financeiras publicadas em jornal ou portal de RI aplica-se **exclusivamente** aos fechamentos de **Junho (1S)** e **Dezembro (Anual)**. Em meses intermediarios (`Jan..Mai` e `Jul..Nov`), nao existe obrigacao regulatoria SUSEP de publicacao de DFs individuais auditadas, de modo que a tela `Validations` sinaliza contextualmente a nao aplicabilidade sem apontar divergencias inexistentes.

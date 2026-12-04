@@ -267,6 +267,17 @@ Cada competência tem `period_type` (`DEC_12M`, `JUN_6M` ou `YTD_MM`) e `is_df_a
 
 Regra central: **nenhuma falsa divergência**. Só se comparam linhas de mesmo escopo contábil. Previdência, capitalização, resseguradores e meses sem DF publicada nunca aparecem como erro.
 
+### 6.1.1 Conferência externa com o Painel de Inteligência da SUSEP
+
+Prêmio emitido bruto e sinistros ocorridos brutos, por danos, pessoas e total, contra o painel oficial da SUSEP
+(aba "Danos e Pessoas", sem VGBL, acumulado no ano). Aparece na aba Validations, seção "Painel da SUSEP".
+
+- Referência: `config/susep_painel_inteligencia.json`, com os totais lidos no painel e a data da consulta.
+- Cálculo: `ReadOnlyWarehouse._susep_panel_check` em `dashboard/server.py` (sai no `/api/validations` como `susep_panel_check`).
+- Conferência pelo terminal: `audit/conferir_painel_susep.py`, que lê a mesma referência.
+- Tolerância: 0,5% no prêmio e 0,1% nos sinistros. Em 04/12/2026: 12 de 12 linhas dentro (dez/2025 e set/2026).
+- Detalhes da regra de prêmio em capitalização: Nota 6 de `docs_susep/NOTAS_EXPLICATIVAS.md`.
+
 ### 6.2 Auditoria externa contra DFs publicadas
 
 - Aplicada **somente** nas datas-base de junho (1º semestre) e dezembro (anual), em que existem DFs publicadas.

@@ -1,0 +1,22 @@
+{
+  "fonte": "Painel de Inteligência do Mercado de Seguros da SUSEP, aba Danos e Pessoas",
+  "url": "https://www2.susep.gov.br/safe/menuestatistica/pims.html",
+  "atualizado_pela_susep_em": "2026-11-30",
+  "consultado_em": "2026-12-04",
+  "escopo": "Seguros de danos e de pessoas, sem VGBL. Valores acumulados no ano, em reais. Pessoas = total menos danos.",
+  "tolerancia_pct": {"premio": 0.5, "sinistro": 0.1},
+  "competencias": {
+    "2025-12": {
+      "premio_total": 223287010632.25,
+      "premio_danos": 145700095377.30,
+      "sinistro_total": 79181886054.18,
+      "sinistro_danos": 62731761007.48
+    },
+    "2026-09": {
+      "premio_total": 174161418631.19,
+      "premio_danos": 111788702581.53,
+      "sinistro_total": 62139358796.59,
+      "sinistro_danos": 49165807588.48
+    }
+  }
+}

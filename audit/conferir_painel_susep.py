@@ -11,6 +11,7 @@ Uso (lê o DuckDB do projeto, sem alterar nada):
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -20,17 +21,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from etl.config import DUCKDB_PATH
 
-# Painel Susep, aba "Danos e Pessoas", consultado em 04/12/2026 (dados até set/2026).
-PAINEL = {
-    ("2025-12", "danos", "premio"): 145_700_095_377.30,
-    ("2025-12", "pessoas", "premio"): 223_287_010_632.25 - 145_700_095_377.30,
-    ("2025-12", "danos", "sinistro"): 62_731_761_007.48,
-    ("2025-12", "pessoas", "sinistro"): 79_181_886_054.18 - 62_731_761_007.48,
-    ("2026-09", "danos", "premio"): 111_788_702_581.53,
-    ("2026-09", "pessoas", "premio"): 174_161_418_631.19 - 111_788_702_581.53,
-    ("2026-09", "danos", "sinistro"): 49_165_807_588.48,
-    ("2026-09", "pessoas", "sinistro"): 62_139_358_796.59 - 49_165_807_588.48,
-}
+# Valores do Painel Susep (aba "Danos e Pessoas"). A mesma referência alimenta a aba Validations.
+# Para uma competência nova, acrescente os totais em config/susep_painel_inteligencia.json.
+_REF = json.loads((ROOT / "config" / "susep_painel_inteligencia.json").read_text(encoding="utf-8"))
+PAINEL: dict[tuple[str, str, str], float] = {}
+for _p, _c in _REF["competencias"].items():
+    PAINEL[(_p, "danos", "premio")] = _c["premio_danos"]
+    PAINEL[(_p, "pessoas", "premio")] = _c["premio_total"] - _c["premio_danos"]
+    PAINEL[(_p, "danos", "sinistro")] = _c["sinistro_danos"]
+    PAINEL[(_p, "pessoas", "sinistro")] = _c["sinistro_total"] - _c["sinistro_danos"]
 PESSOAS = ("09", "13", "22")
 # VGBL e afins: fora do painel de seguros da SUSEP
 VGBL = ("0992", "0994", "1392")
@@ -50,7 +49,7 @@ def main() -> None:
     con = duckdb.connect(str(DUCKDB_PATH), read_only=True)
     vgbl = ", ".join(f"'{c}'" for c in VGBL)
     pessoas = ", ".join(f"'{c}'" for c in PESSOAS)
-    for period in ("2025-12", "2026-09"):
+    for period in sorted(_REF["competencias"]):
         y, m = period.split("-")
         rows = con.execute(
             f"""

@@ -26,6 +26,8 @@ if _ROOT_DIR not in sys.path:
 from etl.config import DUCKDB_PATH, EXPORTS_DIR, PROJECT_ROOT
 
 STATIC_DIR = PROJECT_ROOT / "dashboard" / "static"
+SUSEP_PANEL_REF_PATH = PROJECT_ROOT / "config" / "susep_painel_inteligencia.json"
+PESSOAS_LOB_GROUPS = ("09", "13", "22")
 
 EXTRA_MIME_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
@@ -2783,6 +2785,8 @@ class ReadOnlyWarehouse:
                 "reconciliation": df_reconciliation,
             }
 
+            susep_panel_check = self._susep_panel_check(cur, period_id)
+
             return {
                 "period_id": period_id,
                 "period_label": period_label,
@@ -2791,6 +2795,7 @@ class ReadOnlyWarehouse:
                 "ref_month": ref_month,
                 "ref_anomes": ref_anomes,
                 "is_df_audit_base": is_df_audit_base,
+                "susep_panel_check": susep_panel_check,
                 "cross_table_reconciliation": cross_table_reconciliation,
                 "balance_sheet_audit": balance_sheet_audit,
                 "dre_ladder_audit": dre_ladder_audit,
@@ -2800,6 +2805,81 @@ class ReadOnlyWarehouse:
             }
         finally:
             cur.close()
+
+    def _susep_panel_check(self, cur: Any, period_id: str) -> dict[str, Any] | None:
+        """Prêmio emitido bruto e sinistros ocorridos brutos contra o Painel de Inteligência da SUSEP.
+
+        Os valores de referência ficam em config/susep_painel_inteligencia.json (lidos à mão no
+        painel da SUSEP). Pessoas = macro-ramos 09, 13 e 22. Danos = o restante.
+        """
+        try:
+            ref = json.loads(SUSEP_PANEL_REF_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        comps: dict[str, dict[str, float]] = ref.get("competencias") or {}
+        if not comps:
+            return None
+        tol = ref.get("tolerancia_pct") or {}
+        tol_prem = float(tol.get("premio", 0.5))
+        tol_claims = float(tol.get("sinistro", 0.1))
+        pessoas = ", ".join(f"'{c}'" for c in PESSOAS_LOB_GROUPS)
+        ids = ", ".join("'" + str(p).replace("'", "''") + "'" for p in comps)
+        rows = cur.execute(
+            f"""
+            SELECT
+                period_id,
+                CASE WHEN lob_group_code IN ({pessoas}) THEN 'pessoas' ELSE 'danos' END AS seg,
+                SUM(gross_issued_premium),
+                SUM(gross_incurred_claims)
+            FROM gold.gold_lob_reference_periods
+            WHERE period_id IN ({ids})
+            GROUP BY 1, 2
+            """
+        ).fetchall()
+        ours: dict[tuple[str, str], tuple[float, float]] = {
+            (str(r[0]), str(r[1])): (float(r[2] or 0.0), float(r[3] or 0.0)) for r in rows
+        }
+
+        def line(pid: str, measure: str, segment: str, susep: float, ia_val: float, tol_pct: float) -> dict[str, Any]:
+            diff_pct = (ia_val / susep - 1.0) * 100.0 if susep else None
+            return {
+                "period_id": pid,
+                "measure": measure,
+                "segment": segment,
+                "susep": round(susep, 2),
+                "insurance_analytics": round(ia_val, 2),
+                "diff_pct": None if diff_pct is None else round(diff_pct, 3) + 0.0,
+                "tolerance_pct": tol_pct,
+                "ok": diff_pct is not None and abs(diff_pct) <= tol_pct,
+            }
+
+        out: list[dict[str, Any]] = []
+        for pid in sorted(comps, reverse=True):
+            c = comps[pid]
+            if (pid, "danos") not in ours and (pid, "pessoas") not in ours:
+                continue
+            d_prem, d_claims = ours.get((pid, "danos"), (0.0, 0.0))
+            p_prem, p_claims = ours.get((pid, "pessoas"), (0.0, 0.0))
+            prem_total, prem_danos = float(c["premio_total"]), float(c["premio_danos"])
+            clm_total, clm_danos = float(c["sinistro_total"]), float(c["sinistro_danos"])
+            out += [
+                line(pid, "premio", "total", prem_total, d_prem + p_prem, tol_prem),
+                line(pid, "premio", "danos", prem_danos, d_prem, tol_prem),
+                line(pid, "premio", "pessoas", prem_total - prem_danos, p_prem, tol_prem),
+                line(pid, "sinistro", "total", clm_total, d_claims + p_claims, tol_claims),
+                line(pid, "sinistro", "danos", clm_danos, d_claims, tol_claims),
+                line(pid, "sinistro", "pessoas", clm_total - clm_danos, p_claims, tol_claims),
+            ]
+        return {
+            "source": ref.get("fonte"),
+            "url": ref.get("url"),
+            "susep_updated_at": ref.get("atualizado_pela_susep_em"),
+            "consulted_at": ref.get("consultado_em"),
+            "scope": ref.get("escopo"),
+            "has_current_period": period_id in comps,
+            "all_ok": bool(out) and all(r["ok"] for r in out),
+            "rows": out,
+        }
 
     # ------------------------------------------------------------------
     # 5. GET /api/groups_audit

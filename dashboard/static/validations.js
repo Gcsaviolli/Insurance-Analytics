@@ -44,6 +44,55 @@
     </article>`;
   }
 
+  // Prêmio emitido bruto e sinistros ocorridos brutos contra o Painel de Inteligência da SUSEP.
+  function renderSusepPanel(sp) {
+    const ia = IA();
+    const section = document.getElementById('val-section-susep');
+    if (!section) return;
+    const rows = (sp && sp.rows) || [];
+    const activeSec = document.querySelector('[data-val-sec].is-active');
+    const sec = activeSec ? activeSec.getAttribute('data-val-sec') : 'all';
+    section.hidden = !rows.length || !(sec === 'all' || sec === 'susep');
+    if (!rows.length) return;
+
+    const measure = { premio: 'Prêmio emitido bruto', sinistro: 'Sinistros ocorridos brutos' };
+    const segment = { total: 'Danos + pessoas', danos: 'Danos', pessoas: 'Pessoas' };
+    const label = (pid) => {
+      const [y, m] = String(pid).split('-');
+      const mm = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][Number(m) - 1] || m;
+      return `${mm}/${y}`;
+    };
+    const pct = (x) => {
+      const n = ia.num(x);
+      if (n === null) return 'N/D';
+      return `${n > 0 ? '+' : ''}${n.toLocaleString(window.IALOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+    };
+    const body = section.querySelector('tbody');
+    body.innerHTML = rows.map((r) => `<tr>
+      <td>${esc(label(r.period_id))}</td>
+      <td>${esc(measure[r.measure] || r.measure)}</td>
+      <td>${esc(segment[r.segment] || r.segment)}</td>
+      <td class="num-col">${money(r.susep)}</td>
+      <td class="num-col">${money(r.insurance_analytics)}</td>
+      <td class="num-col">${esc(pct(r.diff_pct))}</td>
+      <td><span class="seal-badge ${r.ok ? 'seal-ok' : 'seal-warn'}">${r.ok ? 'Conciliado' : 'Ver nota'}</span></td>
+    </tr>`).join('');
+
+    const seal = document.getElementById('susep-panel-seal');
+    if (seal) {
+      const okN = rows.filter((r) => r.ok).length;
+      seal.textContent = `${ia.fmtInt(okN)}/${ia.fmtInt(rows.length)} linhas dentro da tolerância`;
+      seal.classList.toggle('seal-ok', !!sp.all_ok);
+      seal.classList.toggle('seal-warn', !sp.all_ok);
+    }
+    const sub = document.getElementById('susep-panel-sub');
+    if (sub) sub.textContent = 'Fonte externa: painel da SUSEP, aba Danos e Pessoas, sem VGBL, acumulado no ano.';
+    const note = document.getElementById('susep-panel-note');
+    if (note) {
+      note.textContent = 'Tolerância de 0,5% no prêmio e 0,1% nos sinistros. O prêmio emitido bruto inclui o prêmio em regime de capitalização, exceto VGBL, como no painel da SUSEP (Nota Explicativa 6). Pessoas são os macro-ramos 09, 13 e 22.';
+    }
+  }
+
   function render(v) {
     const ia = IA();
     const cur = (v.cross_table_reconciliation && v.cross_table_reconciliation.current_period) || {};
@@ -110,6 +159,8 @@
       ].join('');
     }
 
+    renderSusepPanel(v.susep_panel_check);
+
     const notice = document.getElementById('dfs-non-audit-notice');
     if (notice) {
       notice.hidden = !!dfs.is_df_audit_base;
@@ -134,10 +185,10 @@
   }
 
   function showSection(sec) {
-    const map = { cross: 'val-section-cross', dfs: 'val-section-dfs', groups: 'val-section-groups', notes: 'val-section-notes' };
+    const map = { susep: 'val-section-susep', cross: 'val-section-cross', dfs: 'val-section-dfs', groups: 'val-section-groups', notes: 'val-section-notes' };
     Object.entries(map).forEach(([k, id]) => {
       const el = document.getElementById(id);
-      if (el) el.hidden = !(sec === 'all' || sec === k);
+      if (el) el.hidden = !(sec === 'all' || sec === k) || (k === 'susep' && !el.querySelector('tbody tr'));
     });
     document.querySelectorAll('[data-val-sec]').forEach((b) => {
       b.classList.toggle('is-active', b.getAttribute('data-val-sec') === sec);

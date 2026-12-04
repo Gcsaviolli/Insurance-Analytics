@@ -184,3 +184,21 @@ A partir daí, o `post.md` ganha uma linha com o link direto para o relatório d
 - Não cite informação que não esteja na base pública da SUSEP.
 - A pasta `publicacoes/` não vai para o GitHub. Ela é só sua.
 - A pasta `site_publico/` também fica fora do código. Ela é publicada à parte, num ramo próprio do GitHub (`gh-pages`), substituído a cada mês para o repositório não crescer sem parar.
+
+## 9. Conferir com o Painel de Inteligência da SUSEP
+
+Todo mês, antes de publicar, vale conferir os totais com o painel oficial da SUSEP
+(www2.susep.gov.br/safe/menuestatistica/pims.html, aba "Danos e Pessoas").
+
+1. No painel da SUSEP, leia nos tooltips do gráfico "Prêmios e Sinistros - Evolução" o prêmio e o sinistro acumulados
+   no ano do mês novo, primeiro sem filtro (total) e depois com o filtro "Danos".
+2. Acrescente o mês em `config/susep_painel_inteligencia.json`, no mesmo formato dos que já estão lá, e atualize
+   `consultado_em` e `atualizado_pela_susep_em`.
+3. Rode a conferência:
+
+```powershell
+.venv\Scripts\python.exe audit\conferir_painel_susep.py
+```
+
+4. Abra a aba Validations, seção "Painel da SUSEP". Todas as linhas devem aparecer como "Conciliado"
+   (até 0,5% no prêmio e 0,1% nos sinistros). Se alguma aparecer como "Ver nota", não publique antes de entender a diferença.
