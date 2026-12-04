@@ -768,7 +768,7 @@
         valCls: techRes === null ? '' : techRes >= 0 ? 'val-pos' : 'val-neg',
         highlight: true,
         sub: `${techYoy !== null ? `<span class="delta-pill ${techYoyCls}">${fmtYoY(techYoy)} vs ano anterior</span> ` : ''}<span>${fmtPct(cmPctEarned, 1)} do prêmio ganho</span>`,
-        tip: 'Prêmio ganho menos sinistros, despesa comercial e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.',
+        tip: 'Prêmio ganho menos sinistros, custos de aquisição e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.',
       },
       {
         label: `Sinistralidade ${isNet ? 'retida' : 'bruta'}`,
@@ -779,8 +779,8 @@
       {
         label: 'Índice combinado operacional',
         val: fmtPct(combRatio),
-        sub: `<span>Despesa comercial: ${fmtPct(commRatio)}${otherRatio !== null && Math.abs(otherRatio) >= 0.05 ? ` · outras: ${fmtPct(otherRatio)}` : ''}</span>`,
-        tip: 'Sinistralidade mais despesa comercial e outras despesas técnicas, sobre o prêmio ganho. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.',
+        sub: `<span>Custos de aquisição: ${fmtPct(commRatio)}${otherRatio !== null && Math.abs(otherRatio) >= 0.05 ? ` · outras: ${fmtPct(otherRatio)}` : ''}</span>`,
+        tip: 'Sinistralidade mais custos de aquisição e outras despesas técnicas, sobre o prêmio ganho. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.',
       },
       {
         label: `Prêmio ganho ${basisWord}`,
@@ -1355,10 +1355,10 @@
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
     { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
     { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
-    { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
+    { key: 'commission_expense', label: 'Custos de aquisição', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-    { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
+    { key: 'expense_ratio_pct', label: 'Custos de aquisição %', align: 'right' },
     { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
     { key: 'entity_count', label: 'Seguradoras', align: 'right' },
   ];
@@ -1372,10 +1372,10 @@
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
     { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
     { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
-    { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
+    { key: 'commission_expense', label: 'Custos de aquisição', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-    { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
+    { key: 'expense_ratio_pct', label: 'Custos de aquisição %', align: 'right' },
     { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
     { key: 'entity_count', label: 'Seguradoras', align: 'right' },
   ];
@@ -1407,7 +1407,7 @@
     const wfSteps = [
       { label: 'Prêmio ganho bruto', val: gEarned, kind: 'total' },
       { label: '(-) Sinistros ocorridos brutos', val: -gClaims, kind: 'neg' },
-      { label: '(-) Despesa comercial', val: -gComm, kind: 'neg' },
+      { label: '(-) Custos de aquisição', val: -gComm, kind: 'neg', color: pal.violet },
       { label: '(-) Outras despesas', val: -gOther, kind: gOther >= 0 ? 'neg' : 'pos' },
       { label: 'Margem bruta', val: gCm, kind: 'total' },
       { label: '(±) Resseguro', val: netCm - gCm, kind: netCm - gCm >= 0 ? 'pos' : 'neg' },
@@ -1437,7 +1437,7 @@
         baseAssist.push(Number(Math.max(0, next).toFixed(2)));
         barVals.push({
           value: Number(Math.abs(s.val).toFixed(2)),
-          itemStyle: { color: pal.coral, borderRadius: [0, 0, 4, 4] },
+          itemStyle: { color: s.color || pal.coral, borderRadius: [0, 0, 4, 4] },
         });
         running = next;
       }
@@ -1528,7 +1528,7 @@
             itemHeight: 8,
             itemGap: 10,
             textStyle: { color: pal.muted, fontSize: 10 },
-            data: [LBL.earned(), `${LBL.claims()} (-)`, 'Despesa comercial (-)', 'Margem de contribuição'],
+            data: [LBL.earned(), `${LBL.claims()} (-)`, 'Custos de aquisição (-)', 'Margem de contribuição'],
           },
           grid: { left: 22, right: 16, top: 46, bottom: 16, containLabel: true },
           xAxis: {
@@ -1564,7 +1564,7 @@
               data: macros.map((m) => Number((-num(m.incurred_claims, 0) / 1e9).toFixed(2))),
             },
             {
-              name: 'Despesa comercial (-)',
+              name: 'Custos de aquisição (-)',
               type: 'bar',
               stack: 'outflows',
               barMaxWidth: 16,
@@ -1876,10 +1876,10 @@
     { key: 'lob_market_share_pct', label: 'Part. no ramo %', align: 'right' },
     { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
     { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
-    { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
+    { key: 'commission_expense', label: 'Custos de aquisição', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-    { key: 'expense_ratio_pct', label: 'Despesa comercial %', align: 'right' },
+    { key: 'expense_ratio_pct', label: 'Custos de aquisição %', align: 'right' },
     { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
   ];
 

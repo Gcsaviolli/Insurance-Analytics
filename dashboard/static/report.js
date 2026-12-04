@@ -404,17 +404,20 @@
       ['Prêmio emitido (bruto → retido)', b.gross_issued_premium, -n(b.ceded_reinsurance_premium), b.retained_issued_premium, 'money'],
       ['Prêmio ganho (bruto → retido)', b.gross_earned_premium, -n(b.ceded_earned_reinsurance_expense), b.net_earned_premium, 'money'],
       ['Sinistros ocorridos (brutos → retidos)', b.gross_incurred_claims, -n(b.ceded_claims_recovered), b.net_incurred_claims, 'money'],
-      ['Despesa comercial', b.gross_commission_expense, null, b.gross_commission_expense, 'money'],
+      ['Custos de aquisição', b.gross_commission_expense, null, b.gross_commission_expense, 'money-acq'],
       ['Margem de contribuição', b.gross_contribution_margin, b.reinsurance_net_impact, b.net_contribution_margin, 'money-total'],
       ['Sinistralidade', b.gross_loss_ratio_pct, ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct), b.net_loss_ratio_pct, 'pct'],
-      ['Despesa comercial / prêmio ganho', b.gross_commercial_ratio_pct, ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct), b.net_commercial_expense_ratio_pct, 'pct'],
+      ['Custos de aquisição / prêmio ganho', b.gross_commercial_ratio_pct, ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct), b.net_commercial_expense_ratio_pct, 'pct-acq'],
       ['Índice combinado operacional', b.gross_combined_ratio_pct, ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct), b.net_combined_ratio_pct, 'pct'],
       ['Margem de contribuição %', b.gross_contribution_margin_pct, ppDelta(b.net_contribution_margin_pct, b.gross_contribution_margin_pct), b.net_contribution_margin_pct, 'pct'],
     ].map(([label, g, eff, net, kind]) => {
-      const isPct = kind === 'pct';
+      const isPct = kind === 'pct' || kind === 'pct-acq';
+      const isAcq = kind === 'money-acq' || kind === 'pct-acq';
       const fmt = (v) => (isPct ? pct(v) : money(v));
-      const effTxt = eff === null || eff === undefined || Number.isNaN(eff) ? '' : isPct ? fmtPp(eff) : money(eff);
-      return `<tr class="${kind === 'money-total' ? 'dre-row-final' : ''}">
+      let effTxt = eff === null || eff === undefined || Number.isNaN(eff) ? '' : isPct ? fmtPp(eff) : money(eff);
+      if (kind === 'money-acq') effTxt = 'sem efeito';
+      const cls = kind === 'money-total' ? 'dre-row-final' : isAcq ? 'row-acq' : '';
+      return `<tr class="${cls}">
         <td>${esc(label)}</td><td class="num-col">${fmt(g)}</td><td class="num-col">${effTxt}</td><td class="num-col">${fmt(net)}</td></tr>`;
     }).join('');
     return `${sectionOpen('rep-reins', 5, 'Resseguro', `Cedido ${money(b.ceded_reinsurance_premium)} · retenção ${pct(b.retention_ratio_pct)}.`)}
@@ -773,13 +776,15 @@
       const e = n(earned); const c = n(claims); const k = n(b.gross_commission_expense); const m = n(cm);
       return e === null || c === null || k === null || m === null ? null : e - c - k - m;
     };
+    // Custos de aquisição em bloco próprio e destacado, separado de sinistros e de outras despesas.
+    const acq = (rows) => `<div class="bridge-acq-block">${rows.map(([l, v]) => line(l, v)).join('')}</div>`;
     return `
       <div class="bridge-col-card is-gross">
         <div class="bridge-col-title"><span>1. Bruto</span><span>antes do resseguro</span></div>
         ${line('Prêmio emitido bruto', money(b.gross_issued_premium))}
         ${line('Prêmio ganho bruto', money(b.gross_earned_premium))}
         ${line('Sinistros ocorridos brutos', money(b.gross_incurred_claims))}
-        ${line('Despesa comercial', money(b.gross_commission_expense))}
+        ${acq([['Custos de aquisição', money(b.gross_commission_expense)], ['Custos de aquisição / prêmio ganho', pct(b.gross_commercial_ratio_pct)]])}
         ${line('Outras despesas', money(other(b.gross_earned_premium, b.gross_incurred_claims, b.gross_contribution_margin)))}
         ${line('Sinistralidade', pct(b.gross_loss_ratio_pct))}
         ${line('Índice combinado operacional', pct(b.gross_combined_ratio_pct))}
@@ -790,6 +795,7 @@
         ${line('Prêmio cedido', money(neg(b.ceded_reinsurance_premium)))}
         ${line('Despesa de resseguro ganha', money(neg(b.ceded_earned_reinsurance_expense)))}
         ${line('Recuperação de sinistros ocorridos', money(b.ceded_claims_recovered))}
+        ${acq([['Custos de aquisição', 'sem efeito'], ['Efeito no índice de aquisição', fmtPp(ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct))]])}
         ${line('Efeito na sinistralidade', fmtPp(ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct)))}
         ${line('Efeito no combinado', fmtPp(ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct)))}
         ${line('Impacto líquido na margem', money(b.reinsurance_net_impact), true)}
@@ -799,7 +805,7 @@
         ${line('Prêmio emitido retido', money(b.retained_issued_premium))}
         ${line('Prêmio ganho retido', money(b.net_earned_premium))}
         ${line('Sinistros ocorridos retidos', money(b.net_incurred_claims))}
-        ${line('Despesa comercial', money(b.gross_commission_expense))}
+        ${acq([['Custos de aquisição', money(b.gross_commission_expense)], ['Custos de aquisição / prêmio ganho retido', pct(b.net_commercial_expense_ratio_pct)]])}
         ${line('Outras despesas', money(other(b.net_earned_premium, b.net_incurred_claims, b.net_contribution_margin)))}
         ${line('Sinistralidade', pct(b.net_loss_ratio_pct))}
         ${line('Índice combinado operacional', pct(b.net_combined_ratio_pct))}
@@ -826,7 +832,7 @@
         ['Prêmio emitido', L.q23_seg_issued_premium, ''],
         ['Prêmio ganho', L.q23_seg_earned_premium, ''],
         ['Sinistros ocorridos', L.q23_seg_claims, ''],
-        ['Despesa comercial', L.q23_seg_acquisition, ''],
+        ['Custos de aquisição', L.q23_seg_acquisition, ''],
         ['Resultado do resseguro', L.q23_seg_reinsurance_net, ''],
         ['(=) Resultado técnico', L.dre_technical_result, 'dre-row-subtotal'],
         ['Outras receitas e despesas operacionais', L.dre_other_operational_do, ''],

@@ -2781,3 +2781,15 @@ html[data-theme="light"] select option:checked { background-color: #ede9fe !impo
 .lang-toggle-btn .lang-opt.is-active { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; }
 html[data-theme="light"] .lang-toggle-btn .lang-opt { color: #5b21b6; }
 html[data-theme="light"] .lang-toggle-btn .lang-opt.is-active { color: #fff; }
+
+/* Custos de aquisição: bloco destacado e separado na ponte de resseguro e no Summary */
+.bridge-acq-block {
+  margin: 0.35rem 0;
+  padding: 0.3rem 0.5rem;
+  border-left: 3px solid var(--violet-bright);
+  background: var(--violet-bg);
+  border-radius: 6px;
+}
+.bridge-acq-block .bridge-line-lbl { color: var(--violet-bright); font-weight: 600; }
+.analytical-table tr.row-acq td { background: var(--violet-bg); }
+.analytical-table tr.row-acq td:first-child { border-left: 3px solid var(--violet-bright); color: var(--violet-bright); font-weight: 600; }
