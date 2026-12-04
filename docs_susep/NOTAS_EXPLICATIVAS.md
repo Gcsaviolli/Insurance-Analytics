@@ -90,6 +90,22 @@ Na amostra das **Top 8 seguradoras por premio emitido em 2025**, foram baixadas 
 - **Quadro 22A, 22P e 23 vs DFs Publicadas**: **57 de 57 rubricas BATIDO (100,0%, 0 DIVERGENTE)** dentro da tolerancia de 0,5% (diferencas entre 0,00% e 0,01%, restritas ao arredondamento de R$ mil da publicacao).
 - **`Ses_seguros` vs DFs Publicadas**: **21 BATIDO** (100% em Premios Emitidos, Premios Ganhos, Sinistros Ocorridos e Custos de Aquisicao), **4 DIFERENCA_EXPLICADA** em `Resultado de Resseguro` (rubricas corporativas de resseguro nao alocadas por ramo no `Ses_seguros`) e **5 NAO_COMPARAVEL** no confronto direto entre `Margem de Contribuicao (Ses_seguros)` e `Resultado Operacional (DF)`, cuja ponte completa pelo Quadro 23 reduz o residuo a -0,02% na Porto Seguro, +0,01% na Brasilseg e +0,56% na Bradesco Auto/RE.
 
+### 3.2.1 Conferencia das 25 Maiores Seguradoras do Ranking (Dez/2025, Nota 2026-12-04)
+
+A partir de 04/12/2026 a conferencia externa passou a cobrir as **25 maiores seguradoras por premio emitido em 2025**, e nao apenas a amostra inicial de 5 companhias. A fonte e o **repositorio publico da SUSEP** de Demonstracoes Contabeis das Supervisionadas (https://www2.susep.gov.br/DemosFinanc), que guarda a DF individual anual publicada de cada empresa no endereco `https://www2.susep.gov.br/download/comoc/<codigo>-DO-202512.pdf`. Esse repositorio resolveu os bloqueios de acesso que existiam nos portais de RI da Allianz e do Itau.
+
+O script `audit/conciliar_dfs_susep.py` baixa as DFs (`--baixar`), grava o hash SHA-256 de cada arquivo e confere **10 rubricas por empresa**: premios emitidos, premios ganhos, sinistros ocorridos, custos de aquisicao, despesas administrativas, resultado financeiro, resultado operacional, lucro liquido, ativo total e patrimonio liquido. Cada valor da base do painel (Quadros 22A, 22P e 23 do FIP) e arredondado para R$ mil e procurado na DF, na linha do nome da rubrica e na coluna do ano corrente. Quando o numero exato nao aparece, o primeiro valor depois do rotulo e comparado. Ate 0,5% de diferenca vira `DIFERENCA_EXPLICADA` e acima disso vira `DIVERGENTE`.
+
+Resultado em Dez/2025:
+
+- **24 empresas conferidas**, que somam **75,16%** do premio emitido do mercado em 2025 (R$ 168,02 bilhoes de R$ 223,55 bilhoes).
+- **240 rubricas**: **230 BATIDO** (iguais a DF no arredondamento de R$ mil), **10 DIFERENCA_EXPLICADA** e **0 DIVERGENTE**.
+- O **premio emitido**, que define a posicao no ranking, bate com a DF nas **24 empresas**.
+- Das 10 diferencas explicadas, 6 estao no **ativo total** (Brasilseg, Mapfre Seguros Gerais, Icatu, Mongeral Aegon, Sompo e Sicoob Vida e Previdencia), todas abaixo de 0,4%. O total do ativo do FIP (Quadro 22A) vem antes de compensacoes de apresentacao feitas no balanco publicado, como a de tributos diferidos. As outras 4 sao diferencas de R$ 2 mil a R$ 91 mil em despesas administrativas (HDI), patrimonio liquido (Caixa Seguradora) e resultado operacional (Chubb e AXA).
+- A **Yelum Seguros** (11a do ranking) publicou a DF sem camada de texto, com o conteudo gravado como desenho, e fica fora da contagem automatica.
+
+O detalhe por rubrica esta em `audit/conferencia_dfs_ranking.csv` e em `exports/audit_dfs_ranking.json`, e aparece na aba `Validations`, secao Demonstracoes publicadas. Os PDFs nao sao versionados no repositorio, mas podem ser baixados de novo pelo proprio script e conferidos pelo hash.
+
 ## 4. Metodologia de Grupos Economicos
 
 O warehouse mantem duas visoes complementares para os **771 codigos de entidades**:

@@ -1250,9 +1250,7 @@ class ReadOnlyWarehouse:
             prior_dre_map = self._get_dre_period_map(cur, prior_period_id)
             fallback_acct_map = self._get_fallback_bs_solv_map(cur, year_str, ref_anomes_str)
 
-            total_basis_issued = sum(
-                float((r[3] if is_net else r[1]) or 0.0) for r in ent_lob_rows
-            )
+            total_basis_issued = sum(float((r[3] if is_net else r[1]) or 0.0) for r in ent_lob_rows)
             ranking_entities: list[dict[str, Any]] = []
             group_buckets: dict[str, dict[str, Any]] = {}
 
@@ -1356,9 +1354,7 @@ class ReadOnlyWarehouse:
                     dre_fields["solvency_ratio_pct"] = _pct(fb_pla, fb_cmr)
 
                 share_exact = (
-                    (basis_iss_raw / total_basis_issued) * 100.0
-                    if total_basis_issued > 0
-                    else 0.0
+                    (basis_iss_raw / total_basis_issued) * 100.0 if total_basis_issued > 0 else 0.0
                 )
                 if share_exact > 0:
                     hhi_entities_sum += share_exact * share_exact
@@ -1746,9 +1742,7 @@ class ReadOnlyWarehouse:
                 m_eq_res = sum(float(d["dre_equity_result"] or 0.0) for d in dre_target_records)
                 m_oper = sum(float(d["dre_operating_result"] or 0.0) for d in dre_target_records)
                 m_lair = sum(float(d["dre_lair"] or 0.0) for d in dre_target_records)
-                m_ir = sum(
-                    float(d["dre_income_taxes_and_part"] or 0.0) for d in dre_target_records
-                )
+                m_ir = sum(float(d["dre_income_taxes_and_part"] or 0.0) for d in dre_target_records)
                 m_net_inc = sum(float(d["dre_net_income"] or 0.0) for d in dre_target_records)
 
                 m_assets_list = [
@@ -1771,12 +1765,8 @@ class ReadOnlyWarehouse:
                     for d in dre_target_records
                     if d["avg_equity"] is not None
                 ]
-                m_pla_list = [
-                    float(d["pla"]) for d in dre_target_records if d["pla"] is not None
-                ]
-                m_cmr_list = [
-                    float(d["cmr"]) for d in dre_target_records if d["cmr"] is not None
-                ]
+                m_pla_list = [float(d["pla"]) for d in dre_target_records if d["pla"] is not None]
+                m_cmr_list = [float(d["cmr"]) for d in dre_target_records if d["cmr"] is not None]
 
                 m_assets = _num(sum(m_assets_list)) if m_assets_list else None
                 m_open_eq = _num(sum(m_open_eq_list)) if m_open_eq_list else None
@@ -2088,14 +2078,10 @@ class ReadOnlyWarehouse:
             else (int(ref_anomes_str) if dre_rec is not None else None)
         )
         pla_val = (
-            _num(solv_row[1])
-            if solv_row
-            else (dre_rec["pla"] if dre_rec is not None else None)
+            _num(solv_row[1]) if solv_row else (dre_rec["pla"] if dre_rec is not None else None)
         )
         cmr_val = (
-            _num(solv_row[2])
-            if solv_row
-            else (dre_rec["cmr"] if dre_rec is not None else None)
+            _num(solv_row[2]) if solv_row else (dre_rec["cmr"] if dre_rec is not None else None)
         )
         tot_assets_val = (
             _num(bs_row[1])
@@ -2135,9 +2121,7 @@ class ReadOnlyWarehouse:
             "pla": pla_val,
             "cmr": cmr_val,
             "solvency_surplus": _num(solv_row[3]) if solv_row else None,
-            "is_compliant": bool(solv_row[4])
-            if (solv_row and solv_row[4] is not None)
-            else None,
+            "is_compliant": bool(solv_row[4]) if (solv_row and solv_row[4] is not None) else None,
             "solvency_ratio_pct": _pct(pla_val, cmr_val),
             "roi_annualized_pct": dre_bundle["roi_annualized_pct"],
             "roa_annualized_pct": dre_bundle["roa_annualized_pct"],
@@ -2690,7 +2674,8 @@ class ReadOnlyWarehouse:
                     "balanced_pct": _num(bs_period_row[3], 4) if bs_period_row else None,
                     "max_abs_diff": _num(bs_period_row[4], 4) if bs_period_row else None,
                     "unbalanced_list": [
-                        {"coenti": r[0], "name": r[1], "diff_brl": _num(r[2], 2)} for r in unbalanced_rows
+                        {"coenti": r[0], "name": r[1], "diff_brl": _num(r[2], 2)}
+                        for r in unbalanced_rows
                     ],
                 },
             }
@@ -2840,7 +2825,9 @@ class ReadOnlyWarehouse:
             (str(r[0]), str(r[1])): (float(r[2] or 0.0), float(r[3] or 0.0)) for r in rows
         }
 
-        def line(pid: str, measure: str, segment: str, susep: float, ia_val: float, tol_pct: float) -> dict[str, Any]:
+        def line(
+            pid: str, measure: str, segment: str, susep: float, ia_val: float, tol_pct: float
+        ) -> dict[str, Any]:
             diff_pct = (ia_val / susep - 1.0) * 100.0 if susep else None
             return {
                 "period_id": pid,
@@ -3069,7 +3056,7 @@ class ReadOnlyWarehouse:
         )
 
     def get_audit_dfs(self) -> dict[str, Any]:
-        return self._read_export_json(
+        payload = self._read_export_json(
             "audit_dfs_reconciliation.json",
             {
                 "status": "pending",
@@ -3079,6 +3066,12 @@ class ReadOnlyWarehouse:
                 "message": "Arquivo exports/audit_dfs_reconciliation.json ainda nao foi gerado.",
             },
         )
+        # Conferência das maiores seguradoras do ranking com as DFs do repositório da SUSEP
+        # (gerada por audit/conciliar_dfs_susep.py).
+        ranking = self._read_export_json("audit_dfs_ranking.json", {})
+        if ranking:
+            payload = {**payload, "ranking_check": ranking}
+        return payload
 
 
 class InsuranceAnalyticsHTTPServer(ThreadingHTTPServer):

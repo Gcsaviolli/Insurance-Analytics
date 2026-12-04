@@ -131,3 +131,36 @@ def test_explanatory_notes_markdown_and_json():
     assert "avg_equity" in roi_note["body"]
     assert "gross_contribution_margin" in roi_note["body"]
     assert "net_contribution_margin" in roi_note["body"]
+
+
+def test_ranking_vs_published_dfs_covers_at_least_20_insurers():
+    json_path = REPO_ROOT / "exports" / "audit_dfs_ranking.json"
+    csv_path = REPO_ROOT / "audit" / "conferencia_dfs_ranking.csv"
+    assert json_path.exists() and csv_path.exists()
+    payload = json.loads(json_path.read_text(encoding="utf-8"))
+
+    assert payload["entities_checked"] >= 20, (
+        "Pelo menos 20 empresas do ranking conferidas com a DF"
+    )
+    assert payload["status_counts"]["DIVERGENTE"] == 0
+    assert payload["source_portal"].startswith("https://www2.susep.gov.br/")
+
+    checked = [e for e in payload["entities"] if e["status"] == "CONFERIDA"]
+    assert len(checked) == payload["entities_checked"]
+    for e in checked:
+        assert e["source_url"].startswith("https://www2.susep.gov.br/download/comoc/")
+        assert len(e.get("sha256", "")) == 64
+
+    with csv_path.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == len(payload["rows"])
+    premium = [
+        r
+        for r in rows
+        if r["line_item"] == "premios_emitidos" and r["coenti"] in {e["coenti"] for e in checked}
+    ]
+    assert premium and all(r["status"] == "BATIDO" for r in premium), (
+        "Prêmio emitido do ranking deve bater com a DF"
+    )
+    for r in rows:
+        assert "—" not in r["explanation"] and ";" not in r["explanation"]

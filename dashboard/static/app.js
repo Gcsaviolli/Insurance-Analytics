@@ -2736,7 +2736,70 @@
     });
   }
 
+  // Conferência das maiores seguradoras do ranking com as DFs do repositório público da SUSEP.
+  function renderDfsRankingCheck() {
+    const block = document.getElementById('dfs-ranking-block');
+    const rc = state.dfsAuditData && state.dfsAuditData.ranking_check;
+    if (!block) return;
+    if (!rc || !Array.isArray(rc.entities) || !rc.entities.length) {
+      block.hidden = true;
+      return;
+    }
+    block.hidden = false;
+    const premRow = new Map(
+      (rc.rows || []).filter((r) => r.line_item === 'premios_emitidos').map((r) => [r.coenti, r])
+    );
+    const statusLabel = {
+      CONFERIDA: ['Conferida', 'seal-ok'],
+      REVISAR: ['Revisar', 'seal-warn'],
+      PDF_SEM_TEXTO: ['DF sem texto', 'seal-warn'],
+      NAO_BAIXADA: ['DF não baixada', 'seal-warn'],
+    };
+    const tbody = document.getElementById('dfs-ranking-tbody');
+    if (tbody) {
+      tbody.innerHTML = rc.entities
+        .map((e) => {
+          const c = e.counts || {};
+          const pr = premRow.get(e.coenti);
+          const dfPrem = pr && pr.df_value_mil !== '' && pr.df_value_mil !== null ? num(pr.df_value_mil) * 1000 : null;
+          const [lbl, cls] = statusLabel[e.status] || [e.status, 'seal-warn'];
+          return `<tr${e.note ? ` title="${escapeHtml(e.note)}"` : ''}>
+            <td class="num-col">${fmtInt(e.rank_2025)}</td>
+            <td>${escapeHtml(cleanText(e.entity_name))}</td>
+            <td class="num-col">${fmtCurrencyCompact(e.issued_premium_2025)}</td>
+            <td class="num-col">${dfPrem !== null ? fmtCurrencyCompact(dfPrem) : 'N/D'}</td>
+            <td class="num-col">${e.counts ? fmtInt(c.BATIDO) : 'N/D'}</td>
+            <td class="num-col">${e.counts ? fmtInt(c.DIFERENCA_EXPLICADA) : 'N/D'}</td>
+            <td class="num-col">${e.counts ? fmtInt(c.DIVERGENTE) : 'N/D'}</td>
+            <td><span class="seal-badge ${cls}">${escapeHtml(lbl)}</span></td>
+            <td><a href="${escapeHtml(e.source_url)}" target="_blank" rel="noopener">SUSEP</a></td>
+          </tr>`;
+        })
+        .join('');
+    }
+    const sc = rc.status_counts || {};
+    const seal = document.getElementById('dfs-ranking-seal');
+    if (seal) {
+      seal.textContent = `${fmtInt(rc.entities_checked)} empresas conferidas · ${fmtInt(sc.DIVERGENTE || 0)} divergências`;
+      const ok = num(rc.entities_checked, 0) >= num(rc.entities_target, 20) && !num(sc.DIVERGENTE, 0);
+      seal.classList.toggle('seal-ok', ok);
+      seal.classList.toggle('seal-warn', !ok);
+    }
+    const sub = document.getElementById('dfs-ranking-sub');
+    if (sub) {
+      sub.textContent = `DFs individuais de dez/2025 do repositório público da SUSEP. Cobertura de ${fmtPct(rc.market_share_covered_pct, 1)} do prêmio emitido do mercado em 2025.`;
+    }
+    const note = document.getElementById('dfs-ranking-note');
+    const noText = rc.entities.filter((e) => e.status === 'PDF_SEM_TEXTO').map((e) => cleanText(e.entity_name));
+    if (note) {
+      note.textContent = `Dez rubricas por empresa: prêmios emitidos, prêmios ganhos, sinistros ocorridos, custos de aquisição, despesas administrativas, resultado financeiro, resultado operacional, lucro líquido, ativo total e patrimônio líquido. ${fmtInt(sc.BATIDO)} iguais à DF no arredondamento de R$ mil e ${fmtInt(sc.DIFERENCA_EXPLICADA)} com diferença abaixo de 0,5%, quase todas no ativo total, que a DF apresenta depois de compensações como a de tributos diferidos.${
+        noText.length ? ` Sem camada de texto na DF publicada, fora da contagem: ${noText.join(', ')}.` : ''
+      }`;
+    }
+  }
+
   function renderDfsAuditSection() {
+    renderDfsRankingCheck();
     const kpiGrid = document.getElementById('dfs-audit-kpis');
     const countEl = document.getElementById('dfs-audit-count');
     const tbody = document.getElementById('dfs-audit-tbody');

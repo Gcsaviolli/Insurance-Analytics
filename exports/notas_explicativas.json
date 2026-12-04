@@ -8,6 +8,14 @@
     "source": "docs_susep/NOTAS_EXPLICATIVAS.md#1"
   },
   {
+    "id": "global_ranking_vs_published_dfs",
+    "title": "Conferencia das 25 maiores seguradoras do ranking com as DFs publicadas (Dez/2025)",
+    "scope": "global",
+    "target": "audit_dfs_ranking",
+    "body": "As DFs individuais de 2025 das 25 maiores seguradoras por premio emitido foram baixadas do repositorio publico da SUSEP (Demonstracoes Contabeis das Supervisionadas) e conferidas em 10 rubricas cada. 24 empresas foram conferidas, com 75,16% do premio emitido do mercado. Das 240 rubricas, 230 batem com a DF no arredondamento de R$ mil, 10 tem diferenca abaixo de 0,5% (6 delas no ativo total, por compensacoes de apresentacao como a de tributos diferidos) e nenhuma diverge. O premio emitido, que define a posicao no ranking, bate nas 24. A DF da Yelum Seguros foi publicada sem camada de texto e fica fora da contagem automatica.",
+    "source": "audit/conciliar_dfs_susep.py, audit/conferencia_dfs_ranking.csv, https://www2.susep.gov.br/DemosFinanc"
+  },
+  {
     "id": "global_monthly_vs_df_validations",
     "title": "Regime de Validacao Mensal Interna vs Auditoria de DFs Publicadas (Jun e Dez)",
     "scope": "global",

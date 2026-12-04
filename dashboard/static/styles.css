@@ -2825,3 +2825,9 @@ html[data-theme="light"] .lang-toggle-btn .lang-opt.is-active { color: #fff; }
 .info-tip:focus-within .info-pop { display: block; }
 .kpi-card:has(.info-tip:hover),
 .kpi-card:has(.info-tip:focus) { overflow: visible; z-index: 30; }
+
+/* Conferência das maiores seguradoras com as DFs publicadas */
+#dfs-ranking-block { margin: 0.4rem 0 1.2rem; }
+#dfs-ranking-block .table-head-bar { padding-left: 0; padding-right: 0; }
+#dfs-ranking-table a { color: var(--violet-bright); }
+.dfs-detail-title { margin-top: 1.4rem; }
