@@ -416,3 +416,18 @@
     else document.body.prepend(strip);
   });
 })();
+
+// Celular: botão Filtros abre e fecha a barra de filtros
+(function () {
+  function bindMobileFilters() {
+    const btn = document.getElementById('btn-mobile-filters');
+    const bar = document.getElementById('top-command-bar');
+    if (!btn || !bar) return;
+    btn.addEventListener('click', () => {
+      const open = bar.classList.toggle('filters-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindMobileFilters);
+  else bindMobileFilters();
+})();
