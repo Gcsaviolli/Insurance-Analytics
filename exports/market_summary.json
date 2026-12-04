@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-12-02T19:13:03.512408+00:00",
+    "generated_at": "2026-12-04T19:30:41.835847+00:00",
     "country_code": "BR",
     "regulator": "SUSEP",
     "currency": "BRL",
@@ -18,7 +18,7 @@
     "total_liabilities": 2401374511556.1,
     "total_equity": 167695312260.86,
     "net_income": 3968510786.58,
-    "direct_premiums": 17872669654.93,
+    "direct_premiums": 19635068825.88,
     "pla": 102653986165.74,
     "cmr": 49630446006.6
   },
@@ -30,7 +30,7 @@
       "total_liabilities": 826611489777.49,
       "total_equity": 91542761757.01,
       "net_income": 1565757196.92,
-      "direct_premiums": 7319156330.92,
+      "direct_premiums": 7645349316.42,
       "pla": 53374350291.11,
       "cmr": 0.0
     },
@@ -41,7 +41,7 @@
       "total_liabilities": 836929629985.04,
       "total_equity": 91800243921.66,
       "net_income": 1533381959.51,
-      "direct_premiums": 7762557434.72,
+      "direct_premiums": 8117877913.39,
       "pla": 54880778959.02,
       "cmr": 0.0
     },
@@ -52,7 +52,7 @@
       "total_liabilities": 847669868332.52,
       "total_equity": 92335499554.55,
       "net_income": 2356808043.9,
-      "direct_premiums": 8998998002.23,
+      "direct_premiums": 9364232712.18,
       "pla": 60187649986.12,
       "cmr": 30468589683.64
     },
@@ -63,7 +63,7 @@
       "total_liabilities": 859334397350.45,
       "total_equity": 94785871212.32,
       "net_income": 1874527427.55,
-      "direct_premiums": 8164586303.64,
+      "direct_premiums": 8504356222.55,
       "pla": 61754097715.41,
       "cmr": 30341640366.86
     },
@@ -74,7 +74,7 @@
       "total_liabilities": 869665690421.81,
       "total_equity": 96858964485.53,
       "net_income": 1489745854.92,
-      "direct_premiums": 7022208916.73,
+      "direct_premiums": 7344574852.55,
       "pla": 62432565019.29,
       "cmr": 30267164318.04
     },
@@ -85,7 +85,7 @@
       "total_liabilities": 883663228048.48,
       "total_equity": 95570826631.88,
       "net_income": 1724389098.83,
-      "direct_premiums": 8404161764.01,
+      "direct_premiums": 8864870347.54,
       "pla": 60979836714.18,
       "cmr": 30214654881.69
     },
@@ -96,7 +96,7 @@
       "total_liabilities": 888821351635.57,
       "total_equity": 95122885843.52,
       "net_income": 1385271662.36,
-      "direct_premiums": 7448798096.89,
+      "direct_premiums": 7786570368.94,
       "pla": 60610655849.62,
       "cmr": 30381242087.56
     },
@@ -107,7 +107,7 @@
       "total_liabilities": 895922850581.51,
       "total_equity": 95572953786.64,
       "net_income": 1490172641.49,
-      "direct_premiums": 8365389340.81,
+      "direct_premiums": 8837866428.53,
       "pla": 60976997912.4,
       "cmr": 30290115080.28
     },
@@ -118,7 +118,7 @@
       "total_liabilities": 906142390271.97,
       "total_equity": 95169832432.83,
       "net_income": 1500046784.66,
-      "direct_premiums": 8709085784.25,
+      "direct_premiums": 9145637832.13,
       "pla": 61769153795.38,
       "cmr": 31038028539.86
     },
@@ -129,7 +129,7 @@
       "total_liabilities": 920908606827.97,
       "total_equity": 99073721216.05,
       "net_income": 1830945288.13,
-      "direct_premiums": 8510276033.79,
+      "direct_premiums": 8937725952.08,
       "pla": 63783362518.68,
       "cmr": 30944558794.3
     },
@@ -140,7 +140,7 @@
       "total_liabilities": 934239023678.95,
       "total_equity": 100762207898.54,
       "net_income": 1492698798.81,
-      "direct_premiums": 8813403993.53,
+      "direct_premiums": 9245765791.1,
       "pla": 64916840759.39,
       "cmr": 30993000095.81
     },
@@ -151,7 +151,7 @@
       "total_liabilities": 946369356823.59,
       "total_equity": 102529165707.4,
       "net_income": 1620262102.7,
-      "direct_premiums": 7977976390.79,
+      "direct_premiums": 8388693359.92,
       "pla": 66013307492.91,
       "cmr": 31014244542.7
     },
@@ -162,7 +162,7 @@
       "total_liabilities": 958738308589.4,
       "total_equity": 102925804371.67,
       "net_income": 1634804172.81,
-      "direct_premiums": 8439562945.72,
+      "direct_premiums": 8815477355.83,
       "pla": 66206971300.92,
       "cmr": 31074693852.44
     },
@@ -173,7 +173,7 @@
       "total_liabilities": 965897413163.05,
       "total_equity": 103169859070.26,
       "net_income": 1688147911.12,
-      "direct_premiums": 7977229740.73,
+      "direct_premiums": 8361606338.58,
       "pla": 66429866657.93,
       "cmr": 31100531063.16
     },
@@ -184,7 +184,7 @@
       "total_liabilities": 974922531693.43,
       "total_equity": 99300253187.38,
       "net_income": 2481488054.03,
-      "direct_premiums": 9127555722.65,
+      "direct_premiums": 9512519184.75,
       "pla": 65487596886.57,
       "cmr": 29210999961.19
     },
@@ -195,7 +195,7 @@
       "total_liabilities": 981096804424.26,
       "total_equity": 101822305990.8,
       "net_income": 1860171647.0,
-      "direct_premiums": 8656211918.98,
+      "direct_premiums": 9029201178.16,
       "pla": 66966548061.17,
       "cmr": 29442993260.03
     },
@@ -206,7 +206,7 @@
       "total_liabilities": 990598995152.58,
       "total_equity": 99828154150.03,
       "net_income": 1606921128.54,
-      "direct_premiums": 7559943574.4,
+      "direct_premiums": 7953731581.43,
       "pla": 65200795746.75,
       "cmr": 29444227417.34
     },
@@ -217,7 +217,7 @@
       "total_liabilities": 1004824265902.36,
       "total_equity": 97371502747.94,
       "net_income": 1732994000.67,
-      "direct_premiums": 8627483317.24,
+      "direct_premiums": 9043549110.37,
       "pla": 63965345642.12,
       "cmr": 29460973939.55
     },
@@ -228,7 +228,7 @@
       "total_liabilities": 1012226601830.89,
       "total_equity": 98608801416.31,
       "net_income": 1491459674.44,
-      "direct_premiums": 8370830580.15,
+      "direct_premiums": 8806258815.93,
       "pla": 64100077969.66,
       "cmr": 29476340323.59
     },
@@ -239,7 +239,7 @@
       "total_liabilities": 1015915008133.38,
       "total_equity": 93170446434.23,
       "net_income": 1558500175.91,
-      "direct_premiums": 8842666821.95,
+      "direct_premiums": 9261017399.92,
       "pla": 61007696527.2,
       "cmr": 29570202658.97
     },
@@ -250,7 +250,7 @@
       "total_liabilities": 1022460188193.95,
       "total_equity": 91678809489.9,
       "net_income": 2767136138.11,
-      "direct_premiums": 9007016562.78,
+      "direct_premiums": 9441214843.95,
       "pla": 59088650442.42,
       "cmr": 29311804054.7
     },
@@ -261,7 +261,7 @@
       "total_liabilities": 1032168358513.75,
       "total_equity": 93871571845.13,
       "net_income": 1725694457.49,
-      "direct_premiums": 9213463038.04,
+      "direct_premiums": 9669489789.59,
       "pla": 60282860034.53,
       "cmr": 29423421342.33
     },
@@ -272,7 +272,7 @@
       "total_liabilities": 1033930382170.13,
       "total_equity": 93761105964.26,
       "net_income": 1637700267.08,
-      "direct_premiums": 9415512519.5,
+      "direct_premiums": 9870996717.15,
       "pla": 60214006407.9,
       "cmr": 29437248096.81
     },
@@ -283,7 +283,7 @@
       "total_liabilities": 1040916126358.74,
       "total_equity": 95599934441.21,
       "net_income": 2056852060.51,
-      "direct_premiums": 8561144304.18,
+      "direct_premiums": 9008312404.05,
       "pla": 61632624456.18,
       "cmr": 29502560099.05
     },
@@ -294,7 +294,7 @@
       "total_liabilities": 1050895570990.09,
       "total_equity": 99560849446.7,
       "net_income": 1923464640.68,
-      "direct_premiums": 8845700682.2,
+      "direct_premiums": 9342115114.38,
       "pla": 64582950262.8,
       "cmr": 29503848325.9
     },
@@ -305,7 +305,7 @@
       "total_liabilities": 1060444989490.73,
       "total_equity": 100601289543.0,
       "net_income": 1357761384.68,
-      "direct_premiums": 8615822028.46,
+      "direct_premiums": 9105737979.23,
       "pla": 65407544895.04,
       "cmr": 29494699542.34
     },
@@ -316,7 +316,7 @@
       "total_liabilities": 1070624735942.32,
       "total_equity": 96544607663.45,
       "net_income": 2270047097.91,
-      "direct_premiums": 9369106014.07,
+      "direct_premiums": 9839333680.36,
       "pla": 61128141015.9,
       "cmr": 30655297031.48
     },
@@ -327,7 +327,7 @@
       "total_liabilities": 1080584830771.72,
       "total_equity": 99773218758.9,
       "net_income": 1904453535.2,
-      "direct_premiums": 8955670033.77,
+      "direct_premiums": 9407234149.12,
       "pla": 62913499008.69,
       "cmr": 30625432860.77
     },
@@ -338,7 +338,7 @@
       "total_liabilities": 1088344511975.31,
       "total_equity": 101187389834.91,
       "net_income": 1901978829.74,
-      "direct_premiums": 8631822616.8,
+      "direct_premiums": 9114741419.07,
       "pla": 63794041890.58,
       "cmr": 30688089145.82
     },
@@ -349,7 +349,7 @@
       "total_liabilities": 1101546377028.5,
       "total_equity": 97009485844.21,
       "net_income": 2396987664.85,
-      "direct_premiums": 8955430050.7,
+      "direct_premiums": 9336950352.82,
       "pla": 61427253454.11,
       "cmr": 30696277557.08
     },
@@ -360,7 +360,7 @@
       "total_liabilities": 1109108903066.65,
       "total_equity": 99058517584.87,
       "net_income": 2094743257.89,
-      "direct_premiums": 9082546991.72,
+      "direct_premiums": 9756243028.63,
       "pla": 62688401722.0,
       "cmr": 30929970992.32
     },
@@ -371,7 +371,7 @@
       "total_liabilities": 1120524235234.17,
       "total_equity": 105208622859.87,
       "net_income": 1928533351.43,
-      "direct_premiums": 9533197018.96,
+      "direct_premiums": 10140472631.34,
       "pla": 65907221773.75,
       "cmr": 30962513307.8
     },
@@ -382,7 +382,7 @@
       "total_liabilities": 1134518992086.21,
       "total_equity": 109007855693.37,
       "net_income": 2180295420.71,
-      "direct_premiums": 9071340376.83,
+      "direct_premiums": 9714395769.9,
       "pla": 70904493286.39,
       "cmr": 32728262036.09
     },
@@ -393,7 +393,7 @@
       "total_liabilities": 1144512543531.77,
       "total_equity": 111241629664.77,
       "net_income": 2073590438.14,
-      "direct_premiums": 10172586527.86,
+      "direct_premiums": 10794018811.49,
       "pla": 72260091978.65,
       "cmr": 32732571975.11
     },
@@ -404,7 +404,7 @@
       "total_liabilities": 1153076765057.72,
       "total_equity": 111752161598.96,
       "net_income": 1687535535.67,
-      "direct_premiums": 9740753977.63,
+      "direct_premiums": 10435793273.05,
       "pla": 72761248108.37,
       "cmr": 32733424341.65
     },
@@ -415,7 +415,7 @@
       "total_liabilities": 1166210076947.73,
       "total_equity": 115184519631.75,
       "net_income": 2413694890.76,
-      "direct_premiums": 8887988439.03,
+      "direct_premiums": 9514462770.64,
       "pla": 74835057543.0,
       "cmr": 32730277961.81
     },
@@ -426,7 +426,7 @@
       "total_liabilities": 1180669939729.93,
       "total_equity": 112198392632.81,
       "net_income": 2221109968.71,
-      "direct_premiums": 9520723040.42,
+      "direct_premiums": 10152056621.05,
       "pla": 73062164449.32,
       "cmr": 32746319013.18
     },
@@ -437,7 +437,7 @@
       "total_liabilities": 1185105236768.61,
       "total_equity": 111760614796.83,
       "net_income": 1706628638.66,
-      "direct_premiums": 9083818536.74,
+      "direct_premiums": 9649056392.14,
       "pla": 73062763409.02,
       "cmr": 32422498242.12
     },
@@ -448,7 +448,7 @@
       "total_liabilities": 1202559870828.24,
       "total_equity": 106692183457.48,
       "net_income": 3722087773.11,
-      "direct_premiums": 9814432080.04,
+      "direct_premiums": 10400154586.7,
       "pla": 69478520098.86,
       "cmr": 33765856268.31
     },
@@ -459,7 +459,7 @@
       "total_liabilities": 1211209839322.63,
       "total_equity": 107998329999.5,
       "net_income": 1733359394.89,
-      "direct_premiums": 9505343365.92,
+      "direct_premiums": 10077450940.55,
       "pla": 69825355495.42,
       "cmr": 33781322628.98
     },
@@ -470,7 +470,7 @@
       "total_liabilities": 1215183071116.45,
       "total_equity": 107251305002.22,
       "net_income": 1543892528.43,
-      "direct_premiums": 8330728929.27,
+      "direct_premiums": 8901257370.41,
       "pla": 69865321933.09,
       "cmr": 33770689129.4
     },
@@ -481,7 +481,7 @@
       "total_liabilities": 1191069181186.8,
       "total_equity": 103026360181.65,
       "net_income": 1169608042.48,
-      "direct_premiums": 9424097470.11,
+      "direct_premiums": 10065396278.42,
       "pla": 67650536577.31,
       "cmr": 33806711329.76
     },
@@ -492,7 +492,7 @@
       "total_liabilities": 1198205240649.36,
       "total_equity": 105489555173.17,
       "net_income": 1922139586.92,
-      "direct_premiums": 8405604989.07,
+      "direct_premiums": 8930473257.74,
       "pla": 70397764062.93,
       "cmr": 33806711329.75
     },
@@ -503,7 +503,7 @@
       "total_liabilities": 1206936155019.94,
       "total_equity": 107787722782.32,
       "net_income": 1826789164.83,
-      "direct_premiums": 8363366969.48,
+      "direct_premiums": 8883081332.57,
       "pla": 71108811724.84,
       "cmr": 33806843347.0
     },
@@ -514,7 +514,7 @@
       "total_liabilities": 1223516052922.93,
       "total_equity": 108626970105.62,
       "net_income": 1229057629.56,
-      "direct_premiums": 9941285565.04,
+      "direct_premiums": 10560036291.45,
       "pla": 70052546192.36,
       "cmr": 33792271952.02
     },
@@ -525,7 +525,7 @@
       "total_liabilities": 1244438618295.5,
       "total_equity": 108216831148.27,
       "net_income": 1981895666.4,
-      "direct_premiums": 10701824175.39,
+      "direct_premiums": 11394544854.65,
       "pla": 72889176833.01,
       "cmr": 33813293937.29
     },
@@ -536,7 +536,7 @@
       "total_liabilities": 1251425582412.79,
       "total_equity": 108092568632.54,
       "net_income": 1394079099.19,
-      "direct_premiums": 9959418107.02,
+      "direct_premiums": 10687143843.49,
       "pla": 73345753890.87,
       "cmr": 33768990064.21
     },
@@ -547,7 +547,7 @@
       "total_liabilities": 1251547705011.93,
       "total_equity": 105776634882.05,
       "net_income": 856480343.64,
-      "direct_premiums": 10417807018.27,
+      "direct_premiums": 11108889940.0,
       "pla": 71560276759.09,
       "cmr": 33767928744.84
     },
@@ -558,7 +558,7 @@
       "total_liabilities": 1256699452677.03,
       "total_equity": 105715160211.86,
       "net_income": 1314065837.47,
-      "direct_premiums": 10650596098.95,
+      "direct_premiums": 11260825797.74,
       "pla": 71455087592.94,
       "cmr": 33767159849.53
     },
@@ -569,7 +569,7 @@
       "total_liabilities": 1269933630707.45,
       "total_equity": 107743539165.18,
       "net_income": 872464610.38,
-      "direct_premiums": 9921687726.02,
+      "direct_premiums": 10579105764.43,
       "pla": 73668112211.32,
       "cmr": 33782623615.64
     },
@@ -580,7 +580,7 @@
       "total_liabilities": 1293799316123.1,
       "total_equity": 116201832899.18,
       "net_income": 1440779037.21,
-      "direct_premiums": 10887571227.49,
+      "direct_premiums": 11537802820.56,
       "pla": 73789697082.53,
       "cmr": 36185741970.38
     },
@@ -591,7 +591,7 @@
       "total_liabilities": 1297050504839.36,
       "total_equity": 117792181995.0,
       "net_income": 1402702912.66,
-      "direct_premiums": 10323868524.45,
+      "direct_premiums": 11018802545.52,
       "pla": 71881479493.27,
       "cmr": 36179557391.8
     },
@@ -602,7 +602,7 @@
       "total_liabilities": 1296295574707.33,
       "total_equity": 116058324033.41,
       "net_income": 967492533.03,
-      "direct_premiums": 9418660553.85,
+      "direct_premiums": 10051164504.13,
       "pla": 70433997094.22,
       "cmr": 36184913680.63
     },
@@ -613,7 +613,7 @@
       "total_liabilities": 1301624907023.1,
       "total_equity": 114617910229.92,
       "net_income": 1476174540.81,
-      "direct_premiums": 10704690025.58,
+      "direct_premiums": 11456195169.13,
       "pla": 68996709067.45,
       "cmr": 36185622234.54
     },
@@ -624,7 +624,7 @@
       "total_liabilities": 1304635404263.89,
       "total_equity": 115103314205.19,
       "net_income": 359415908.84,
-      "direct_premiums": 9752146470.96,
+      "direct_premiums": 10473995372.54,
       "pla": 69207407341.12,
       "cmr": 36184805553.98
     },
@@ -635,7 +635,7 @@
       "total_liabilities": 1315645184220.1,
       "total_equity": 115778353231.65,
       "net_income": 419453552.6,
-      "direct_premiums": 10535136763.08,
+      "direct_premiums": 11216128588.53,
       "pla": 69707439134.51,
       "cmr": 36183257632.34
     },
@@ -646,7 +646,7 @@
       "total_liabilities": 1326225073078.1,
       "total_equity": 116160563885.96,
       "net_income": -289796685.84,
-      "direct_premiums": 11890489967.0,
+      "direct_premiums": 12676043762.54,
       "pla": 69662056349.63,
       "cmr": 37678071690.89
     },
@@ -657,7 +657,7 @@
       "total_liabilities": 1333911168333.84,
       "total_equity": 114938185067.67,
       "net_income": 557893667.62,
-      "direct_premiums": 11661790863.14,
+      "direct_premiums": 12432656886.6,
       "pla": 68386342607.83,
       "cmr": 37636598716.98
     },
@@ -668,7 +668,7 @@
       "total_liabilities": 1335940746773.45,
       "total_equity": 111495606222.38,
       "net_income": 775536867.74,
-      "direct_premiums": 11796978963.24,
+      "direct_premiums": 12620404273.32,
       "pla": 67572761327.77,
       "cmr": 37649317202.89
     },
@@ -679,7 +679,7 @@
       "total_liabilities": 1339518381131.46,
       "total_equity": 111178563102.04,
       "net_income": 1403740751.28,
-      "direct_premiums": 11412526441.06,
+      "direct_premiums": 12213205950.75,
       "pla": 67052318602.52,
       "cmr": 37622043678.28
     },
@@ -690,7 +690,7 @@
       "total_liabilities": 1340501438099.26,
       "total_equity": 108501892428.22,
       "net_income": 1026899352.34,
-      "direct_premiums": 11241922582.67,
+      "direct_premiums": 12030353863.12,
       "pla": 63761729107.82,
       "cmr": 37592108392.23
     },
@@ -701,7 +701,7 @@
       "total_liabilities": 1350697725029.98,
       "total_equity": 112024007374.76,
       "net_income": 1351422235.11,
-      "direct_premiums": 11148644789.9,
+      "direct_premiums": 11982569314.51,
       "pla": 66742371092.27,
       "cmr": 37565377571.33
     },
@@ -712,7 +712,7 @@
       "total_liabilities": 1367227594772.72,
       "total_equity": 110752852309.28,
       "net_income": 2889706321.18,
-      "direct_premiums": 12862169014.78,
+      "direct_premiums": 13756630119.87,
       "pla": 65237481978.83,
       "cmr": 37568047858.08
     },
@@ -723,7 +723,7 @@
       "total_liabilities": 1380625211732.43,
       "total_equity": 110872434581.91,
       "net_income": 1346282420.9,
-      "direct_premiums": 11807345794.39,
+      "direct_premiums": 12596423390.18,
       "pla": 65033301172.67,
       "cmr": 38086552569.22
     },
@@ -734,7 +734,7 @@
       "total_liabilities": 1394591224365.67,
       "total_equity": 111819776229.89,
       "net_income": 1208880890.78,
-      "direct_premiums": 11319040839.97,
+      "direct_premiums": 12119573682.81,
       "pla": 65860273941.44,
       "cmr": 38553102876.91
     },
@@ -745,7 +745,7 @@
       "total_liabilities": 1411591742876.1,
       "total_equity": 113890505685.05,
       "net_income": 2015805436.68,
-      "direct_premiums": 12094522123.41,
+      "direct_premiums": 13041337563.32,
       "pla": 67296878402.79,
       "cmr": 38836692647.94
     },
@@ -756,7 +756,7 @@
       "total_liabilities": 1420954790023.45,
       "total_equity": 113895042610.29,
       "net_income": 1324546237.03,
-      "direct_premiums": 11582734013.03,
+      "direct_premiums": 12435459841.19,
       "pla": 66806323637.99,
       "cmr": 39267028729.65
     },
@@ -767,7 +767,7 @@
       "total_liabilities": 1436008156051.43,
       "total_equity": 116295136803.55,
       "net_income": 1946425405.19,
-      "direct_premiums": 13241817657.47,
+      "direct_premiums": 14183378563.39,
       "pla": 68198466096.85,
       "cmr": 39684270335.4
     },
@@ -778,7 +778,7 @@
       "total_liabilities": 1450462094318.62,
       "total_equity": 117662742844.98,
       "net_income": 2034196759.64,
-      "direct_premiums": 14693083333.01,
+      "direct_premiums": 15601763366.43,
       "pla": 69563341166.55,
       "cmr": 40328625901.83
     },
@@ -789,7 +789,7 @@
       "total_liabilities": 1466035666545.1,
       "total_equity": 119445121771.97,
       "net_income": 1759113900.46,
-      "direct_premiums": 14078891396.91,
+      "direct_premiums": 14938106585.04,
       "pla": 70865294263.96,
       "cmr": 40776234058.09
     },
@@ -800,7 +800,7 @@
       "total_liabilities": 1486133431202.64,
       "total_equity": 120838501180.6,
       "net_income": 1920696665.99,
-      "direct_premiums": 15317085458.35,
+      "direct_premiums": 16333141603.34,
       "pla": 72054945376.45,
       "cmr": 41015281298.92
     },
@@ -811,7 +811,7 @@
       "total_liabilities": 1504884288106.67,
       "total_equity": 123227139462.29,
       "net_income": 1981437587.72,
-      "direct_premiums": 14497643066.36,
+      "direct_premiums": 15498727235.07,
       "pla": 74077161617.61,
       "cmr": 41523418587.26
     },
@@ -822,7 +822,7 @@
       "total_liabilities": 1524811646773.8,
       "total_equity": 125265664284.03,
       "net_income": 2555443670.65,
-      "direct_premiums": 14038290708.35,
+      "direct_premiums": 14995916543.01,
       "pla": 75695603589.27,
       "cmr": 41770698308.36
     },
@@ -833,7 +833,7 @@
       "total_liabilities": 1530543701384.19,
       "total_equity": 125665009780.53,
       "net_income": 2437172066.46,
-      "direct_premiums": 13396504885.44,
+      "direct_premiums": 14408189633.95,
       "pla": 76219831798.0,
       "cmr": 42183845796.73
     },
@@ -844,7 +844,7 @@
       "total_liabilities": 1545110914865.85,
       "total_equity": 122588063427.9,
       "net_income": 3747372904.43,
-      "direct_premiums": 14963510977.02,
+      "direct_premiums": 15937442091.69,
       "pla": 72930600273.71,
       "cmr": 41827080749.23
     },
@@ -855,7 +855,7 @@
       "total_liabilities": 1560671754973.13,
       "total_equity": 124880492593.81,
       "net_income": 2933257926.45,
-      "direct_premiums": 14148621071.97,
+      "direct_premiums": 15086130294.18,
       "pla": 74912776980.69,
       "cmr": 43648144559.18
     },
@@ -866,7 +866,7 @@
       "total_liabilities": 1569559977446.19,
       "total_equity": 126758577921.77,
       "net_income": 2552991131.97,
-      "direct_premiums": 12688503710.2,
+      "direct_premiums": 13574583673.98,
       "pla": 76432210437.17,
       "cmr": 44026029913.03
     },
@@ -877,7 +877,7 @@
       "total_liabilities": 1584320145805.53,
       "total_equity": 129324629391.99,
       "net_income": 3241046948.2,
-      "direct_premiums": 14259883953.0,
+      "direct_premiums": 15295958316.17,
       "pla": 78832102864.03,
       "cmr": 44340562373.29
     },
@@ -888,7 +888,7 @@
       "total_liabilities": 1596080754183.73,
       "total_equity": 128723981295.43,
       "net_income": 3119508930.55,
-      "direct_premiums": 12709831378.5,
+      "direct_premiums": 13634613842.07,
       "pla": 80258774506.86,
       "cmr": 44694968737.73
     },
@@ -899,7 +899,7 @@
       "total_liabilities": 1613668374853.71,
       "total_equity": 133808057542.86,
       "net_income": 3508845971.08,
-      "direct_premiums": 14735387630.53,
+      "direct_premiums": 15782565579.43,
       "pla": 83576770757.81,
       "cmr": 44658744208.38
     },
@@ -910,7 +910,7 @@
       "total_liabilities": 1636888573481.66,
       "total_equity": 137038616138.28,
       "net_income": 3449618322.48,
-      "direct_premiums": 15882368590.66,
+      "direct_premiums": 16939493429.42,
       "pla": 89349970130.08,
       "cmr": 44722408499.34
     },
@@ -921,7 +921,7 @@
       "total_liabilities": 1660940801702.9,
       "total_equity": 139286738678.36,
       "net_income": 3528720429.22,
-      "direct_premiums": 14828036269.68,
+      "direct_premiums": 15903650666.91,
       "pla": 91168654122.1,
       "cmr": 44669298367.41
     },
@@ -932,7 +932,7 @@
       "total_liabilities": 1681076537700.15,
       "total_equity": 142347427476.75,
       "net_income": 4143795136.51,
-      "direct_premiums": 16358567764.15,
+      "direct_premiums": 17508443614.28,
       "pla": 93042665361.8,
       "cmr": 44696690792.87
     },
@@ -943,7 +943,7 @@
       "total_liabilities": 1696194298319.29,
       "total_equity": 141019157013.67,
       "net_income": 3292260926.01,
-      "direct_premiums": 14691886592.92,
+      "direct_premiums": 15859354961.34,
       "pla": 91366476370.4,
       "cmr": 44790547499.29
     },
@@ -954,7 +954,7 @@
       "total_liabilities": 1709882974826.4,
       "total_equity": 142439864074.13,
       "net_income": 3293187463.68,
-      "direct_premiums": 14729162096.75,
+      "direct_premiums": 16013308700.34,
       "pla": 91605190147.52,
       "cmr": 44938115365.07
     },
@@ -965,7 +965,7 @@
       "total_liabilities": 1732812282789.04,
       "total_equity": 150432325032.17,
       "net_income": 3568080076.52,
-      "direct_premiums": 14366534471.55,
+      "direct_premiums": 15582157036.1,
       "pla": 94501322029.92,
       "cmr": 45104550088.31
     },
@@ -976,7 +976,7 @@
       "total_liabilities": 1749329979795.16,
       "total_equity": 147370843308.58,
       "net_income": 4164770466.06,
-      "direct_premiums": 16008213833.86,
+      "direct_premiums": 17216843723.58,
       "pla": 91924213172.74,
       "cmr": 45431234212.0
     },
@@ -987,7 +987,7 @@
       "total_liabilities": 1768888204205.84,
       "total_equity": 147689290887.85,
       "net_income": 2977931575.93,
-      "direct_premiums": 15461274357.6,
+      "direct_premiums": 16638323966.47,
       "pla": 91042354221.7,
       "cmr": 45473964537.95
     },
@@ -998,7 +998,7 @@
       "total_liabilities": 1782914886929.82,
       "total_equity": 149066603283.57,
       "net_income": 3264669842.75,
-      "direct_premiums": 14288761051.16,
+      "direct_premiums": 15504612244.85,
       "pla": 92392909177.48,
       "cmr": 45653271788.83
     },
@@ -1009,7 +1009,7 @@
       "total_liabilities": 1800364899068.94,
       "total_equity": 148362185335.42,
       "net_income": 3576961816.23,
-      "direct_premiums": 14767002454.35,
+      "direct_premiums": 16025814562.53,
       "pla": 91329679184.95,
       "cmr": 45777196473.69
     },
@@ -1020,7 +1020,7 @@
       "total_liabilities": 1809329371912.23,
       "total_equity": 147420433202.74,
       "net_income": 2862512932.17,
-      "direct_premiums": 15105744112.12,
+      "direct_premiums": 16402082022.88,
       "pla": 89856609692.47,
       "cmr": 45770991593.08
     },
@@ -1031,7 +1031,7 @@
       "total_liabilities": 1830149049706.99,
       "total_equity": 148308354148.21,
       "net_income": 2678501771.3,
-      "direct_premiums": 15635682796.95,
+      "direct_premiums": 16936731995.91,
       "pla": 91769851768.22,
       "cmr": 46122461979.6
     },
@@ -1042,7 +1042,7 @@
       "total_liabilities": 1854518661546.45,
       "total_equity": 147298271132.91,
       "net_income": 3750390057.83,
-      "direct_premiums": 16462857661.06,
+      "direct_premiums": 17719172810.24,
       "pla": 88618301338.17,
       "cmr": 45927102520.04
     },
@@ -1053,7 +1053,7 @@
       "total_liabilities": 1884322785614.72,
       "total_equity": 148788953283.15,
       "net_income": 3624529804.97,
-      "direct_premiums": 17342976592.95,
+      "direct_premiums": 18744892803.54,
       "pla": 90254044750.9,
       "cmr": 46226034742.28
     },
@@ -1064,7 +1064,7 @@
       "total_liabilities": 1905470810432.19,
       "total_equity": 149268465056.96,
       "net_income": 3397975596.34,
-      "direct_premiums": 16798644273.04,
+      "direct_premiums": 18128204204.12,
       "pla": 91322748634.92,
       "cmr": 46420485725.13
     },
@@ -1075,7 +1075,7 @@
       "total_liabilities": 1920013434881.81,
       "total_equity": 146639392625.54,
       "net_income": 3630396765.27,
-      "direct_premiums": 15995666680.75,
+      "direct_premiums": 17463668186.44,
       "pla": 89010191177.74,
       "cmr": 46408173307.4
     },
@@ -1086,7 +1086,7 @@
       "total_liabilities": 1938401210828.23,
       "total_equity": 146984576831.15,
       "net_income": 3610093899.74,
-      "direct_premiums": 17046370108.85,
+      "direct_premiums": 18571242670.63,
       "pla": 88828550711.95,
       "cmr": 46623977249.65
     },
@@ -1097,7 +1097,7 @@
       "total_liabilities": 1953779893797.64,
       "total_equity": 148307532573.19,
       "net_income": 3617755260.61,
-      "direct_premiums": 15239274661.96,
+      "direct_premiums": 16624678491.63,
       "pla": 89395900775.83,
       "cmr": 46877034153.33
     },
@@ -1108,7 +1108,7 @@
       "total_liabilities": 1962934782000.58,
       "total_equity": 142797484900.46,
       "net_income": 3760453023.28,
-      "direct_premiums": 17372229215.23,
+      "direct_premiums": 18837589635.21,
       "pla": 80012075892.68,
       "cmr": 46254293112.5
     },
@@ -1119,7 +1119,7 @@
       "total_liabilities": 1980937166978.25,
       "total_equity": 145381119456.09,
       "net_income": 2893312815.21,
-      "direct_premiums": 16559000530.92,
+      "direct_premiums": 17867108853.27,
       "pla": 82160933304.25,
       "cmr": 46421064927.39
     },
@@ -1130,7 +1130,7 @@
       "total_liabilities": 1997429597498.37,
       "total_equity": 146858722421.16,
       "net_income": 3083548985.99,
-      "direct_premiums": 15819748721.79,
+      "direct_premiums": 17251308421.94,
       "pla": 83285694974.62,
       "cmr": 46680828894.63
     },
@@ -1141,7 +1141,7 @@
       "total_liabilities": 2016946520689.36,
       "total_equity": 146802305883.68,
       "net_income": 4285314376.36,
-      "direct_premiums": 15822027656.66,
+      "direct_premiums": 17219084755.51,
       "pla": 84036753163.78,
       "cmr": 46924946012.58
     },
@@ -1152,7 +1152,7 @@
       "total_liabilities": 2038378277265.24,
       "total_equity": 149309096090.27,
       "net_income": 3585214033.12,
-      "direct_premiums": 16482445143.28,
+      "direct_premiums": 17952387549.65,
       "pla": 86859997067.26,
       "cmr": 47036178103.44
     },
@@ -1163,7 +1163,7 @@
       "total_liabilities": 2061146268009.02,
       "total_equity": 153140433980.89,
       "net_income": 3589448904.13,
-      "direct_premiums": 16537236298.61,
+      "direct_premiums": 17974303904.53,
       "pla": 90205224841.74,
       "cmr": 47138591007.96
     },
@@ -1174,7 +1174,7 @@
       "total_liabilities": 2080918500447.05,
       "total_equity": 154071368447.41,
       "net_income": 4025457490.16,
-      "direct_premiums": 17604050199.4,
+      "direct_premiums": 19155910573.62,
       "pla": 92737106890.57,
       "cmr": 47620052863.43
     },
@@ -1185,7 +1185,7 @@
       "total_liabilities": 2106838974658.12,
       "total_equity": 155836815174.59,
       "net_income": 3806864495.24,
-      "direct_premiums": 17731821685.81,
+      "direct_premiums": 19272967890.28,
       "pla": 93029143679.81,
       "cmr": 47670926866.97
     },
@@ -1196,7 +1196,7 @@
       "total_liabilities": 2124257419683.81,
       "total_equity": 157662141606.02,
       "net_income": 3893725011.57,
-      "direct_premiums": 17373192900.74,
+      "direct_premiums": 19007379680.7,
       "pla": 95010631679.94,
       "cmr": 47821681351.12
     },
@@ -1207,7 +1207,7 @@
       "total_liabilities": 2144508732273.85,
       "total_equity": 157179638103.16,
       "net_income": 3337112647.52,
-      "direct_premiums": 17341163367.33,
+      "direct_premiums": 19074888791.35,
       "pla": 94485333170.32,
       "cmr": 47941890802.41
     },
@@ -1218,7 +1218,7 @@
       "total_liabilities": 2164419043610.48,
       "total_equity": 159535630871.92,
       "net_income": 3926419552.88,
-      "direct_premiums": 18063678679.29,
+      "direct_premiums": 19802267334.33,
       "pla": 96568178367.66,
       "cmr": 48082245661.42
     },
@@ -1229,7 +1229,7 @@
       "total_liabilities": 2184761669999.24,
       "total_equity": 161325780175.14,
       "net_income": 3722534744.85,
-      "direct_premiums": 16257258666.39,
+      "direct_premiums": 17795944272.57,
       "pla": 98890694911.62,
       "cmr": 48261343042.38
     },
@@ -1240,7 +1240,7 @@
       "total_liabilities": 2209100614207.56,
       "total_equity": 152714022465.2,
       "net_income": 5122332857.35,
-      "direct_premiums": 19392175139.68,
+      "direct_premiums": 21174360081.4,
       "pla": 91457512960.04,
       "cmr": 48079685742.14
     },
@@ -1251,7 +1251,7 @@
       "total_liabilities": 2232424176688.21,
       "total_equity": 155861244545.62,
       "net_income": 3902955533.35,
-      "direct_premiums": 17084575300.15,
+      "direct_premiums": 18541539233.91,
       "pla": 93871652897.35,
       "cmr": 48353566062.97
     },
@@ -1262,7 +1262,7 @@
       "total_liabilities": 2253048148041.0,
       "total_equity": 157180117341.67,
       "net_income": 3652415855.03,
-      "direct_premiums": 16118005066.45,
+      "direct_premiums": 17607176969.31,
       "pla": 95512134029.81,
       "cmr": 48552533312.54
     },
@@ -1273,7 +1273,7 @@
       "total_liabilities": 2267906111155.55,
       "total_equity": 155855366450.79,
       "net_income": 4186294553.77,
-      "direct_premiums": 18185071263.53,
+      "direct_premiums": 19924135282.32,
       "pla": 93207715884.76,
       "cmr": 48555437413.37
     },
@@ -1284,7 +1284,7 @@
       "total_liabilities": 2288199273479.57,
       "total_equity": 158726943398.17,
       "net_income": 4255642951.74,
-      "direct_premiums": 17295469287.98,
+      "direct_premiums": 18978117411.21,
       "pla": 96124187902.87,
       "cmr": 48812258335.51
     },
@@ -1295,7 +1295,7 @@
       "total_liabilities": 2306215877807.69,
       "total_equity": 160461097662.39,
       "net_income": 3698706728.15,
-      "direct_premiums": 17319219852.84,
+      "direct_premiums": 18957593432.13,
       "pla": 97236561605.19,
       "cmr": 48914995063.86
     },
@@ -1306,7 +1306,7 @@
       "total_liabilities": 2325186477160.39,
       "total_equity": 160785154720.36,
       "net_income": 4089028265.89,
-      "direct_premiums": 18631052533.77,
+      "direct_premiums": 20385206980.79,
       "pla": 95046311500.86,
       "cmr": 48975374176.36
     },
@@ -1317,7 +1317,7 @@
       "total_liabilities": 2350999785820.19,
       "total_equity": 163444928191.98,
       "net_income": 3455028179.0,
-      "direct_premiums": 18563845552.07,
+      "direct_premiums": 20275788107.43,
       "pla": 97103164544.35,
       "cmr": 49128076391.08
     },
@@ -1328,7 +1328,7 @@
       "total_liabilities": 2378302282074.01,
       "total_equity": 166016448400.71,
       "net_income": 3724357222.71,
-      "direct_premiums": 18270355205.08,
+      "direct_premiums": 19989567375.94,
       "pla": 99714554146.84,
       "cmr": 49396392026.93
     },
@@ -1339,7 +1339,7 @@
       "total_liabilities": 2401374511556.1,
       "total_equity": 167695312260.86,
       "net_income": 3968510786.58,
-      "direct_premiums": 17872669654.93,
+      "direct_premiums": 19635068825.88,
       "pla": 102653986165.74,
       "cmr": 49630446006.6
     }

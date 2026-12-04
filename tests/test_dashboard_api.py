@@ -133,7 +133,7 @@ def test_api_overview_pure_basis_dre_ladder_and_roi(live_api: str) -> None:
     assert kg["is_df_audit_base"] is True
 
     # Pure Gross rule: Gross Contribution Margin = 59.49B (30.67%), Gross Combined = 69.33%
-    assert kg["issued_premium"] == pytest.approx(204_983_798_989.90, rel=1e-4)
+    assert kg["issued_premium"] == pytest.approx(223_547_912_109.15, rel=1e-4)  # com prêmio em capitalização sem VGBL (Nota 2026-12)
     assert kg["contribution_margin"] == pytest.approx(59_490_000_000.0, rel=2e-3)
     assert kg["contribution_margin_pct"] == pytest.approx(30.67, abs=0.05)
     assert kg["combined_ratio_pct"] == pytest.approx(69.33, abs=0.05)
@@ -164,7 +164,7 @@ def test_api_overview_pure_basis_dre_ladder_and_roi(live_api: str) -> None:
 
     kn = ov_net["kpis"]
     assert kn["basis"] == "net"
-    assert kn["issued_premium"] == pytest.approx(175_770_000_000.0, rel=5e-3)
+    assert kn["issued_premium"] == pytest.approx(194_335_637_917.55, rel=5e-3)
     assert kn["contribution_margin"] == pytest.approx(48_670_000_000.0, rel=2e-3)
     assert kn["contribution_margin_pct"] == pytest.approx(29.10, abs=0.05)
     assert kn["combined_ratio_pct"] == pytest.approx(70.90, abs=0.05)
@@ -231,7 +231,7 @@ def test_api_validations_df_base_vs_intermediate_month(live_api: str) -> None:
     assert st_sep == 200
     assert val_sep["is_df_audit_base"] is False
     assert val_sep["df_audit_status"]["banner_type"] == "informational_intermediate_month"
-    assert "Junho" in val_sep["df_audit_status"]["message"]
+    assert "junho" in val_sep["df_audit_status"]["message"].lower()
     assert "—" not in val_sep["df_audit_status"]["message"]
 
 

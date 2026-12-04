@@ -19,7 +19,7 @@ Para evitar qualquer ambiguidade conceitual entre estatisticas tecnicas por ramo
 No nivel de ramo de seguro (`gold_lob_monthly`, `gold_lob_yearly` e `gold_lob_reference_periods`), nao ha rateio de despesas administrativas, tributos corporativos ou resultado financeiro. O resultado apurado por ramo denomina-se **Margem de Contribuicao** (mantendo `underwriting_result` apenas como alias técnico retrocompativel) e estrutura-se em uma ponte pura de 3 colunas para que a visao Bruta jamais misture efeitos pos-resseguro:
 
 1. **Coluna 1 - Base Bruta (`Gross`, 100% pre-resseguro)**:
-   - **Premio Emitido Bruto (`gross_issued_premium`, `cmpid 12009`)**: producao direta somada a cosseguro aceito e variacao de RVNE, antes de qualquer cessao de resseguro.
+   - **Premio Emitido Bruto (`gross_issued_premium`, `cmpid 12009` + capitalizacao)**: producao direta somada a cosseguro aceito e variacao de RVNE, antes de qualquer cessao de resseguro. Desde a Nota 6 (dez/2026) inclui tambem `premio_emitido_cap` (premio emitido em regime de capitalizacao) fora dos ramos de VGBL (`0992`, `0994`, `1392`), mesma regra do Painel de Inteligencia da SUSEP. A parcela fica em `issued_premium_cap_included`.
    - **Premio Ganho Bruto (`gross_earned_premium`, `cmpid 12181`)**: premio emitido bruto ajustado pela variacao das provisoes tecnicas de premios (PPNG e RVNE).
    - **Sinistros Ocorridos Brutos (`gross_incurred_claims`, `cmpid 12216`)**: indenizacoes avisadas, despesas com sinistros, variacao de PSL/IBNR/IBNER e salvados/ressarcidos antes de recuperacoes de resseguro.
    - **Custos de Aquisicao (`gross_commission_expense`, `cmpid 12478`)**: comissoes de corretagem, agenciamento e variacao de DAC.
@@ -32,7 +32,7 @@ No nivel de ramo de seguro (`gold_lob_monthly`, `gold_lob_yearly` e `gold_lob_re
    - **Impacto Liquido de Resseguro (`reinsurance_net_impact`)**: `ceded_claims_recovered - ceded_earned_reinsurance_expense`.
    - **Taxa de Retencao (`retention_ratio_pct`)**: `retained_issued_premium / gross_issued_premium * 100`, tipicamente acima de 95% em carteiras massificadas (Automovel, Vida, Prestamista) e substancialmente menor em ramos de alta severidade ou catastrofe (Grandes Riscos Patrimoniais, Riscos Especiais, Garantia, Rural e Transporte Internacional).
 3. **Coluna 3 - Base Retida (`Net`, 100% pos-resseguro)**:
-   - **Premio Retido (`retained_issued_premium`, `cmpid 12045`)**: base do Market Share Retido (`net_market_share_*_pct`, somando 100,0000% por periodo e ramo).
+   - **Premio Retido (`retained_issued_premium`, `cmpid 12045` + capitalizacao)**: o `12045` nao traz a parcela de capitalizacao, que nao e cedida em resseguro e por isso entra inteira no retido (Nota 6). Base do Market Share Retido (`net_market_share_*_pct`, somando 100,0000% por periodo e ramo).
    - **Premio Ganho Retido (`net_earned_premium`)**: `gross_earned_premium - ceded_earned_reinsurance_expense`.
    - **Sinistros Retidos (`net_incurred_claims`, alinhado a `cmpid 12231`)**: `gross_incurred_claims - ceded_claims_recovered`.
    - **Margem de Contribuicao Retida (`net_contribution_margin`)**: `net_earned_premium - net_incurred_claims - gross_commission_expense - gross_other_cap_net`, que equivale algebricamente a `gross_contribution_margin + reinsurance_net_impact`.
@@ -74,14 +74,14 @@ Em **todos os meses** (inclusive competencias intermediarias como `2026-09`), a 
 
 1. **Equacao Patrimonial (`22A = 22P`)**: `Ativo Total == Passivo + Patrimonio Liquido` (55.096 de 55.663 entidade-meses historicos fechados dentro de R$ 1,00, equivalendo a 98,98% de conformidade, com 567 excecoes historicas do proprio arquivo bruto da SUSEP documentadas em `exports/accounting_audit_summary.json`).
 2. **Identidade Interna da Escada DRE (`Quadro 23`)**: `dre_technical_result + DO + DA + Tributos + Financeiro + Patrimonial == dre_operating_result` e `LAIR + IR/CSLL/Part. == dre_net_income`.
-3. **Cruzamento `Ses_seguros` x `ses_valoresmovramos`**: `issued_premium == cmpid 12009`, `12009 - 12032 == 12045` (Premio Retido) e `incurred_claims - reinsurance_revenue == cmpid 12231` (Sinistro Retido).
+3. **Cruzamento `Ses_seguros` x `ses_valoresmovramos`**: `issued_premium - issued_premium_cap_included == cmpid 12009` (a parcela de capitalizacao nao existe no VMR, ver Nota 6), `12009 - 12032 == 12045` (Premio Retido) e `incurred_claims - reinsurance_revenue == cmpid 12231` (Sinistro Retido).
 4. **Cruzamento `Ses_seguros` YTD x Bloco Seguros do `Quadro 23`**: reconciliacao direta contra as contas exclusivas de seguros do Quadro 23 (`6183` Premio Emitido, `4027` Premio Ganho, `11232` Sinistros e `11237` Custos de Aquisicao), evitando falsas diferencas com entidades de previdencia, capitalizacao ou resseguro local.
 
 ### 3.2 Reconciliacao Externa contra DFs Publicadas (`applicable_months = [6, 12]`)
 
 A reconciliacao contra Demonstracoes Financeiras publicadas em jornal ou portal de RI aplica-se **exclusivamente** aos fechamentos de **Junho (1S)** e **Dezembro (Anual)**. Em meses intermediarios (`Jan..Mai` e `Jul..Nov`), nao existe obrigacao regulatoria SUSEP de publicacao de DFs individuais auditadas, de modo que a tela `Validations` sinaliza contextualmente a nao aplicabilidade sem apontar divergencias inexistentes.
 
-Na amostra das **Top 8 seguradoras por premio emitido em 2025**, foram baixadas e verificadas com hash SHA-256 as DFs individuais oficiais de **5 companhias** (Porto Seguro Cia de Seguros Gerais, Brasilseg, Tokio Marine, Bradesco Auto/RE e Mapfre Seguros Gerais), cobrindo **R$ 72,09 bilhoes** em premios emitidos de 2025 (**35,17%** do mercado total de R$ 204,98 bilhoes). Allianz Seguros e Itau Seguros apresentaram bloqueio WAF HTTP 403 (`BLOQUEADA`) e Zurich Minas Brasil nao disponibilizou link estatico publico (`NAO_LOCALIZADA`):
+Na amostra das **Top 8 seguradoras por premio emitido em 2025**, foram baixadas e verificadas com hash SHA-256 as DFs individuais oficiais de **5 companhias** (Porto Seguro Cia de Seguros Gerais, Brasilseg, Tokio Marine, Bradesco Auto/RE e Mapfre Seguros Gerais), cobrindo **R$ 72,09 bilhoes** em premios emitidos de 2025 (**35,17%** do mercado total de R$ 204,98 bilhoes na regra anterior a Nota 6, ou 32,25% de R$ 223,55 bilhoes na regra atual). Allianz Seguros e Itau Seguros apresentaram bloqueio WAF HTTP 403 (`BLOQUEADA`) e Zurich Minas Brasil nao disponibilizou link estatico publico (`NAO_LOCALIZADA`):
 
 - **Quadro 22A, 22P e 23 vs DFs Publicadas**: **57 de 57 rubricas BATIDO (100,0%, 0 DIVERGENTE)** dentro da tolerancia de 0,5% (diferencas entre 0,00% e 0,01%, restritas ao arredondamento de R$ mil da publicacao).
 - **`Ses_seguros` vs DFs Publicadas**: **21 BATIDO** (100% em Premios Emitidos, Premios Ganhos, Sinistros Ocorridos e Custos de Aquisicao), **4 DIFERENCA_EXPLICADA** em `Resultado de Resseguro` (rubricas corporativas de resseguro nao alocadas por ramo no `Ses_seguros`) e **5 NAO_COMPARAVEL** no confronto direto entre `Margem de Contribuicao (Ses_seguros)` e `Resultado Operacional (DF)`, cuja ponte completa pelo Quadro 23 reduz o residuo a -0,02% na Porto Seguro, +0,01% na Brasilseg e +0,56% na Bradesco Auto/RE.
@@ -100,3 +100,42 @@ O warehouse mantem duas visoes complementares para os **771 codigos de entidades
 - **Tokio Marine Seguradora S.A. (`06190`, Dez/2025)**: destaca na Nota Explicativa 2 que o CPC 50 / IFRS 17 nao esta referendado pela SUSEP e registrou aumento de capital de R$ 831,4 milhoes em 31/03/2025 mediante capitalizacao de reservas de lucros.
 - **Bradesco Auto/RE Companhia de Seguros (`05312`, Dez/2025)**: efetuou reducao de capital social de R$ 150,0 milhoes em 2025 (Portaria CGRAJ/SUSEP n 2.561 de 09/06/2025), sem cancelamento de acoes, para ajuste de capital proprio excedente.
 - **Mapfre Seguros Gerais S.A. (`06238`, Jun/2026 e Balanco Dez/2025)**: teve suas demonstracoes intermediarias do 1S26 (30/06/2026) auditadas pela KPMG em 26/08/2026 em base BR GAAP SUSEP, conciliando integralmente com o Quadro 22 e o Quadro 23 do SES, assim como o balanco comparativo de 31/12/2025.
+
+## 6. Nota 2026-12: Premio em Regime de Capitalizacao e Quebra de Serie (04/12/2026)
+
+**O que mudou.** A partir de 04/12/2026 o Premio Emitido Bruto por ramo soma duas colunas da `Ses_seguros`: `premio_emitido2` (como antes) e `premio_emitido_cap` (premio emitido em regime de capitalizacao). A segunda fica de fora apenas nos ramos de acumulacao `0992`, `0994` e `1392` (VGBL, VAGP, VRGP, VRSA, VRID e VDR, inclusive run-off). A regra vale para todas as competencias desde dez/2013 (`premio_emitido2` so existe a partir dai).
+
+**Por que.** O painel subestimava o mercado de pessoas em 23,5%. Em vida individual (ramo `1391`) as seguradoras de vida e previdencia registram a maior parte do premio na coluna de capitalizacao (Prudential com 100%, Bradesco Vida e Previdencia com 93%, MetLife com 98% em 2025). O Painel de Inteligencia da SUSEP soma essa coluna e exclui so o VGBL.
+
+**Conferencia (`audit/conferir_painel_susep.py`, painel da SUSEP atualizado em 30/11/2026, R$ bilhoes, acumulado no ano):**
+
+| Competencia | Segmento | SUSEP | Regra anterior | Regra atual |
+|---|---|---:|---:|---:|
+| Dez/2025 | Pessoas | 77,587 | 59,324 (-23,5%) | 77,888 (+0,4%) |
+| Dez/2025 | Danos | 145,700 | 145,659 (0,0%) | 145,659 (0,0%) |
+| Set/2026 | Pessoas | 62,373 | 47,692 (-23,5%) | 62,646 (+0,4%) |
+| Set/2026 | Danos | 111,789 | 111,649 (-0,1%) | 111,649 (-0,1%) |
+| Set/2026 | Total | 174,161 | 159,340 (-8,5%) | 174,294 (+0,1%) |
+
+Sinistros ocorridos continuam batendo ate o real, porque a SUSEP tambem nao soma `sinistros_ocorridos_cap` aos sinistros. A sobra de +0,4% em pessoas e menor que o limite de aceite (0,5%). Os dotais (`0983`, `0986`, `1383`, `1386`) somam menos de R$ 0,5 bi por ano e ficam dentro.
+
+**O que nao muda.**
+- **Premio ganho, sinistros e sinistralidade.** O `premio_ganho` da SUSEP nao inclui a parcela de capitalizacao (o premio vai para provisao matematica). Sinistralidade, indice combinado e margem de contribuicao ficam iguais.
+- **Conciliacao interna.** O VMR `12009` e o `12045` tambem nao trazem a parcela. A conciliacao compara `issued_premium - issued_premium_cap_included` com o `12009` e continua 181 de 181 competencias batidas.
+- **DRE e auditoria de DFs.** O Quadro 23 nao muda. As cinco companhias auditadas sao de danos e nao tem premio de capitalizacao.
+
+**Premio retido.** Como o `12045` nao traz a parcela e ela nao e cedida em resseguro, o retido passa a ser `12045 + issued_premium_cap_included`. A taxa de retencao de vida individual fica perto de 99%, sem passar de 100%.
+
+**Quebra de serie.** Todos os anos desde 2014 mudam. Parcela somada ao premio emitido bruto:
+
+| Ano | Parcela (R$ bi) | Sobre o total anterior | Sobre pessoas anterior |
+|---|---:|---:|---:|
+| 2014 | 1,5 | +1,7% | +5,7% |
+| 2017 | 4,8 | +4,8% | +16,2% |
+| 2020 | 7,5 | +6,4% | +19,8% |
+| 2023 | 13,0 | +7,4% | +26,4% |
+| 2024 | 16,1 | +8,4% | +29,0% |
+| 2025 | 18,6 | +9,1% | +31,3% |
+| 2026 (ate set) | 15,0 | +9,4% | +31,4% |
+
+Como a parcela cresce mais rapido que o resto do mercado, o crescimento anual tambem sobe um pouco. Numeros publicados antes de 04/12/2026 (posts, prints e o mercado total de R$ 204,98 bi em 2025) nao sao comparaveis com os atuais (R$ 223,55 bi em 2025). No ranking de 2025, Bradesco Vida e Previdencia sobe do 13o para o 4o lugar, Prudential do 40o para o 9o e Mongeral Aegon do 32o para o 20o.

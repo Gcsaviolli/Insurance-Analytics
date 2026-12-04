@@ -2555,7 +2555,8 @@ class ReadOnlyWarehouse:
                     dre_operating_result_total,
                     dre_net_income_total,
                     max_dre_operating_ladder_residual,
-                    is_reconciled
+                    is_reconciled,
+                    seg_issued_premium_cap_included
                 FROM gold.audit_gross_reinsurance_totals
                 ORDER BY ref_anomes DESC, period_id DESC
                 """
@@ -2597,6 +2598,7 @@ class ReadOnlyWarehouse:
                     "dre_net_income_total": _num(r[26]),
                     "max_dre_operating_ladder_residual": _num(r[27], 8),
                     "is_reconciled": bool(r[28]),
+                    "seg_issued_premium_cap_included": _num(r[29]),
                 }
                 cross_periods.append(rec)
                 if rec["period_id"] == period_id:

@@ -371,6 +371,46 @@ def test_bronze_gold_and_accounting_pipeline(tmp_path: Path) -> None:
     assert audit.dre_ladder_max_residual == pytest.approx(0.0)
 
 
+def test_capitalization_premium_enters_issued_premium_except_vgbl(tmp_path: Path) -> None:
+    """premio_emitido_cap entra no prêmio emitido bruto, exceto nos ramos de VGBL (Nota 2026-12)."""
+    extract_dir = tmp_path / "extracted"
+    _create_synthetic_susep_csvs(extract_dir)
+    zeros = ";".join(["0"] * 3)  # rvne;conveniodpvat;consorciosefundos
+    with (extract_dir / "Ses_seguros.csv").open("a", encoding="cp1252") as fh:
+        # 00001, Vida individual (1391): tudo em capitalização, sem VMR -> retido pelo emitido
+        fh.write(f"202602;00001;01001;1391;0;0;0;0,00;0;0;0;0,00;300,00;0,00;0,00;0,00;0;0;{zeros}\n")
+        # 00002, Vida individual (1391): parte em premio_emitido2, parte em capitalização, com VMR
+        fh.write(f"202602;00002;01225;1391;0;0;0;100,00;0;0;0;100,00;200,00;0,00;0,00;0,00;0;0;{zeros}\n")
+        # 00001, VGBL (1392): fica fora do prêmio de seguros
+        fh.write(f"202602;00001;01001;1392;0;0;0;0,00;0;0;0;0,00;1000,00;0,00;0,00;0,00;0;0;{zeros}\n")
+    with (extract_dir / "SES_ValoresMovRamos.csv").open("a", encoding="cp1252") as fh:
+        fh.write("00002;202602;12009;91;13;100,00;1;2\n")
+        fh.write("00002;202602;12032;91;13;10,00;2;2\n")
+        fh.write("00002;202602;12045;91;13;90,00;3;2\n")
+
+    db_path = tmp_path / "warehouse" / "test.duckdb"
+    parquet_dir = tmp_path / "warehouse" / "parquet"
+    ingest_bronze_layer(extract_dir=extract_dir, db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
+    build_gold_models(db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
+
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        rows = con.execute(
+            "SELECT coenti, coramo, gross_issued_premium, issued_premium_cap_included, "
+            "retained_issued_premium, retention_ratio_pct, gross_earned_premium "
+            "FROM gold.gold_lob_monthly WHERE coramo IN ('1391', '1392') ORDER BY coramo, coenti"
+        ).fetchall()
+    assert rows == [
+        ("00001", "1391", pytest.approx(300.0), pytest.approx(300.0), pytest.approx(300.0), pytest.approx(100.0), pytest.approx(0.0)),
+        ("00002", "1391", pytest.approx(300.0), pytest.approx(200.0), pytest.approx(290.0), pytest.approx(290.0 / 3.0), pytest.approx(100.0)),
+        ("00001", "1392", pytest.approx(0.0), pytest.approx(0.0), pytest.approx(0.0), None, pytest.approx(0.0)),
+    ]
+
+    # A conciliação com o VMR 12009/12045 desconta a parcela de capitalização e continua batida.
+    audit = run_accounting_validation(db_path=db_path, tolerance=1.0)
+    assert audit.gross_reinsurance_periods_checked == 4
+    assert audit.gross_reinsurance_reconciled_periods == 4
+
+
 def test_normalize_table_name_and_cli_subcommands() -> None:
     assert normalize_table_name("SES_Balanco.csv") == "ses_balanco"
     assert normalize_table_name("LimiteRetProxVig.csv") == "limiteretproxvig"

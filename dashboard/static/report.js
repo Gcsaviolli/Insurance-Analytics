@@ -253,11 +253,11 @@
     const p = (prior && prior.kpis) || {};
     const isNet = IA().state.basis === 'net';
     const cards = [
-      kpiCard(isNet ? 'Prêmio retido' : 'Prêmio emitido', money(k.issued_premium),
+      kpiCard(isNet ? 'Prêmio emitido retido' : 'Prêmio emitido bruto', money(k.issued_premium),
         deltaPill(n(k.yoy_growth_pct), `${fmtSigned(n(k.yoy_growth_pct))} vs ano anterior`), true),
-      kpiCard('Prêmio ganho', money(k.earned_premium),
+      kpiCard(isNet ? 'Prêmio ganho retido' : 'Prêmio ganho bruto', money(k.earned_premium),
         deltaPill(yoyPct(k.earned_premium, p.earned_premium), `${fmtSigned(yoyPct(k.earned_premium, p.earned_premium))} vs ano anterior`)),
-      kpiCard('Sinistralidade', pct(k.loss_ratio_pct),
+      kpiCard(isNet ? 'Sinistralidade retida' : 'Sinistralidade bruta', pct(k.loss_ratio_pct),
         deltaPill(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct), fmtPp(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct)), false)),
       kpiCard('Índice combinado operacional', pct(k.combined_ratio_pct),
         deltaPill(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct), fmtPp(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct)), false)),
@@ -275,7 +275,7 @@
   }
 
   function trendHtml() {
-    return `${sectionOpen('rep-trend', 2, 'Tendência mensal', 'Prêmio do mês (barras) e índice combinado operacional do mês (linha).', '36 meses')}
+    return `${sectionOpen('rep-trend', 2, 'Tendência mensal', 'Prêmio emitido do mês (barras) e índice combinado operacional do mês (linha).', '36 meses')}
       <div id="chart-report-trend" class="echart-box echart-tall"></div></section>`;
   }
 
@@ -326,9 +326,10 @@
       </div></section>`;
   }
 
+  const issuedLbl = () => (IA().state.basis === 'net' ? 'Prêmio emitido retido' : 'Prêmio emitido bruto');
   const LOB_COLS = [
     ['lob', 'Ramo', false],
-    ['issued_premium', 'Prêmio', true],
+    ['issued_premium', issuedLbl, true],
     ['market_share_pct', 'Part.', true],
     ['yoy_growth_pct', '12 meses', true],
     ['loss_ratio_pct', 'Sinistr.', true],
@@ -366,7 +367,8 @@
   }
 
   function theadHtml(cols, sortKey, sortDir, attr) {
-    return cols.map(([key, label, isNum]) => {
+    return cols.map(([key, rawLabel, isNum]) => {
+      const label = typeof rawLabel === 'function' ? rawLabel() : rawLabel;
       const active = key === sortKey;
       const arrow = active ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
       return `<th class="${isNum ? 'num-col' : ''} sortable ${active ? 'is-sorted' : ''}" ${attr}="${key}">${esc(label)}${arrow}</th>`;
@@ -399,9 +401,9 @@
   function reinsHtml(ov) {
     const b = (ov.kpis && ov.kpis.reinsurance_bridge) || {};
     const rows = [
-      ['Prêmio emitido', b.gross_issued_premium, -n(b.ceded_reinsurance_premium), b.retained_issued_premium, 'money'],
-      ['Prêmio ganho', b.gross_earned_premium, -n(b.ceded_earned_reinsurance_expense), b.net_earned_premium, 'money'],
-      ['Sinistros ocorridos', b.gross_incurred_claims, -n(b.ceded_claims_recovered), b.net_incurred_claims, 'money'],
+      ['Prêmio emitido (bruto → retido)', b.gross_issued_premium, -n(b.ceded_reinsurance_premium), b.retained_issued_premium, 'money'],
+      ['Prêmio ganho (bruto → retido)', b.gross_earned_premium, -n(b.ceded_earned_reinsurance_expense), b.net_earned_premium, 'money'],
+      ['Sinistros ocorridos (brutos → retidos)', b.gross_incurred_claims, -n(b.ceded_claims_recovered), b.net_incurred_claims, 'money'],
       ['Despesa comercial', b.gross_commission_expense, null, b.gross_commission_expense, 'money'],
       ['Margem de contribuição', b.gross_contribution_margin, b.reinsurance_net_impact, b.net_contribution_margin, 'money-total'],
       ['Sinistralidade', b.gross_loss_ratio_pct, ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct), b.net_loss_ratio_pct, 'pct'],
@@ -442,7 +444,7 @@
   const RANK_COLS = [
     ['rank', '#', true],
     ['name', 'Nome', false],
-    ['issued_premium', 'Prêmio', true],
+    ['issued_premium', issuedLbl, true],
     ['market_share_pct', 'Part.', true],
     ['yoy_growth_pct', '12 meses', true],
     ['combined_ratio_pct', 'Combinado oper.', true],
@@ -536,14 +538,14 @@
         animation: false,
         grid: { left: 60, right: 60, top: 30, bottom: 40 },
         tooltip: { trigger: 'axis', backgroundColor: pal.tooltipBg, borderColor: pal.tooltipBorder, textStyle: { color: pal.text } },
-        legend: { data: ['Prêmio do mês', 'Índice combinado operacional do mês'], textStyle: { color: pal.muted }, top: 0 },
+        legend: { data: ['Prêmio emitido do mês', 'Índice combinado operacional do mês'], textStyle: { color: pal.muted }, top: 0 },
         xAxis: { type: 'category', data: rows.map((r) => ia.fmtAnomes(r.anomes)), axisLabel },
         yAxis: [
           { type: 'value', axisLabel: { ...axisLabel, formatter: (v) => `${(v / 1e9).toFixed(0)} bi` }, splitLine: { lineStyle: { color: pal.grid } } },
           { type: 'value', axisLabel: { ...axisLabel, formatter: '{value}%' }, splitLine: { show: false }, scale: true },
         ],
         series: [
-          { name: 'Prêmio do mês', type: 'bar', data: rows.map((r) => n(r.issued_premium)), itemStyle: { color: pal.cyan, opacity: 0.85, borderRadius: [3, 3, 0, 0] },
+          { name: 'Prêmio emitido do mês', type: 'bar', data: rows.map((r) => n(r.issued_premium)), itemStyle: { color: pal.cyan, opacity: 0.85, borderRadius: [3, 3, 0, 0] },
             tooltip: { valueFormatter: (v) => money(v) } },
           { name: 'Índice combinado operacional do mês', type: 'line', yAxisIndex: 1, smooth: false, symbolSize: 5,
             data: rows.map((r) => n(r.combined_ratio_pct)), lineStyle: { color: pal.emerald, width: 2.5 }, itemStyle: { color: pal.emerald },
@@ -774,9 +776,9 @@
     return `
       <div class="bridge-col-card is-gross">
         <div class="bridge-col-title"><span>1. Bruto</span><span>antes do resseguro</span></div>
-        ${line('Prêmio emitido', money(b.gross_issued_premium))}
-        ${line('Prêmio ganho', money(b.gross_earned_premium))}
-        ${line('Sinistros ocorridos', money(b.gross_incurred_claims))}
+        ${line('Prêmio emitido bruto', money(b.gross_issued_premium))}
+        ${line('Prêmio ganho bruto', money(b.gross_earned_premium))}
+        ${line('Sinistros ocorridos brutos', money(b.gross_incurred_claims))}
         ${line('Despesa comercial', money(b.gross_commission_expense))}
         ${line('Outras despesas', money(other(b.gross_earned_premium, b.gross_incurred_claims, b.gross_contribution_margin)))}
         ${line('Sinistralidade', pct(b.gross_loss_ratio_pct))}
@@ -787,16 +789,16 @@
         <div class="bridge-col-title"><span>2. Efeito do resseguro</span><span>retenção ${pct(b.retention_ratio_pct)}</span></div>
         ${line('Prêmio cedido', money(neg(b.ceded_reinsurance_premium)))}
         ${line('Despesa de resseguro ganha', money(neg(b.ceded_earned_reinsurance_expense)))}
-        ${line('Recuperação de sinistros', money(b.ceded_claims_recovered))}
+        ${line('Recuperação de sinistros ocorridos', money(b.ceded_claims_recovered))}
         ${line('Efeito na sinistralidade', fmtPp(ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct)))}
         ${line('Efeito no combinado', fmtPp(ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct)))}
         ${line('Impacto líquido na margem', money(b.reinsurance_net_impact), true)}
       </div>
       <div class="bridge-col-card is-net">
         <div class="bridge-col-title"><span>3. Retido</span><span>depois do resseguro</span></div>
-        ${line('Prêmio retido', money(b.retained_issued_premium))}
-        ${line('Prêmio ganho líquido', money(b.net_earned_premium))}
-        ${line('Sinistros retidos', money(b.net_incurred_claims))}
+        ${line('Prêmio emitido retido', money(b.retained_issued_premium))}
+        ${line('Prêmio ganho retido', money(b.net_earned_premium))}
+        ${line('Sinistros ocorridos retidos', money(b.net_incurred_claims))}
         ${line('Despesa comercial', money(b.gross_commission_expense))}
         ${line('Outras despesas', money(other(b.net_earned_premium, b.net_incurred_claims, b.net_contribution_margin)))}
         ${line('Sinistralidade', pct(b.net_loss_ratio_pct))}
@@ -823,7 +825,7 @@
       const rows = [
         ['Prêmio emitido', L.q23_seg_issued_premium, ''],
         ['Prêmio ganho', L.q23_seg_earned_premium, ''],
-        ['Sinistros', L.q23_seg_claims, ''],
+        ['Sinistros ocorridos', L.q23_seg_claims, ''],
         ['Despesa comercial', L.q23_seg_acquisition, ''],
         ['Resultado do resseguro', L.q23_seg_reinsurance_net, ''],
         ['(=) Resultado técnico', L.dre_technical_result, 'dre-row-subtotal'],

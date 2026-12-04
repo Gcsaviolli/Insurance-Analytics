@@ -294,6 +294,8 @@ def run_accounting_validation(
                 SELECT
                     period_id,
                     SUM(gross_issued_premium) AS seg_issued_premium,
+                    -- parcela de capitalizacao (sem VGBL) somada ao premio emitido; nao existe no VMR 12009/12045
+                    SUM(issued_premium_cap_included) AS seg_issued_premium_cap_included,
                     SUM(ceded_reinsurance_premium) AS seg_ceded_premium,
                     SUM(retained_issued_premium) AS seg_retained_premium,
                     SUM(gross_earned_premium) AS seg_earned_premium,
@@ -350,10 +352,11 @@ def run_accounting_validation(
                 p.is_df_audit_base,
                 p.ref_anomes,
                 s.seg_issued_premium,
+                s.seg_issued_premium_cap_included,
                 v.vmr_12009_issued_premium,
                 CASE
                     WHEN p.ref_anomes >= '201401' AND v.vmr_months_present > 0 AND v.vmr_12009_issued_premium > 0
-                    THEN s.seg_issued_premium - v.vmr_12009_issued_premium
+                    THEN (s.seg_issued_premium - s.seg_issued_premium_cap_included) - v.vmr_12009_issued_premium
                     ELSE 0.0
                 END AS diff_seg_vs_vmr_12009,
                 v.vmr_12032_ceded_premium,
@@ -363,10 +366,10 @@ def run_accounting_validation(
                     THEN (v.vmr_12009_issued_premium - v.vmr_12032_ceded_premium) - v.vmr_12045_retained_premium
                     ELSE 0.0
                 END AS diff_vmr_retention_identity,
-                s.seg_retained_premium - CASE
+                (s.seg_retained_premium - s.seg_issued_premium_cap_included) - CASE
                     WHEN p.ref_anomes >= '201401' AND v.vmr_months_present > 0
                     THEN v.vmr_12045_retained_premium
-                    ELSE s.seg_retained_premium
+                    ELSE s.seg_retained_premium - s.seg_issued_premium_cap_included
                 END AS diff_seg_vs_vmr_retained,
                 s.seg_net_incurred_claims,
                 v.vmr_12231_net_claims,
@@ -395,7 +398,7 @@ def run_accounting_validation(
                         OR v.vmr_months_present = 0
                         OR v.vmr_12009_issued_premium <= 0
                         OR (
-                            ABS(s.seg_issued_premium - v.vmr_12009_issued_premium)
+                            ABS((s.seg_issued_premium - s.seg_issued_premium_cap_included) - v.vmr_12009_issued_premium)
                             <= GREATEST({float(tolerance)}, s.seg_issued_premium * 0.0005)
                             AND ABS(
                                 (v.vmr_12009_issued_premium - v.vmr_12032_ceded_premium)

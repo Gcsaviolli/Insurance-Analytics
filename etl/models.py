@@ -31,6 +31,15 @@ def _sql_str(val: str) -> str:
     return "'" + val.replace("'", "''") + "'"
 
 
+# Ramos de acumulação (VGBL/VAGP/VRGP/VRSA/VRID/VDR, inclusive run-off). Ficam fora do
+# prêmio de seguros, como no Painel de Inteligência da SUSEP. O prêmio emitido em regime
+# de capitalização (premio_emitido_cap) dos demais ramos de pessoas (vida individual,
+# dotais, doenças graves) entra no prêmio emitido bruto. Conferido em 04/12/2026:
+# pessoas passa de -23,5% para +0,4% contra o painel da SUSEP.
+ACCUMULATION_RAMOS: tuple[str, ...] = ("0992", "0994", "1392")
+ACCUMULATION_RAMOS_SQL = ", ".join(_sql_str(c) for c in ACCUMULATION_RAMOS)
+
+
 def build_gold_models(
     db_path: Path = DUCKDB_PATH,
     parquet_dir: Path = PARQUET_DIR,
@@ -399,6 +408,9 @@ def build_gold_models(
         # 6. Gold Model 5: LoB Monthly Analytics (Entity x Month x Ramo / Macro-Ramo)
         # Official SUSEP definitions from Documentacao_das_tabelas.rtf (Ses_seguros.csv + SES_ValoresMovRamos.csv):
         # - premio_emitido2 (post-201312): Premios Emitidos bruto de resseguro (matches cmpid 12009)
+        # - premio_emitido_cap: Premios Emitidos em regime de capitalizacao. Somado ao premio emitido
+        #   bruto fora dos ramos de acumulacao (ACCUMULATION_RAMOS), como no Painel da SUSEP.
+        #   Nao esta no cmpid 12009/12045 nem no premio_ganho (ver Nota Explicativa 2026-12).
         # - cmpid 12032 (SES_ValoresMovRamos): Premios de Resseguro Cedidos (join key: gracodigo || ramcodigo = coramo)
         # - cmpid 12045 (SES_ValoresMovRamos): Premios Retidos
         # - premio_ganho: Premio Ganho bruto de resseguro; net_earned_premium = premio_ganho - despesa_resseguros
@@ -459,12 +471,23 @@ def build_gold_models(
                         CASE
                             WHEN s.damesano >= '201312'
                             THEN COALESCE(s.premio_emitido2, s.premio_de_seguros, s.premio_direto, 0.0)
+                                 + CASE WHEN TRIM(s.coramo) NOT IN ({ACCUMULATION_RAMOS_SQL})
+                                        THEN COALESCE(s.premio_emitido_cap, 0.0) ELSE 0.0 END
                             ELSE COALESCE(NULLIF(s.premio_de_seguros, 0.0), s.premio_direto, 0.0)
                         END
                     ) AS issued_premium,
                     SUM(COALESCE(s.premio_direto, 0.0)) AS direct_premiums,
                     SUM(COALESCE(s.premio_de_seguros, 0.0)) AS insurance_premiums,
                     SUM(COALESCE(s.premio_emitido_cap, 0.0)) AS issued_premium_cap,
+                    -- Parcela de capitalização somada ao prêmio emitido (sem VGBL). Não passa pelo
+                    -- VMR 12009/12045 nem pelo prêmio ganho; é usada para conciliar e para o retido.
+                    SUM(
+                        CASE
+                            WHEN s.damesano >= '201312' AND TRIM(s.coramo) NOT IN ({ACCUMULATION_RAMOS_SQL})
+                            THEN COALESCE(s.premio_emitido_cap, 0.0)
+                            ELSE 0.0
+                        END
+                    ) AS issued_premium_cap_included,
                     SUM(COALESCE(s.premio_retido, 0.0)) AS retained_premiums,
                     SUM(COALESCE(s.premio_ganho, 0.0)) AS earned_premiums,
                     SUM(COALESCE(s.sinistro_ocorrido, 0.0)) AS incurred_claims,
@@ -494,8 +517,10 @@ def build_gold_models(
                         WHEN b.reference_month >= '201312' THEN 0.0
                         ELSE GREATEST(b.reinsurance_expense, 0.0)
                     END AS ceded_reinsurance_premium,
+                    -- VMR 12045 não inclui a parcela de capitalização (12045 = 12009 - 12032),
+                    -- que não é cedida em resseguro: ela entra inteira no retido.
                     COALESCE(
-                        v.retained_12045,
+                        v.retained_12045 + b.issued_premium_cap_included,
                         b.issued_premium - (
                             CASE
                                 WHEN v.ceded_12032 IS NOT NULL THEN v.ceded_12032
@@ -549,6 +574,7 @@ def build_gold_models(
                 direct_premiums,
                 insurance_premiums,
                 issued_premium_cap,
+                issued_premium_cap_included,
                 retained_premiums,
                 earned_premiums,
                 earned_premiums AS gross_earned_premium,
@@ -719,6 +745,7 @@ def build_gold_models(
                     SUM(m.direct_premiums) AS direct_premiums,
                     SUM(m.insurance_premiums) AS insurance_premiums,
                     SUM(m.issued_premium_cap) AS issued_premium_cap,
+                    SUM(m.issued_premium_cap_included) AS issued_premium_cap_included,
                     SUM(m.retained_premiums) AS retained_premiums,
                     SUM(m.earned_premiums) AS earned_premiums,
                     SUM(m.net_earned_premium) AS net_earned_premium,
@@ -783,6 +810,7 @@ def build_gold_models(
                 direct_premiums,
                 insurance_premiums,
                 issued_premium_cap,
+                issued_premium_cap_included,
                 retained_premiums,
                 earned_premiums,
                 earned_premiums AS gross_earned_premium,
@@ -968,6 +996,7 @@ def build_gold_models(
                     SUM(m.direct_premiums) AS direct_premiums,
                     SUM(m.insurance_premiums) AS insurance_premiums,
                     SUM(m.issued_premium_cap) AS issued_premium_cap,
+                    SUM(m.issued_premium_cap_included) AS issued_premium_cap_included,
                     SUM(m.retained_premiums) AS retained_premiums,
                     SUM(m.earned_premiums) AS earned_premiums,
                     SUM(m.net_earned_premium) AS net_earned_premium,
@@ -1038,6 +1067,7 @@ def build_gold_models(
                 direct_premiums,
                 insurance_premiums,
                 issued_premium_cap,
+                issued_premium_cap_included,
                 retained_premiums,
                 earned_premiums,
                 earned_premiums AS gross_earned_premium,

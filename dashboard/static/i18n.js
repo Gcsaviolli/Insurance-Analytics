@@ -18,10 +18,13 @@
   document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
 
   window.IASetLang = (next) => {
-    localStorage.setItem('ia_lang', next);
+    try { localStorage.setItem('ia_lang', next); } catch (e) { /* private mode: URL carries the choice */ }
     const url = new URL(window.location.href);
-    url.searchParams.delete('lang');
-    window.location.href = url.toString();
+    url.searchParams.set('lang', next);
+    // Summary keeps #report/AAAA-MM in the address. Changing only the query string and
+    // reloading explicitly avoids a same-page hash jump that would not reload the page.
+    window.history.replaceState(null, '', url.toString());
+    window.location.reload();
   };
 
   // Whole strings (exact match after trim)
@@ -313,6 +316,9 @@
   };
   // Pieces inside longer strings. Longest first. Case sensitive, so SUSEP names in capitals are left alone.
   const PHRASES = [
+    ['O VMR 12009 não traz o prêmio em regime de capitalização. O painel soma essa parcela', 'VMR 12009 does not include premium written under the capitalization regime. The dashboard adds that portion'],
+    [', sem VGBL) ao prêmio emitido bruto. Ver Nota Explicativa 2026-12.', ', excluding VGBL) to gross written premium. See Explanatory Note 2026-12.'],
+    ['Ses_seguros sem capitalização', 'Ses_seguros excluding capitalization'],
     ['São diferenças pequenas perto do tamanho dos balanços, provavelmente arredondamento no envio à SUSEP.', 'These differences are small next to the size of the balance sheets, probably rounding in the SUSEP filing.'],
     ['é uma data-base em que as companhias publicam demonstrações financeiras (junho para o semestre e dezembro para o ano). Os números do painel foram conferidos com as demonstrações publicadas de uma amostra de companhias, sem divergência sem explicação.', 'is a date when companies publish financial statements (June for the half year, December for the year). The dashboard figures were checked against the published statements of a sample of companies, with no unexplained difference.'],
     ['é um fechamento mensal. As conferências internas entre balanço, DRE e bases por ramo da SUSEP estão todas batidas neste mês. A conferência com demonstrações publicadas só vale para junho e dezembro, quando as companhias publicam.', 'is a monthly close. Internal checks between balance sheet, income statement and SUSEP line data all match this month. The check against published statements only applies to June and December, when companies publish.'],
@@ -327,6 +333,17 @@
     ['seguradoras com operação por ramo', 'insurers with line-level operations'],
     ['Margem de contribuição bruto', 'Gross contribution margin'],
     ['Margem de contribuição retido', 'Net contribution margin'],
+    ['Evolução mensal de Prêmio emitido e Sinistralidade (%)', 'Monthly written premium and loss ratio (%)'],
+    ['Prêmio emitido mensal vs Sinistralidade (%) e Índice Combinado (%)', 'Monthly written premium vs loss ratio (%) and combined ratio (%)'],
+    ['Prêmio emitido bruto 2025 auditado (Dez/25 + Jun/26)', 'Gross written premium 2025 audited (Dec/25 + Jun/26)'],
+    ['Prêmio emitido do mês (barras) e índice combinado operacional do mês (linha).', 'Monthly written premium (bars) and monthly operating combined ratio (line).'],
+    ['Prêmio emitido do mês', 'Monthly written premium'],
+    ['Recuperação de sinistros ocorridos', 'Incurred claims recovered'],
+    ['Sinistros ocorridos (brutos → retidos)', 'Incurred claims (gross → net)'],
+    ['Prêmio emitido (bruto → retido)', 'Written premium (gross → net)'],
+    ['Prêmio ganho (bruto → retido)', 'Earned premium (gross → net)'],
+    ['Sinistros ocorridos brutos', 'Gross incurred claims'],
+    ['Sinistros ocorridos retidos', 'Net incurred claims'],
     ['Prêmio emitido bruto', 'Gross written premium'],
     ['Prêmio emitido retido', 'Net written premium'],
     ['Prêmio ganho bruto', 'Gross earned premium'],
@@ -400,6 +417,9 @@
     ['A competência', 'Period'],
     ['Lucro', 'Profit'],
     ['Margem', 'Margin'],
+    ['Prêmio emitido', 'Written premium'],
+    ['Prêmio ganho', 'Earned premium'],
+    ['Sinistros ocorridos', 'Incurred claims'],
     ['Prêmio', 'Premium'],
     ['ramos', 'lines'],
   ];

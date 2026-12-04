@@ -77,10 +77,12 @@
 
     const g = (o, path) => path.split('.').reduce((x, k) => (x == null ? null : x[k]), o);
     // [label, path, kind, better]: better = 'high' | 'low' | '' (no judgement)
+    const isNet = a.basis === 'net';
     const rows = [
-      ['Prêmio emitido', 'summary.issued_premium', 'money', 'high'],
-      ['Prêmio ganho', 'summary.earned_premium', 'money', 'high'],
-      ['Sinistralidade', 'summary.loss_ratio_pct', 'pct', 'low'],
+      [isNet ? 'Prêmio emitido retido' : 'Prêmio emitido bruto', 'summary.issued_premium', 'money', 'high'],
+      [isNet ? 'Prêmio ganho retido' : 'Prêmio ganho bruto', 'summary.earned_premium', 'money', 'high'],
+      [isNet ? 'Sinistros ocorridos retidos' : 'Sinistros ocorridos brutos', 'summary.incurred_claims', 'money', 'low'],
+      [isNet ? 'Sinistralidade retida' : 'Sinistralidade bruta', 'summary.loss_ratio_pct', 'pct', 'low'],
       ['Despesa comercial', 'summary.commercial_expense_ratio_pct', 'pct', 'low'],
       ['Índice combinado operacional', 'summary.combined_ratio_pct', 'pct', 'low'],
       ['Margem de contribuição', 'summary.contribution_margin', 'money', 'high'],

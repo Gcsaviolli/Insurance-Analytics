@@ -76,6 +76,16 @@
     compareCoenti: '',
   };
 
+  // Every premium and claims label says which measure it is (emitido, ganho, ocorrido)
+  // and on which basis (bruto = before reinsurance, retido = after reinsurance).
+  const isNetBasis = () => state.basis === 'net';
+  const LBL = {
+    issued: () => (isNetBasis() ? 'Prêmio emitido retido' : 'Prêmio emitido bruto'),
+    earned: () => (isNetBasis() ? 'Prêmio ganho retido' : 'Prêmio ganho bruto'),
+    claims: () => (isNetBasis() ? 'Sinistros ocorridos retidos' : 'Sinistros ocorridos brutos'),
+    lossRatio: () => (isNetBasis() ? 'Sinistralidade retida' : 'Sinistralidade bruta'),
+  };
+
   const chartInstances = new Map();
 
   // ---------------------------------------------------------------------------
@@ -763,7 +773,7 @@
       {
         label: `Sinistralidade ${isNet ? 'retida' : 'bruta'}`,
         val: fmtPct(lossRatio),
-        sub: `<span>Sinistros: ${fmtCurrencyCompact(claims)}</span>${altLossRatio !== null ? ` · <span>${isNet ? 'Bruta' : 'Retida'}: ${fmtPct(altLossRatio, 1)}</span>` : ''}`,
+        sub: `<span>${LBL.claims()}: ${fmtCurrencyCompact(claims)}</span>${altLossRatio !== null ? ` · <span>${isNet ? 'Bruta' : 'Retida'}: ${fmtPct(altLossRatio, 1)}</span>` : ''}`,
         tip: 'Sinistros ocorridos sobre prêmio ganho.',
       },
       {
@@ -822,7 +832,7 @@
 
     // 1. Top 15 Horizontal Bar (selectable: Prêmio Emitido vs Resultado Técnico) + Loss Ratio
     const TOP15_METRICS = {
-      issued_premium: { label: 'Prêmio', unit: 'R$ bi', color: pal.gold },
+      issued_premium: { label: LBL.issued(), unit: 'R$ bi', color: pal.gold },
       contribution_margin: { label: 'Margem de contribuição', unit: 'R$ bi', color: pal.emerald },
       dre_technical_result: { label: 'Resultado técnico', unit: 'R$ bi', color: pal.emerald },
       dre_net_income: { label: 'Lucro', unit: 'R$ bi', color: pal.violet || pal.gold },
@@ -859,10 +869,10 @@
               const r = top15[idx];
               const name = cleanText(isEntity ? r.entity_name : r.group_name);
               return `<strong>#${r.rank} ${escapeHtml(name)}</strong><br/>
-                Prêmio Emitido: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
+                ${LBL.issued()}: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
                 ${mKey === 'issued_premium' ? '' : `${metric.label}: <b>${isPctMetric ? fmtPct(r[mKey], 1) : fmtCurrencyCompact(r[mKey])}</b><br/>`}
                 Market Share: <b>${fmtPct(r.market_share_pct, 2)}</b><br/>
-                Sinistralidade: <b>${fmtRatio(r.loss_ratio_pct, r)}</b><br/>
+                ${LBL.lossRatio()}: <b>${fmtRatio(r.loss_ratio_pct, r)}</b><br/>
                 Combinado oper.: <b>${fmtRatio(r.combined_ratio_pct, r)}</b>`;
             },
           },
@@ -962,7 +972,7 @@
             itemHeight: 8,
             itemGap: 10,
             textStyle: { color: pal.muted, fontSize: 10.5 },
-            data: ['Prêmio (R$ bi)', 'Sinistralidade %', 'Combinado %'],
+            data: [`${LBL.issued()} (R$ bi)`, 'Sinistralidade %', 'Combinado %'],
           },
           grid: { left: 8, right: 8, top: 46, bottom: 18, containLabel: true },
           xAxis: {
@@ -991,7 +1001,7 @@
           ],
           series: [
             {
-              name: 'Prêmio (R$ bi)',
+              name: `${LBL.issued()} (R$ bi)`,
               type: 'bar',
               barMaxWidth: 12,
               itemStyle: { color: pal.cyan, opacity: 0.72, borderRadius: [3, 3, 0, 0] },
@@ -1068,7 +1078,7 @@
                 Market Share: <b>${fmtPct(r.market_share_pct, 2)}</b><br/>
                 Sinistralidade: <b>${fmtRatio(r.loss_ratio_pct, r)}</b><br/>
                 Combinado oper.: <b>${fmtRatio(r.combined_ratio_pct, r)}</b><br/>
-                Prêmio Emitido: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
+                ${LBL.issued()}: <b>${fmtCurrencyCompact(r.issued_premium)}</b><br/>
                 Resultado Técnico: <b>${fmtCurrencyCompact(r.underwriting_result)}</b>`;
             },
           },
@@ -1339,12 +1349,12 @@
   // ---------------------------------------------------------------------------
   const MACRO_LOB_COLS = [
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
-    { key: 'issued_premium', label: 'Prêmio', align: 'right' },
+    { key: 'issued_premium', get label() { return LBL.issued(); }, align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
     { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
-    { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
-    { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
+    { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
+    { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
     { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
@@ -1356,12 +1366,12 @@
   const GRANULAR_RAMO_COLS = [
     { key: 'ramo_display', label: 'Ramo', align: 'left', csvVal: (r) => r.ramo_display },
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
-    { key: 'issued_premium', label: 'Prêmio', align: 'right' },
+    { key: 'issued_premium', get label() { return LBL.issued(); }, align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
     { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
-    { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
-    { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
+    { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
+    { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
     { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
@@ -1395,8 +1405,8 @@
     const gOther = gEarned - gClaims - gComm - gCm;
     const netCm = bi(b.net_contribution_margin);
     const wfSteps = [
-      { label: 'Prêmio ganho', val: gEarned, kind: 'total' },
-      { label: '(-) Sinistros', val: -gClaims, kind: 'neg' },
+      { label: 'Prêmio ganho bruto', val: gEarned, kind: 'total' },
+      { label: '(-) Sinistros ocorridos brutos', val: -gClaims, kind: 'neg' },
       { label: '(-) Despesa comercial', val: -gComm, kind: 'neg' },
       { label: '(-) Outras despesas', val: -gOther, kind: gOther >= 0 ? 'neg' : 'pos' },
       { label: 'Margem bruta', val: gCm, kind: 'total' },
@@ -1518,7 +1528,7 @@
             itemHeight: 8,
             itemGap: 10,
             textStyle: { color: pal.muted, fontSize: 10 },
-            data: ['Prêmio ganho', 'Sinistros (-)', 'Despesa comercial (-)', 'Margem de contribuição'],
+            data: [LBL.earned(), `${LBL.claims()} (-)`, 'Despesa comercial (-)', 'Margem de contribuição'],
           },
           grid: { left: 22, right: 16, top: 46, bottom: 16, containLabel: true },
           xAxis: {
@@ -1539,14 +1549,14 @@
           },
           series: [
             {
-              name: 'Prêmio ganho',
+              name: LBL.earned(),
               type: 'bar',
               barMaxWidth: 16,
               itemStyle: { color: pal.cyan },
               data: macros.map((m) => Number((num(m.earned_premium, 0) / 1e9).toFixed(2))),
             },
             {
-              name: 'Sinistros (-)',
+              name: `${LBL.claims()} (-)`,
               type: 'bar',
               stack: 'outflows',
               barMaxWidth: 16,
@@ -1861,11 +1871,11 @@
   const ENTITY_PORTFOLIO_COLS = [
     { key: 'ramo_display', label: 'Ramo', align: 'left', csvVal: (r) => r.ramo_display },
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
-    { key: 'issued_premium', label: 'Prêmio emitido', align: 'right' },
+    { key: 'issued_premium', get label() { return LBL.issued(); }, align: 'right' },
     { key: 'portfolio_weight_pct', label: 'Peso na carteira %', align: 'right' },
     { key: 'lob_market_share_pct', label: 'Part. no ramo %', align: 'right' },
-    { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
-    { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
+    { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
+    { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
     { key: 'commission_expense', label: 'Despesa comercial', align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
@@ -2021,9 +2031,9 @@
       const nCr = num(pick(sumObj, ['net_combined_ratio_pct']));
 
       const rCards = [
-        { label: 'Prêmio Bruto (12009)', val: fmtCurrencyCompact(grossP), sub: 'Antes de cessões' },
+        { label: 'Prêmio emitido bruto (12009)', val: fmtCurrencyCompact(grossP), sub: 'Antes de cessões' },
         { label: 'Resseguro Cedido (12032)', val: fmtCurrencyCompact(cededP), sub: grossP > 0 ? `${fmtPct((cededP / grossP) * 100, 1)} cedido` : 'Cessão no período' },
-        { label: 'Prêmio Retido Net (12045)', val: fmtCurrencyCompact(retP), sub: 'Carteira retida pela cia' },
+        { label: 'Prêmio emitido retido (12045)', val: fmtCurrencyCompact(retP), sub: 'Carteira retida pela cia' },
         { label: 'Taxa de Retenção', val: fmtPct(retPct, 1), sub: 'Retido / Bruto' },
         { label: 'Sinistralidade Bruta vs Net', val: `${fmtPct(gLr, 1)} / ${fmtPct(nLr, 1)}`, sub: 'Gross vs Net Resseguro' },
         { label: 'Combinado Bruto vs Net', val: `${fmtPct(gCr, 1)} / ${fmtPct(nCr, 1)}`, sub: 'Gross vs Net Resseguro' },
@@ -2067,7 +2077,7 @@
             itemHeight: 8,
             itemGap: 10,
             textStyle: { color: pal.muted, fontSize: 10.5 },
-            data: ['Prêmio Emitido (R$ mi)', 'Prêmio Ganho (R$ mi)', 'Sinistralidade (%)'],
+            data: [`${LBL.issued()} (R$ mi)`, `${LBL.earned()} (R$ mi)`, 'Sinistralidade (%)'],
           },
           grid: { left: 8, right: 10, top: 44, bottom: 16, containLabel: true },
           xAxis: {
@@ -2094,14 +2104,14 @@
           ],
           series: [
             {
-              name: 'Prêmio Emitido (R$ mi)',
+              name: `${LBL.issued()} (R$ mi)`,
               type: 'bar',
               barMaxWidth: 11,
               itemStyle: { color: pal.gold, borderRadius: [3, 3, 0, 0] },
               data: hist.map((h) => Number((num(h.issued_premium, 0) / 1e6).toFixed(2))),
             },
             {
-              name: 'Prêmio Ganho (R$ mi)',
+              name: `${LBL.earned()} (R$ mi)`,
               type: 'bar',
               barMaxWidth: 11,
               itemStyle: { color: pal.cyan, opacity: 0.65, borderRadius: [3, 3, 0, 0] },
@@ -2357,7 +2367,7 @@
 
           <div class="panel-card">
             <div class="panel-head">
-              <h3 class="panel-title">Evolução Mensal (24m) · Prêmios &amp; Sinistralidade</h3>
+              <h3 class="panel-title">Evolução Mensal (24m) · ${LBL.issued()} &amp; Sinistralidade</h3>
             </div>
             <div id="chart-drawer-ops" class="echart-box echart-drawer"></div>
           </div>
@@ -2372,7 +2382,7 @@
                 <thead>
                   <tr>
                     <th>Ramo</th>
-                    <th class="num-col">Prêmio Emitido</th>
+                    <th class="num-col">${LBL.issued()}</th>
                     <th class="num-col">Peso Carteira</th>
                     <th class="num-col">Share no Ramo</th>
                     <th class="num-col">Sinistralidade</th>
@@ -2417,7 +2427,7 @@
     if (openTabBtn) openTabBtn.hidden = true;
     if (title) title.textContent = cleanText(groupRow.group_name || groupRow.group_id);
     if (sub) {
-      sub.textContent = `Grupo Econômico (${members.length} seguradoras ativas no recorte) · Prêmio Emitido Total: ${fmtCurrencyCompact(groupRow.issued_premium)}`;
+      sub.textContent = `Grupo Econômico (${members.length} seguradoras ativas no recorte) · ${LBL.issued()} total: ${fmtCurrencyCompact(groupRow.issued_premium)}`;
     }
     if (backdrop) backdrop.hidden = false;
     if (drawer) drawer.hidden = false;
@@ -2436,7 +2446,7 @@
                   <th>Código</th>
                   <th>Seguradora</th>
                   <th>Regra</th>
-                  <th class="num-col">Prêmio Emitido</th>
+                  <th class="num-col">${LBL.issued()}</th>
                   <th class="num-col">Share Mercado</th>
                   <th class="num-col">Sinistralidade</th>
                 </tr>
@@ -2482,7 +2492,7 @@
     { key: 'coenti', label: 'Código', align: 'left' },
     { key: 'entity_name', label: 'Entidade Supervisionada', align: 'left' },
     { key: 'cnpj', label: 'CNPJ', align: 'left', csvVal: (r) => fmtCnpj(r.cnpj) },
-    { key: 'issued_premium', label: 'Prêmio Emitido Ref.', align: 'right' },
+    { key: 'issued_premium', get label() { return `${LBL.issued()} ref.`; }, align: 'right' },
     { key: 'official_nogrupo', label: 'Grupo SUSEP Oficial', align: 'left' },
     { key: 'resolved_group_name', label: 'Grupo Econômico Resolvido', align: 'left' },
     { key: 'source_rule', label: 'Regra Aplicada', align: 'left' },
@@ -2723,7 +2733,7 @@
         {
           label: 'Cobertura de Mercado',
           val: covPct !== null ? fmtPct(covPct, 2) : `${dlCount}/${tgtCount} líderes`,
-          sub: 'Prêmios 2025 auditados (Dez/25 + Jun/26)',
+          sub: 'Prêmio emitido bruto 2025 auditado (Dez/25 + Jun/26)',
         },
       ];
       kpiGrid.innerHTML = cards
@@ -2955,7 +2965,7 @@
   const VITRINE_COLS = [
     { key: 'rank', label: '#', align: 'left' },
     { key: 'name_display', label: 'Grupo / Seguradora', align: 'left' },
-    { key: 'issued_premium', label: 'Prêmio Emitido (R$ mi)', align: 'right' },
+    { key: 'issued_premium', get label() { return `${LBL.issued()} (R$ mi)`; }, align: 'right' },
     { key: 'underwriting_result', label: 'Resultado Técnico (R$ mi)', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade', align: 'right' },
     { key: 'market_share_pct', label: 'Participação (%)', align: 'right' },
@@ -2994,7 +3004,7 @@
     if (kpiGrid) {
       kpiGrid.innerHTML = `
         <article class="kpi-card">
-          <span class="kpi-label">${isNetV ? 'Prêmio Retido Net' : 'Prêmio Emitido Bruto'} (${escapeHtml(yrLabel)})</span>
+          <span class="kpi-label">${LBL.issued()} (${escapeHtml(yrLabel)})</span>
           <strong class="kpi-val">${fmtCurrencyCompact(k.issued_premium)}</strong>
           <span class="kpi-sub">${fmtNs(num(k.yoy_growth_pct), 'yoy')} vs ano anterior${retV !== null ? ` · Retenção ${fmtPct(retV, 1)}` : ''}</span>
         </article>
