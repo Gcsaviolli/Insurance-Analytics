@@ -75,7 +75,7 @@
     if (v === null || v === undefined) return 'N/D';
     const r = Math.round(v * 10) / 10 || 0;
     const sign = r > 0 ? '+' : '';
-    return `${sign}${r.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
+    return `${sign}${r.toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
   }
 
   function fmtSigned(v) {
@@ -83,7 +83,7 @@
     if (Number.isNaN(v)) return 'n.s.';
     const r = Math.round(v * 10) / 10 || 0;
     const sign = r > 0 ? '+' : '';
-    return `${sign}${r.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    return `${sign}${r.toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   }
 
   // higherIsBetter decides the colour of a change: premium up is good, combined ratio up is bad
@@ -508,7 +508,7 @@
     ];
     const unb = bs.unbalanced_list || [];
     const unbHtml = unb.length
-      ? `<p class="panel-sub">Não fecham: ${unb.map((u) => `${esc(ia.cleanText(u.name))} (diferença de ${esc((n(u.diff_brl) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))})`).join(', ')}. São diferenças pequenas perto do tamanho dos balanços, provavelmente arredondamento no envio à SUSEP.</p>`
+      ? `<p class="panel-sub">Não fecham: ${unb.map((u) => `${esc(ia.cleanText(u.name))} (diferença de ${esc((n(u.diff_brl) || 0).toLocaleString(window.IALOC(), { style: 'currency', currency: 'BRL' }))})`).join(', ')}. São diferenças pequenas perto do tamanho dos balanços, provavelmente arredondamento no envio à SUSEP.</p>`
       : '';
     const rows = items.map(([label, txt]) => `<tr><td>${esc(label)}</td><td class="num-col">${esc(txt)}</td></tr>`).join('');
     return `${sectionOpen('rep-valid', 8, 'Validação', '')}
@@ -591,7 +591,7 @@
           run += val; base.push(run); pos.push('-'); neg.push(-val); tot.push('-');
         }
       });
-      const fmtBi = (v) => (v === '-' ? '' : (v / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }));
+      const fmtBi = (v) => (v === '-' ? '' : (v / 1e9).toLocaleString(window.IALOC(), { maximumFractionDigits: 1 }));
       dre.setOption({
         animation: false,
         grid: { left: 50, right: 10, top: 30, bottom: 60 },

@@ -73,7 +73,7 @@
         ['Equação patrimonial no mês', `${ia.fmtInt(bs.balanced_entities)}/${ia.fmtInt(bs.checked_entities)}`,
           `${ia.fmtPct(bs.balanced_pct, 1)} das companhias · histórico ${ia.fmtPct(bsAll.balanced_pct, 2)}`],
         ['Escada da DRE', dre.is_exact ? 'Exata' : 'Com resíduo',
-          `${ia.fmtInt(dre.cias_count)} companhias · resíduo máximo R$ ${(ia.num(dre.max_operating_ladder_residual) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`],
+          `${ia.fmtInt(dre.cias_count)} companhias · resíduo máximo R$ ${(ia.num(dre.max_operating_ladder_residual) || 0).toLocaleString(window.IALOC(), { maximumFractionDigits: 2 })}`],
         ['Auditoria de DFs', dfs.is_df_audit_base ? 'Aplicável' : 'Não se aplica',
           dfs.is_df_audit_base ? 'Data-base com DFs publicadas' : 'Somente junho e dezembro'],
         ['Grupos econômicos', ia.fmtInt(groups.total_entities),
@@ -103,7 +103,7 @@
           diffText((ia.num(cur.q23_11232_claims_abs) || 0) - (ia.num(cur.seg_incurred_claims) || 0)), true,
           'Mesmo efeito de escopo: o Quadro 23 inclui riscos de previdência.'),
         card('Escada da DRE', ['Resultado técnico', dre.dre_technical_result_total], ['Resultado do exercício', dre.dre_net_income_total],
-          `resíduo ${(ia.num(dre.max_operating_ladder_residual) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}`,
+          `resíduo ${(ia.num(dre.max_operating_ladder_residual) || 0).toLocaleString(window.IALOC(), { maximumFractionDigits: 6 })}`,
           dre.is_exact === true, `${ia.fmtInt(dre.insurers_count)} seguradoras e ${ia.fmtInt(dre.reinsurers_count)} resseguradores.`),
       ].join('');
     }

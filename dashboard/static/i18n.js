@@ -1,0 +1,526 @@
+/* Insurance Analytics: Portuguese / English switch.
+ * The page is written in Portuguese. In English mode this file:
+ *  1. sets the number locale (1,234.5) and the currency scale words (bn, mn, k),
+ *  2. translates text and attributes as they appear (MutationObserver),
+ *  3. translates ECharts options (series, axes, legends, tooltips).
+ * Switching language saves the choice and reloads the page.
+ * Company and SUSEP line names stay as SUSEP publishes them. */
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const fromUrl = (params.get('lang') || '').toLowerCase();
+  let lang = fromUrl === 'en' || fromUrl === 'pt' ? fromUrl : localStorage.getItem('ia_lang') || 'pt';
+  if (lang !== 'en') lang = 'pt';
+  if (fromUrl === 'en' || fromUrl === 'pt') localStorage.setItem('ia_lang', lang);
+  window.IALang = lang;
+  window.IALOC = () => (lang === 'en' ? 'en-US' : 'pt-BR');
+  const SUF = { tri: 'tn', bi: 'bn', mi: 'mn', mil: 'k' };
+  window.IASUF = (k) => (lang === 'en' ? SUF[k] || k : k);
+  document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
+
+  window.IASetLang = (next) => {
+    localStorage.setItem('ia_lang', next);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('lang');
+    window.location.href = url.toString();
+  };
+
+  // Whole strings (exact match after trim)
+  const EXACT = {
+    'Aviso de conexão com a API analítica': 'Connection notice',
+    'Histórico mensal': 'Monthly history',
+    'Evolução mensal de Prêmios e Sinistralidade (%)': 'Monthly premium and loss ratio (%)',
+    'Solvência e patrimônio': 'Solvency and equity',
+    'PLA vs Capital Mínimo Requerido (CMR) e PL Contábil': 'Adjusted equity vs minimum required capital (CMR) and book equity',
+    'Solvência SUSEP': 'SUSEP solvency',
+    'Só ramos com movimento no período.': 'Only lines with activity in the period.',
+    'Demonstrações publicadas': 'Published statements',
+    'Conferência interna das bases': 'Internal data checks',
+    'Conferência com as demonstrações publicadas': 'Check against published statements',
+    'Exportar Reconciliação CSV': 'Export reconciliation CSV',
+    'Exportar Grupos CSV': 'Export groups CSV',
+    'Diferença explicada': 'Explained difference',
+    'Não comparável': 'Not comparable',
+    'Separação independente': 'Independent split',
+    'CNPJ e sócios': 'CNPJ and shareholders',
+    'Notas metodológicas': 'Methodology notes',
+    'Métricas': 'Metrics',
+    'Seguradora': 'Insurer',
+    'Português / English': 'Português / English',
+    '12 meses': 'YoY',
+    'R$ bi': 'R$ bn',
+    'R$ mi': 'R$ mn',
+    'R$ mil': 'R$ k',
+    'bi': 'bn',
+    'Dados SUSEP': 'SUSEP data',
+    'Base:': 'Basis:',
+    'Bruto': 'Gross',
+    'Retido': 'Net',
+    'Tema Claro': 'Light theme',
+    'Tema Escuro': 'Dark theme',
+    'Filtros': 'Filters',
+    'Mês de referência (acumulado no ano)': 'Reference month (year to date)',
+    'Agrupamento': 'Grouping',
+    'Grupos econômicos': 'Economic groups',
+    'Grupos SUSEP (oficial)': 'SUSEP groups (official)',
+    'Seguradoras': 'Insurers',
+    'Macro-LoB': 'Macro line',
+    'Todos os Ramos': 'All lines',
+    'Todos os ramos': 'All lines',
+    'Ramo SUSEP (coramo)': 'SUSEP line (coramo)',
+    'Ramo a ramo: só na versão completa': 'Line by line: full version only',
+    'Busca Global': 'Search',
+    'Limpar': 'Clear',
+    'Dados abertos da SUSEP ·': 'SUSEP open data ·',
+    'código no GitHub': 'code on GitHub',
+    'Tentar novamente': 'Try again',
+    'Overview': 'Overview',
+    'LoB Analytics': 'Lines of business',
+    'Entity Analytics': 'Companies',
+    'Validations': 'Validations',
+    'Summary': 'Summary',
+    'Concentração': 'Concentration',
+    'Receitas operacionais': 'Operating revenue',
+    'DRE do mercado': 'Market income statement',
+    'Acumulado no ano': 'Year to date',
+    'Prêmio': 'Premium',
+    'Margem': 'Margin',
+    'Lucro': 'Profit',
+    'ROE': 'ROE',
+    'Evolução mensal': 'Monthly trend',
+    'Participação x sinistralidade': 'Market share vs loss ratio',
+    'Ranking de grupos econômicos': 'Economic group ranking',
+    'Ranking de seguradoras': 'Insurer ranking',
+    'Ranking de grupos SUSEP': 'SUSEP group ranking',
+    'Clique numa linha para ver todos os dados da companhia.': 'Click a row to see all of the company data.',
+    'Exportar CSV': 'Export CSV',
+    'Exportar Carteira CSV': 'Export portfolio CSV',
+    'Seguradora / Grupo': 'Insurer / Group',
+    'Part. %': 'Share %',
+    'Part.': 'Share',
+    'vs ano ant. %': 'YoY %',
+    'Retenção %': 'Retention %',
+    'Margem %': 'Margin %',
+    'Sinistralidade %': 'Loss ratio %',
+    'Combinado oper. %': 'Op. combined %',
+    'Combinado oper.': 'Op. combined',
+    'Solvência %': 'Solvency %',
+    'Solvência': 'Solvency',
+    'PL': 'Equity',
+    'Bruto, resseguro e retido': 'Gross, reinsurance and net',
+    'Formação da margem': 'How the margin is built',
+    'Base Selecionada': 'Selected basis',
+    'Margem por macro-ramo': 'Margin by macro line',
+    'Macro-ramos': 'Macro lines',
+    'Macro-ramo': 'Macro line',
+    'Ramos': 'Lines',
+    'Ramo': 'Line',
+    'Filtro ativo:': 'Active filter:',
+    'Selecione uma Seguradora': 'Choose an insurer',
+    'Entidade principal (roxo)': 'Main company (purple)',
+    'Comparar com (dourado)': 'Compare with (gold)',
+    'Nenhuma (visão individual)': 'None (single view)',
+    'Head-to-Head': 'Head to head',
+    'Remover comparação': 'Remove comparison',
+    'Retorno anualizado': 'Annualized return',
+    'Competência': 'Period',
+    'Abrir em Entity Analytics': 'Open in Companies',
+    'Última competência disponível': 'Latest period available',
+    'Base de resseguro': 'Reinsurance basis',
+    'Antes do resseguro': 'Before reinsurance',
+    'Depois do resseguro': 'After reinsurance',
+    'Alternar tema': 'Switch theme',
+    'Filtros analíticos globais': 'Global filters',
+    'Acumulado de janeiro até o mês escolhido. Saldos de balanço são os do fim do mês.': 'From January to the chosen month. Balance sheet figures are month-end balances.',
+    'Seguradora, grupo ou código SUSEP': 'Insurer, group or SUSEP code',
+    'Navegação analítica principal': 'Main navigation',
+    'Prêmio emitido antes do resseguro.': 'Written premium before reinsurance.',
+    'Prêmio ganho menos sinistros, despesa comercial e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.': 'Earned premium minus claims, acquisition expense and other technical expenses. Excludes administrative expenses, taxes and investment income.',
+    'Sinistros ocorridos sobre prêmio ganho.': 'Incurred claims over earned premium.',
+    'Sinistralidade mais despesa comercial e outras despesas técnicas, sobre o prêmio ganho. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.': 'Loss ratio plus acquisition expense and other technical expenses, over earned premium. Excludes administrative expenses and taxes, which only exist in each company income statement.',
+    'Parte do prêmio emitido que corresponde ao período já decorrido.': 'The part of written premium that belongs to the period already elapsed.',
+    'Prêmio ganho mais receitas com resseguro e outras receitas técnicas.': 'Earned premium plus reinsurance recoveries and other technical revenue.',
+    'Participação dos 5 maiores no prêmio e índice Herfindahl-Hirschman.': 'Top 5 share of premium and Herfindahl-Hirschman index.',
+    'Patrimônio líquido ajustado sobre o capital mínimo requerido. Acima de 100% está enquadrado.': 'Adjusted equity over minimum required capital. Above 100% meets the rule.',
+    'Métrica do gráfico Top 15': 'Top 15 chart metric',
+    'ROE muito alto: lucro grande perto de um patrimônio pequeno.': 'Very high ROE: large profit over small equity.',
+    'Remover filtro': 'Remove filter',
+    'Filtrar código ou nome do ramo...': 'Filter by line code or name...',
+    'Fechar painel': 'Close panel',
+    'Mercado total. Filtrar o painel inteiro por ramo ou companhia está na versão completa.': 'Total market. Filtering the whole dashboard by line or company is in the full version.',
+    'Na versão pública, LoB Analytics mostra o mercado total': 'In the public version, Lines of business shows the total market',
+    '1. Bruto': '1. Gross',
+    'antes do resseguro': 'before reinsurance',
+    'depois do resseguro': 'after reinsurance',
+    '2. Efeito do resseguro': '2. Reinsurance effect',
+    '3. Retido': '3. Net',
+    'Prêmio ganho': 'Earned premium',
+    'Prêmio emitido': 'Written premium',
+    'Prêmio retido': 'Retained premium',
+    'Prêmio cedido': 'Ceded premium',
+    'Prêmio ganho líquido': 'Net earned premium',
+    'Sinistros ocorridos': 'Incurred claims',
+    'Sinistros retidos': 'Net claims',
+    'Sinistros': 'Claims',
+    'Despesa comercial': 'Acquisition expense',
+    'Despesa comercial %': 'Acquisition expense %',
+    'Outras despesas': 'Other expenses',
+    'Sinistralidade': 'Loss ratio',
+    'Despesa de resseguro ganha': 'Earned reinsurance expense',
+    'Recuperação de sinistros': 'Claims recovered',
+    'Efeito na sinistralidade': 'Effect on loss ratio',
+    'Efeito no combinado': 'Effect on combined ratio',
+    'Impacto líquido na margem': 'Net impact on margin',
+    'Índice combinado operacional': 'Operating combined ratio',
+    'Margem de contribuição': 'Contribution margin',
+    'Margem de contribuição %': 'Contribution margin %',
+    'ROE anualizado': 'Annualized ROE',
+    'ROA anualizado': 'Annualized ROA',
+    'Lucro sobre o patrimônio líquido médio': 'Profit over average equity',
+    'Lucro sobre os ativos': 'Profit over assets',
+    'Resultado do exercício': 'Net income',
+    'Retorno operacional': 'Operating return',
+    'Retorno financeiro': 'Investment return',
+    'Linha': 'Line item',
+    'Acumulado': 'Year to date',
+    '% do prêmio ganho': '% of earned premium',
+    'Resultado do resseguro': 'Reinsurance result',
+    'Resultado técnico': 'Underwriting result',
+    '(=) Resultado técnico': '(=) Underwriting result',
+    'Outras receitas e despesas operacionais': 'Other operating income and expenses',
+    'Despesas administrativas': 'Administrative expenses',
+    'Despesas com tributos': 'Tax expenses',
+    '(=) Resultado técnico após despesas': '(=) Underwriting result after expenses',
+    'Resultado técnico após despesas': 'Underwriting result after expenses',
+    'Resultado financeiro': 'Investment income',
+    'Resultado patrimonial': 'Equity-method result',
+    '(=) Resultado operacional': '(=) Operating result',
+    'Resultado operacional': 'Operating result',
+    '(=) Resultado antes dos impostos': '(=) Profit before tax',
+    '(=) Resultado antes de impostos (LAIR)': '(=) Profit before tax',
+    'IR, CSLL e participações': 'Income tax and profit sharing',
+    '(=) Resultado do exercício': '(=) Net income',
+    'Ganhos e perdas não operacionais': 'Non-operating gains and losses',
+    'Ativo total': 'Total assets',
+    'Bens e direitos': 'Assets held',
+    'Passivo + PL': 'Liabilities + equity',
+    'Patrimônio líquido': 'Equity',
+    'Capital próprio contábil': 'Book equity',
+    'Patrimônio Líq. Ajustado (PLA)': 'Adjusted equity (PLA)',
+    'Capital regulatório': 'Regulatory capital',
+    'Capital Mínimo Requerido (CMR)': 'Minimum required capital (CMR)',
+    'Exigência SUSEP': 'SUSEP requirement',
+    'Suficiência de Solvência': 'Solvency coverage',
+    'Enquadrada': 'Compliant',
+    'Desenquadrada': 'Below requirement',
+    'Código SUSEP': 'SUSEP code',
+    'CNPJ': 'CNPJ (tax id)',
+    'Grupo econômico': 'Economic group',
+    'Cadastro': 'Company details',
+    'Balanço e solvência': 'Balance sheet and solvency',
+    'Resseguro': 'Reinsurance',
+    'Carteira por ramo': 'Portfolio by line',
+    'Peso na carteira %': 'Portfolio weight %',
+    'Part. no ramo %': 'Share of line %',
+    'Indicadores': 'Key figures',
+    'Tendência mensal': 'Monthly trend',
+    'Margem por ramo': 'Margin by line',
+    'Rentabilidade': 'Profitability',
+    'Validação': 'Validation',
+    'Ranking': 'Ranking',
+    'Com demonstrações publicadas': 'With published financial statements',
+    'Copiar link': 'Copy link',
+    'Link copiado': 'Link copied',
+    'PDF': 'PDF',
+    'Nome': 'Name',
+    'Prêmio ▼': 'Premium ▼',
+    'Res. exercício': 'Net income',
+    'Variações contra a mesma competência do ano anterior.': 'Changes against the same period last year.',
+    'Taxa de retenção': 'Retention rate',
+    'Prêmio do mês (barras) e índice combinado operacional do mês (linha).': 'Monthly premium (bars) and monthly operating combined ratio (line).',
+    'Variação': 'Change',
+    'Margem de contribuição por ramo': 'Contribution margin by line',
+    'Clique num macro-ramo para abrir os ramos.': 'Click a macro line to open its lines.',
+    'Sinistr.': 'Loss',
+    'Comerc.': 'Acq.',
+    'Retenção': 'Retention',
+    'Despesa comercial / prêmio ganho': 'Acquisition expense / earned premium',
+    'lucro anualizado / PL médio': 'annualized profit / average equity',
+    'lucro anualizado / ativo total': 'annualized profit / total assets',
+    'Retorno técnico antes de IR': 'Underwriting return before tax',
+    'resultado técnico após despesas / PL médio': 'underwriting result after expenses / average equity',
+    'Retorno financeiro antes de IR': 'Investment return before tax',
+    'financeiro e patrimonial / PL médio': 'investment and equity-method / average equity',
+    'PL médio': 'Average equity',
+    'Equação patrimonial (ativo = passivo)': 'Balance sheet equation (assets = liabilities)',
+    'Escada da DRE fecha sem resíduo': 'Income statement adds up with no residual',
+    'Sim': 'Yes',
+    'Não': 'No',
+    'Bases por ramo conferem com a DRE': 'Line-level data matches the income statement',
+    'Conciliado': 'Reconciled',
+    'Divergente': 'Divergent',
+    'Conferência com demonstrações publicadas': 'Check against published financial statements',
+    'Não se aplica (mês intermediário)': 'Not applicable (interim month)',
+    'Índice do relatório': 'Report contents',
+    'Mostrar menos': 'Show less',
+    'Seções de validação': 'Validation sections',
+    'Tendência': 'Trend',
+    'Sinistralidade (%)': 'Loss ratio (%)',
+    'Participação de mercado (%)': 'Market share (%)',
+    'Referência 100%': 'Reference 100%',
+    'Prêmio do mês': 'Monthly premium',
+    'Índice combinado operacional do mês': 'Monthly operating combined ratio',
+    'Receitas': 'Revenue',
+    'Sinistros (-)': 'Claims (-)',
+    'Despesa comercial (-)': 'Acquisition expense (-)',
+    '(-) Sinistros': '(-) Claims',
+    '(-) Despesa comercial': '(-) Acquisition expense',
+    '(-) Outras despesas': '(-) Other expenses',
+    'Margem bruta': 'Gross margin',
+    '(±) Resseguro': '(±) Reinsurance',
+    'Margem retida': 'Net margin',
+    'Mercado total': 'Total market',
+    'Administrativas': 'Administrative',
+    'Outras oper.': 'Other oper.',
+    'Tributos': 'Taxes',
+    'Financeiro': 'Investment',
+    'Patrimonial': 'Equity method',
+    'Não operacional': 'Non-operating',
+    'Média': 'Average',
+    'Média de mercado': 'Market average',
+    'Carregando...': 'Loading...',
+    'Carregando validações...': 'Loading validations...',
+    'Sem dados para este recorte.': 'No data for this selection.',
+    'Falha ao consultar': 'Failed to load',
+    'Este recorte não está na versão pública. A versão completa, rodando no computador, tem todas as combinações.': 'This selection is not in the public version. The full version, running locally, has every combination.',
+    'Automóvel': 'Motor',
+    'Pessoas Coletivo': 'Group life and personal',
+    'Pessoas Individual': 'Individual life and personal',
+    'Riscos Financeiros': 'Financial risks',
+    'Habitacional': 'Mortgage',
+    'Transportes': 'Transport',
+    'Responsabilidades': 'Liability',
+    'Petróleo': 'Oil and gas',
+    'Aeronáuticos': 'Aviation',
+    'Microsseguros': 'Microinsurance',
+    'Marítimos': 'Marine',
+    'Pessoas EFPC': 'Life (pension funds)',
+    'Nucleares': 'Nuclear',
+    'Riscos Especiais': 'Special risks',
+    'Cascos': 'Hull',
+    'Crédito': 'Credit',
+    'Saúde': 'Health',
+    'Outros': 'Other',
+  };
+  // Pieces inside longer strings. Longest first. Case sensitive, so SUSEP names in capitals are left alone.
+  const PHRASES = [
+    ['São diferenças pequenas perto do tamanho dos balanços, provavelmente arredondamento no envio à SUSEP.', 'These differences are small next to the size of the balance sheets, probably rounding in the SUSEP filing.'],
+    ['é uma data-base em que as companhias publicam demonstrações financeiras (junho para o semestre e dezembro para o ano). Os números do painel foram conferidos com as demonstrações publicadas de uma amostra de companhias, sem divergência sem explicação.', 'is a date when companies publish financial statements (June for the half year, December for the year). The dashboard figures were checked against the published statements of a sample of companies, with no unexplained difference.'],
+    ['é um fechamento mensal. As conferências internas entre balanço, DRE e bases por ramo da SUSEP estão todas batidas neste mês. A conferência com demonstrações publicadas só vale para junho e dezembro, quando as companhias publicam.', 'is a monthly close. Internal checks between balance sheet, income statement and SUSEP line data all match this month. The check against published statements only applies to June and December, when companies publish.'],
+    ['Soma das DREs de', 'Sum of the income statements of'],
+    ['Soma de', 'Sum of'],
+    ['Competências disponíveis:', 'Periods available:'],
+    ['Verificando disponibilidade em', 'Checking availability at'],
+    ['Competências Reconciliadas', 'periods reconciled'],
+    ['Comparar com', 'Compare with'],
+    ['companhias (seguradoras, previdência, capitalização e resseguradores), acumulado até', 'companies (insurers, pension, savings bonds and reinsurers), year to date up to'],
+    ['Os cartões acima cobrem só as', 'The cards above only cover the'],
+    ['seguradoras com operação por ramo', 'insurers with line-level operations'],
+    ['Margem de contribuição bruto', 'Gross contribution margin'],
+    ['Margem de contribuição retido', 'Net contribution margin'],
+    ['Prêmio emitido bruto', 'Gross written premium'],
+    ['Prêmio emitido retido', 'Net written premium'],
+    ['Prêmio ganho bruto', 'Gross earned premium'],
+    ['Prêmio ganho retido', 'Net earned premium'],
+    ['Sinistralidade bruta', 'Gross loss ratio'],
+    ['Sinistralidade retida', 'Net loss ratio'],
+    ['Solvência (PLA / CMR)', 'Solvency (PLA / CMR)'],
+    ['vs ano anterior', 'vs prior year'],
+    ['do prêmio ganho', 'of earned premium'],
+    ['Despesas administrativas, tributos e outras', 'Administrative expenses, taxes and other'],
+    ['Resultado técnico após despesas', 'Underwriting result after expenses'],
+    ['Financeiro e patrimonial', 'Investment and equity-method'],
+    ['Técnico após despesas', 'Underwriting after expenses'],
+    ['Resultado operacional', 'Operating result'],
+    ['Resultado técnico', 'Underwriting result'],
+    ['Resultado do exercício', 'Net income'],
+    ['Resultado do resseguro', 'Reinsurance result'],
+    ['Não operacional', 'Non-operating'],
+    ['IR, CSLL e participações', 'Income tax and profit sharing'],
+    ['Despesa comercial', 'Acquisition expense'],
+    ['ganho retido', 'net earned'],
+    ['Passivo exigível', 'Liabilities'],
+    ['administrativas', 'administrative'],
+    ['financeiro', 'investment'],
+    ['Mercado total', 'Total market'],
+    ['Grupos econômicos', 'Economic groups'],
+    ['Grupos SUSEP (oficial)', 'SUSEP groups (official)'],
+    ['macro-ramos com movimento', 'macro lines with activity'],
+    ['ramos com movimento', 'lines with activity'],
+    ['ramo com movimento', 'line with activity'],
+    ['ramos ativos', 'active lines'],
+    ['macro-ramos', 'macro lines'],
+    ['seguradoras em', 'insurers in'],
+    ['seguradoras', 'insurers'],
+    ['seguradora', 'insurer'],
+    ['companhias na DRE', 'companies in the income statement'],
+    ['companhias', 'companies'],
+    ['grupos', 'groups'],
+    ['Exibindo', 'Showing'],
+    ['Mostrar Todos', 'Show all'],
+    ['Mostrar todos', 'Show all'],
+    ['Top 15 Grupos', 'Top 15 Groups'],
+    ['Top 15 Seguradoras', 'Top 15 Insurers'],
+    ['Prêmio e sinistralidade', 'Premium and loss ratio'],
+    ['Margem de contribuição e sinistralidade', 'Contribution margin and loss ratio'],
+    ['Underwriting result e sinistralidade', 'Underwriting result and loss ratio'],
+    ['Lucro e sinistralidade', 'Profit and loss ratio'],
+    ['ROE e sinistralidade', 'ROE and loss ratio'],
+    ['Volume mensal vs Sinistralidade (%) e Índice Combinado (%)', 'Monthly volume vs loss ratio (%) and combined ratio (%)'],
+    ['Dados SUSEP até', 'SUSEP data up to'],
+    ['Cedido:', 'Ceded:'],
+    ['Cedido', 'Ceded'],
+    ['Sinistros:', 'Claims:'],
+    ['Retida:', 'Net:'],
+    ['Retenção:', 'Retention:'],
+    ['retenção', 'retention'],
+    ['outras:', 'other:'],
+    ['abertura', 'opening'],
+    ['final', 'closing'],
+    ['PL médio', 'Average equity'],
+    ['Bruto', 'Gross'],
+    ['Retido', 'Net'],
+    ['12 meses', '12 months'],
+    ['meses', 'months'],
+    ['Passou:', 'Passed:'],
+    ['batidas', 'matched'],
+    ['com diferença explicada', 'with an explained difference'],
+    ['divergentes', 'divergent'],
+    ['Não fecham:', 'Do not balance:'],
+    ['diferença de', 'difference of'],
+    ['A competência', 'Period'],
+    ['Lucro', 'Profit'],
+    ['Margem', 'Margin'],
+    ['Prêmio', 'Premium'],
+    ['ramos', 'lines'],
+  ];
+  const MONTH = { Jan: 'Jan', Fev: 'Feb', Mar: 'Mar', Abr: 'Apr', Mai: 'May', Jun: 'Jun', Jul: 'Jul', Ago: 'Aug', Set: 'Sep', Out: 'Oct', Nov: 'Nov', Dez: 'Dec' };
+
+  function tr(s) {
+    if (lang !== 'en' || !s || typeof s !== 'string') return s;
+    const lead = s.match(/^\s*/)[0];
+    const tail = s.match(/\s*$/)[0];
+    let t = s.trim();
+    if (!t) return s;
+    if (Object.prototype.hasOwnProperty.call(EXACT, t)) return lead + EXACT[t] + tail;
+    if (!/[a-zà-ú]/.test(t)) return s; // only capitals and numbers: names and codes
+    t = t.replace(/\b(Jan|Fev|Mar|Abr|Mai|Jun|Jul|Ago|Set|Out|Nov|Dez)\/(\d{4})/g, (m, a, y) => `${MONTH[a]}/${y}`);
+    t = t.replace(/\(YTD (\d+)m\)/g, '(YTD $1m)');
+    const coded = t.match(/^(\d{2}) - (.+)$/);
+    if (coded && Object.prototype.hasOwnProperty.call(EXACT, coded[2])) return `${lead}${coded[1]} - ${EXACT[coded[2]]}${tail}`;
+    const ex = t.replace(/^[▸·\s]+/, '');
+    if (ex !== t && Object.prototype.hasOwnProperty.call(EXACT, ex)) return lead + t.slice(0, t.length - ex.length) + EXACT[ex] + tail;
+    t = t.replace(/(\d[\d.,]*) de (\d[\d.,]*)/g, '$1 of $2')
+      .replace(/^Grupo /, 'Group ')
+      .replace(/ · Grupo /g, ' · Group ')
+      .replace(/(\d) tri\b/g, '$1 tn').replace(/(\d) bi\b/g, '$1 bn').replace(/(\d) mil\b/g, '$1 k').replace(/(\d) mi\b/g, '$1 mn');
+    for (const [a, b] of PHRASES) {
+      if (t.includes(a)) t = t.split(a).join(b);
+    }
+    return lead + t + tail;
+  }
+  window.IATr = tr;
+
+  function bindLangButton() {
+    const btn = document.getElementById('btn-lang');
+    if (!btn) return;
+    btn.querySelectorAll('.lang-opt').forEach((el) => el.classList.toggle('is-active', el.dataset.lang === lang));
+    btn.addEventListener('click', () => window.IASetLang(lang === 'en' ? 'pt' : 'en'));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindLangButton);
+  else bindLangButton();
+
+  if (lang !== 'en') return;
+
+  const ATTRS = ['title', 'placeholder', 'aria-label'];
+  const done = new WeakSet();
+  function walk(root) {
+    if (!root) return;
+    if (root.nodeType === 3) {
+      const p = root.parentElement;
+      if (p && !p.closest('script,style,.echarts-box canvas')) {
+        const v = tr(root.nodeValue);
+        if (v !== root.nodeValue) root.nodeValue = v;
+      }
+      return;
+    }
+    if (root.nodeType !== 1) return;
+    if (root.tagName === 'SCRIPT' || root.tagName === 'STYLE') return;
+    ATTRS.forEach((a) => {
+      if (root.hasAttribute && root.hasAttribute(a)) {
+        const v = root.getAttribute(a);
+        const n = tr(v);
+        if (n !== v) root.setAttribute(a, n);
+      }
+    });
+    root.childNodes.forEach(walk);
+  }
+  const obs = new MutationObserver((muts) => {
+    obs.disconnect();
+    for (const m of muts) {
+      if (m.type === 'characterData') walk(m.target);
+      else if (m.type === 'attributes') walk(m.target);
+      else m.addedNodes.forEach(walk);
+    }
+    start();
+  });
+  function start() {
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+
+  // ECharts: translate every string in an option, and wrap formatter functions
+  function trDeep(o, depth = 0) {
+    if (depth > 8 || o === null || o === undefined) return o;
+    if (typeof o === 'string') return tr(o);
+    if (typeof o === 'function') {
+      if (o.__iaWrapped) return o;
+      const f = function (...args) { const r = o.apply(this, args); return typeof r === 'string' ? tr(r) : r; };
+      f.__iaWrapped = true;
+      return f;
+    }
+    if (Array.isArray(o)) return o.map((x) => (typeof x === 'number' ? x : trDeep(x, depth + 1)));
+    if (typeof o === 'object') {
+      const out = {};
+      for (const k of Object.keys(o)) {
+        if (k === 'data' && Array.isArray(o[k]) && o[k].every((x) => typeof x === 'number' || x === null)) out[k] = o[k];
+        else if (k === 'color' || k === 'id' || k === 'type' || k === 'stack') out[k] = o[k];
+        else out[k] = trDeep(o[k], depth + 1);
+      }
+      return out;
+    }
+    return o;
+  }
+  function patchEcharts() {
+    if (!window.echarts || window.echarts.__iaPatched) return !!(window.echarts && window.echarts.__iaPatched);
+    const init = window.echarts.init;
+    window.echarts.init = function (...args) {
+      const chart = init.apply(this, args);
+      const set = chart.setOption;
+      chart.setOption = function (opt, ...rest) { return set.call(this, trDeep(opt), ...rest); };
+      return chart;
+    };
+    window.echarts.__iaPatched = true;
+    return true;
+  }
+  if (!patchEcharts()) {
+    const timer = setInterval(() => { if (patchEcharts()) clearInterval(timer); }, 30);
+    setTimeout(() => clearInterval(timer), 15000);
+  }
+
+  function boot() {
+    document.title = 'Insurance Analytics';
+    walk(document.body);
+    start();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

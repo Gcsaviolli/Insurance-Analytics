@@ -129,30 +129,30 @@
     const abs = Math.abs(n);
     const sign = n < 0 ? '-' : '';
     if (abs >= 1e12) {
-      return `${sign}R$ ${(abs / 1e12).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tri`;
+      return `${sign}R$ ${(abs / 1e12).toLocaleString(window.IALOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${window.IASUF("tri")}`;
     }
     if (abs >= 1e9) {
-      return `${sign}R$ ${(abs / 1e9).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} bi`;
+      return `${sign}R$ ${(abs / 1e9).toLocaleString(window.IALOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${window.IASUF("bi")}`;
     }
     if (abs >= 1e6) {
-      return `${sign}R$ ${(abs / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi`;
+      return `${sign}R$ ${(abs / 1e6).toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${window.IASUF("mi")}`;
     }
     if (abs >= 1e3) {
-      return `${sign}R$ ${(abs / 1e3).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mil`;
+      return `${sign}R$ ${(abs / 1e3).toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${window.IASUF("mil")}`;
     }
-    return `${sign}R$ ${abs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `${sign}R$ ${abs.toLocaleString(window.IALOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
   function fmtCurrencyFull(val) {
     const n = num(val);
     if (n === null) return 'N/D';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+    return n.toLocaleString(window.IALOC(), { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
   }
 
   function fmtMillions(val) {
     const n = num(val);
     if (n === null) return 'N/D';
-    return (n / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return (n / 1e6).toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
 
   function fmtPct(val, digits = 1) {
@@ -160,7 +160,7 @@
     if (n0 === null) return 'N/D';
     const f = 10 ** digits;
     const n = Math.round(n0 * f) / f || 0;
-    return `${n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+    return `${n.toLocaleString(window.IALOC(), { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
   }
 
   // ratios over earned premium lose meaning when the base is zero or negative
@@ -185,13 +185,13 @@
     if (n === null) return 'N/D';
     const r = Math.round(n * 10) / 10 || 0;
     const sign = r > 0 ? '+' : '';
-    return `${sign}${r.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    return `${sign}${r.toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   }
 
   function fmtInt(val) {
     const n = num(val);
     if (n === null) return 'N/D';
-    return Math.round(n).toLocaleString('pt-BR');
+    return Math.round(n).toLocaleString(window.IALOC());
   }
 
   function fmtAnomes(anomes) {
@@ -1447,7 +1447,7 @@
             formatter: (params) => {
               const i = params[0].dataIndex;
               const st = wfSteps[i];
-              return `<strong>${escapeHtml(st.label)}</strong><br/>R$ ${st.val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} bi`;
+              return `<strong>${escapeHtml(st.label)}</strong><br/>R$ ${st.val.toLocaleString(window.IALOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} bi`;
             },
           },
           grid: { left: 48, right: 20, top: 24, bottom: 44 },
@@ -1936,7 +1936,7 @@
     const sealEl = document.getElementById('entity-balance-seal');
     if (sealEl) sealEl.hidden = true;
     if (false) {
-      const diffFmt = (num(diff, 0)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const diffFmt = (num(diff, 0)).toLocaleString(window.IALOC(), { style: 'currency', currency: 'BRL' });
       if (assets === null) {
         sealEl.className = 'seal-badge seal-warn';
         sealEl.textContent = 'Sem balanço no período';
@@ -2320,7 +2320,7 @@
       const cmr = num(acc.cmr);
       const solv = num(acc.solvency_ratio_pct);
       const isBal = acc.is_balanced !== undefined ? Boolean(acc.is_balanced) : true;
-      const diffFmt = num(acc.balance_diff, 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const diffFmt = num(acc.balance_diff, 0).toLocaleString(window.IALOC(), { style: 'currency', currency: 'BRL' });
 
       if (body) {
         body.innerHTML = `
@@ -3029,7 +3029,7 @@
             const p = num(item.issued_premium, 0);
             const hPct = Math.max(14, Math.round((p / maxP) * 100));
             const isLast = idx === trend.length - 1 ? 'is-latest' : '';
-            const biShort = (p / 1e9).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+            const biShort = (p / 1e9).toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
             return `<div class="v-hist-col">
               <span class="v-hist-val">R$ ${biShort} bi</span>
               <div class="v-hist-track"><div class="v-hist-fill ${isLast}" style="height:${hPct}%"></div></div>

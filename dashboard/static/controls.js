@@ -96,7 +96,7 @@
     const diff = (va, vb, kind) => {
       if (va == null || vb == null) return '';
       const x = Number(vb) - Number(va);
-      if (kind === 'pct') return `${x > 0 ? '+' : ''}${x.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} p.p.`;
+      if (kind === 'pct') return `${x > 0 ? '+' : ''}${x.toLocaleString(window.IALOC(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} p.p.`;
       return `${x > 0 ? '+' : x < 0 ? '-' : ''}${ia.fmtCurrencyCompact(Math.abs(x))}`;
     };
 

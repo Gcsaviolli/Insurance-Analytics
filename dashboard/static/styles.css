@@ -2769,3 +2769,15 @@ html[data-theme="light"] select option:checked { background-color: #ede9fe !impo
   .analytical-table:has(td.rank-col) th:first-child,
   .analytical-table:has(td.rank-col) td:first-child { width: 34px; min-width: 34px !important; max-width: 34px; }
 }
+
+/* botão de idioma PT / EN */
+.lang-toggle-btn {
+  display: inline-flex; align-items: center; gap: 0; padding: 2px; height: 32px;
+  border-radius: 8px; border: 1px solid rgba(167, 139, 250, 0.55); background: transparent; cursor: pointer;
+}
+.lang-toggle-btn .lang-opt {
+  padding: 4px 9px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: #c4b5fd; letter-spacing: 0.04em;
+}
+.lang-toggle-btn .lang-opt.is-active { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; }
+html[data-theme="light"] .lang-toggle-btn .lang-opt { color: #5b21b6; }
+html[data-theme="light"] .lang-toggle-btn .lang-opt.is-active { color: #fff; }
