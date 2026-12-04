@@ -254,17 +254,17 @@
     const isNet = IA().state.basis === 'net';
     const cards = [
       kpiCard(isNet ? 'Prêmio retido' : 'Prêmio emitido', money(k.issued_premium),
-        deltaPill(n(k.yoy_growth_pct), `${fmtSigned(n(k.yoy_growth_pct))} em 12 meses`), true),
+        deltaPill(n(k.yoy_growth_pct), `${fmtSigned(n(k.yoy_growth_pct))} vs ano anterior`), true),
       kpiCard('Prêmio ganho', money(k.earned_premium),
-        deltaPill(yoyPct(k.earned_premium, p.earned_premium), `${fmtSigned(yoyPct(k.earned_premium, p.earned_premium))} em 12 meses`)),
+        deltaPill(yoyPct(k.earned_premium, p.earned_premium), `${fmtSigned(yoyPct(k.earned_premium, p.earned_premium))} vs ano anterior`)),
       kpiCard('Sinistralidade', pct(k.loss_ratio_pct),
         deltaPill(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct), fmtPp(ppDelta(k.loss_ratio_pct, p.loss_ratio_pct)), false)),
       kpiCard('Índice combinado operacional', pct(k.combined_ratio_pct),
         deltaPill(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct), fmtPp(ppDelta(k.combined_ratio_pct, p.combined_ratio_pct)), false)),
       kpiCard('Margem de contribuição', money(k.contribution_margin),
-        `${deltaPill(n(k.contribution_margin_yoy_pct), `${fmtSigned(n(k.contribution_margin_yoy_pct))} em 12 meses`)} <span>${pct(k.contribution_margin_pct)} do prêmio ganho</span>`),
+        `${deltaPill(n(k.contribution_margin_yoy_pct), `${fmtSigned(n(k.contribution_margin_yoy_pct))} vs ano anterior`)} <span>${pct(k.contribution_margin_pct)} do prêmio ganho</span>`),
       kpiCard('Resultado do exercício', money(k.dre_net_income),
-        deltaPill(n(k.dre_net_income_yoy_pct), `${fmtSigned(n(k.dre_net_income_yoy_pct))} em 12 meses`), true, 'is-gold'),
+        deltaPill(n(k.dre_net_income_yoy_pct), `${fmtSigned(n(k.dre_net_income_yoy_pct))} vs ano anterior`), true, 'is-gold'),
       kpiCard('ROE anualizado', pct(k.roi_annualized_pct),
         deltaPill(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct), fmtPp(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct)))),
       kpiCard('Taxa de retenção', pct(k.retention_ratio_pct),
@@ -432,7 +432,7 @@
       kpiCard('Retorno técnico antes de IR', pct(k.technical_roi_before_tax_pct), '<span>resultado técnico após despesas / PL médio</span>'),
       kpiCard('Retorno financeiro antes de IR', pct(k.financial_roi_before_tax_pct), '<span>financeiro e patrimonial / PL médio</span>'),
       kpiCard('PL médio', money(k.avg_equity), `<span>abertura ${money(k.opening_equity)} · final ${money(k.closing_equity)}</span>`),
-      kpiCard('Solvência (PLA / CMR)', pct(k.solvency_ratio_pct, 0), `<span>PLA ${money(k.solvency_pla)} · CMR ${money(k.solvency_cmr)}</span>`, false, IA().solvencyClass(k.solvency_ratio_pct)),
+      kpiCard('Solvência (PLA / CMR)', pct(k.solvency_ratio_pct, 1), `<span>PLA ${money(k.solvency_pla)} · CMR ${money(k.solvency_cmr)}</span>`, false, IA().solvencyClass(k.solvency_ratio_pct)),
       kpiCard('Ativo total', money(k.total_assets), `<span>${IA().fmtInt(k.cias_count)} companhias na DRE</span>`),
     ];
     return `${sectionOpen('rep-roi', 6, 'Rentabilidade', '')}
@@ -730,14 +730,14 @@
     }
     const nonOp = (n(k.dre_lair) || 0) - (n(k.dre_operating_result) || 0);
     const boxes = [
-      ['01', 'Resultado técnico', k.dre_technical_result, `${fmtSigned(n(k.dre_technical_result_yoy_pct))} em 12 meses`, ''],
+      ['01', 'Resultado técnico', k.dre_technical_result, `${fmtSigned(n(k.dre_technical_result_yoy_pct))} vs ano anterior`, ''],
       ['02', 'Despesas administrativas, tributos e outras', (n(k.dre_other_operational_do) || 0) + (n(k.dre_admin_expenses_da) || 0) + (n(k.dre_tax_expenses) || 0), `administrativas ${money(k.dre_admin_expenses_da)}`, ''],
       ['03', 'Resultado técnico após despesas', k.dre_technical_post_da_do_trib, '', 'is-subtotal'],
       ['04', 'Financeiro e patrimonial', k.dre_financial_and_equity_result, `financeiro ${money(k.dre_financial_result)}`, ''],
       ['05', 'Resultado operacional', k.dre_operating_result, '', 'is-subtotal'],
       ['06', 'Não operacional', nonOp, `LAIR ${money(k.dre_lair)}`, ''],
       ['07', 'IR, CSLL e participações', k.dre_income_taxes_and_part, '', ''],
-      ['08', 'Resultado do exercício', k.dre_net_income, `${fmtSigned(n(k.dre_net_income_yoy_pct))} em 12 meses · ROE ${pct(k.roi_annualized_pct)}`, 'is-final-net'],
+      ['08', 'Resultado do exercício', k.dre_net_income, `${fmtSigned(n(k.dre_net_income_yoy_pct))} vs ano anterior · ROE ${pct(k.roi_annualized_pct)}`, 'is-final-net'],
     ];
     strip.innerHTML = boxes.map(([num, label, val, sub, cls]) => `<div class="dre-step-box ${cls}">
       <span class="dre-step-num">${num} · ${esc(label)}</span>

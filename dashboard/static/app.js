@@ -745,7 +745,7 @@
       {
         label: `Prêmio emitido ${basisWord}`,
         val: fmtCurrencyCompact(issued),
-        sub: `<span class="delta-pill ${yoyCls}">${fmtYoY(yoy)} em 12 meses</span> ${
+        sub: `<span class="delta-pill ${yoyCls}">${fmtYoY(yoy)} vs ano anterior</span> ${
           isNet
             ? grossIssued !== null ? `<span>Bruto: ${fmtCurrencyCompact(grossIssued)}</span>` : ''
             : cededPrem !== null ? `<span>Cedido: ${fmtCurrencyCompact(cededPrem)}</span>` : ''
@@ -757,7 +757,7 @@
         val: fmtCurrencyCompact(techRes),
         valCls: techRes === null ? '' : techRes >= 0 ? 'val-pos' : 'val-neg',
         highlight: true,
-        sub: `${techYoy !== null ? `<span class="delta-pill ${techYoyCls}">${fmtYoY(techYoy)} em 12 meses</span> ` : ''}<span>${fmtPct(cmPctEarned, 1)} do prêmio ganho</span>`,
+        sub: `${techYoy !== null ? `<span class="delta-pill ${techYoyCls}">${fmtYoY(techYoy)} vs ano anterior</span> ` : ''}<span>${fmtPct(cmPctEarned, 1)} do prêmio ganho</span>`,
         tip: 'Prêmio ganho menos sinistros, despesa comercial e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.',
       },
       {
@@ -1166,7 +1166,7 @@
       },
       { key: 'issued_premium', label: isNet ? 'Prêmio retido' : 'Prêmio emitido', align: 'right' },
       { key: 'market_share_pct', label: 'Part. %', align: 'right' },
-      { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
+      { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
       { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
       { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
       { key: 'technical_margin_pct', label: 'Margem %', align: 'right' },
@@ -1341,7 +1341,7 @@
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
     { key: 'issued_premium', label: 'Prêmio', align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
-    { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
+    { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
     { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
@@ -1358,7 +1358,7 @@
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
     { key: 'issued_premium', label: 'Prêmio', align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
-    { key: 'yoy_growth_pct', label: '12 meses %', align: 'right' },
+    { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
     { key: 'market_share_pct', label: 'Part. %', align: 'right' },
     { key: 'earned_premium', label: 'Prêmio ganho', align: 'right' },
     { key: 'incurred_claims', label: 'Sinistros', align: 'right' },
@@ -2996,7 +2996,7 @@
         <article class="kpi-card">
           <span class="kpi-label">${isNetV ? 'Prêmio Retido Net' : 'Prêmio Emitido Bruto'} (${escapeHtml(yrLabel)})</span>
           <strong class="kpi-val">${fmtCurrencyCompact(k.issued_premium)}</strong>
-          <span class="kpi-sub">${fmtNs(num(k.yoy_growth_pct), 'yoy')} em 12 meses${retV !== null ? ` · Retenção ${fmtPct(retV, 1)}` : ''}</span>
+          <span class="kpi-sub">${fmtNs(num(k.yoy_growth_pct), 'yoy')} vs ano anterior${retV !== null ? ` · Retenção ${fmtPct(retV, 1)}` : ''}</span>
         </article>
         <article class="kpi-card is-headline-highlight">
           <span class="kpi-label">Resultado Técnico (${escapeHtml(yrLabel)})</span>
