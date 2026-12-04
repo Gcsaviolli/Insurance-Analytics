@@ -109,6 +109,36 @@
     return t;
   }
 
+  // "?" dos indicadores: abre ao passar o mouse, ao tocar ou com o teclado e mostra o cálculo e a fonte.
+  function infoTipHtml(tip) {
+    const t = typeof tip === 'string' ? { calc: tip } : tip || {};
+    const plain = [t.calc && `Cálculo: ${t.calc}`, t.fonte && `Fonte: ${t.fonte}`].filter(Boolean).join(' ');
+    return `<span class="info-tip" tabindex="0" role="button" aria-label="${escapeHtml(plain)}">?<span class="info-pop" role="tooltip">${
+      t.calc ? `<strong>Cálculo</strong><span>${escapeHtml(t.calc)}</span>` : ''
+    }${t.fonte ? `<strong>Fonte</strong><span>${escapeHtml(t.fonte)}</span>` : ''}</span></span>`;
+  }
+
+  // Mantém o balão do "?" dentro da tela (cartões da primeira coluna cortavam à esquerda).
+  function placeInfoPop(ev) {
+    const tip = ev.target.closest && ev.target.closest('.info-tip');
+    if (!tip) return;
+    const pop = tip.querySelector('.info-pop');
+    if (!pop) return;
+    requestAnimationFrame(() => {
+      const r = pop.getBoundingClientRect();
+      if (!r.width) return;
+      const margin = 8;
+      const cur = parseFloat(pop.style.right) || -6;
+      if (r.left < margin) {
+        pop.style.right = `${cur - (margin - r.left)}px`;
+      } else if (r.right > window.innerWidth - margin) {
+        pop.style.right = `${cur + (r.right - (window.innerWidth - margin))}px`;
+      }
+    });
+  }
+  document.addEventListener('mouseover', placeInfoPop);
+  document.addEventListener('focusin', placeInfoPop);
+
   function escapeHtml(val) {
     return cleanText(val)
       .replace(/&/g, '&amp;')
@@ -760,7 +790,9 @@
             ? grossIssued !== null ? `<span>Bruto: ${fmtCurrencyCompact(grossIssued)}</span>` : ''
             : cededPrem !== null ? `<span>Cedido: ${fmtCurrencyCompact(cededPrem)}</span>` : ''
         }`,
-        tip: isNet ? 'Prêmio emitido menos o prêmio cedido em resseguro.' : 'Prêmio emitido antes do resseguro.',
+        tip: isNet
+          ? { calc: 'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado de janeiro ao mês escolhido.', fonte: 'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).' }
+          : { calc: 'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado de janeiro ao mês escolhido.', fonte: 'SUSEP, SES: Ses_seguros.' },
       },
       {
         label: `Margem de contribuição ${basisWord}`,
@@ -768,19 +800,21 @@
         valCls: techRes === null ? '' : techRes >= 0 ? 'val-pos' : 'val-neg',
         highlight: true,
         sub: `${techYoy !== null ? `<span class="delta-pill ${techYoyCls}">${fmtYoY(techYoy)} vs ano anterior</span> ` : ''}<span>${fmtPct(cmPctEarned, 1)} do prêmio ganho</span>`,
-        tip: 'Prêmio ganho menos sinistros, custos de aquisição e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.',
+        tip: { calc: 'Prêmio ganho menos sinistros ocorridos, custos de aquisição e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.', fonte: 'SUSEP, SES: Ses_seguros (premio_ganho, sinistro_ocorrido, desp_com, sinistros_ocorridos_cap, despesa_resseguros, receita_resseguro).' },
       },
       {
         label: `Sinistralidade ${isNet ? 'retida' : 'bruta'}`,
         val: fmtPct(lossRatio),
         sub: `<span>${LBL.claims()}: ${fmtCurrencyCompact(claims)}</span>${altLossRatio !== null ? ` · <span>${isNet ? 'Bruta' : 'Retida'}: ${fmtPct(altLossRatio, 1)}</span>` : ''}`,
-        tip: 'Sinistros ocorridos sobre prêmio ganho.',
+        tip: isNet
+          ? { calc: 'Sinistros ocorridos retidos dividido pelo prêmio ganho retido, vezes 100. Retido = bruto menos a parte do resseguro.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido menos receita_resseguro, premio_ganho menos despesa_resseguros).' }
+          : { calc: 'Sinistros ocorridos brutos dividido pelo prêmio ganho bruto, vezes 100.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido e premio_ganho).' },
       },
       {
         label: 'Índice combinado operacional',
         val: fmtPct(combRatio),
         sub: `<span>Custos de aquisição: ${fmtPct(commRatio)}${otherRatio !== null && Math.abs(otherRatio) >= 0.05 ? ` · outras: ${fmtPct(otherRatio)}` : ''}</span>`,
-        tip: 'Sinistralidade mais custos de aquisição e outras despesas técnicas, sobre o prêmio ganho. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.',
+        tip: { calc: 'Sinistros ocorridos mais custos de aquisição mais outras despesas técnicas, dividido pelo prêmio ganho, vezes 100. É igual a 100% menos a margem de contribuição %. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido, desp_com, sinistros_ocorridos_cap, premio_ganho).' },
       },
       {
         label: `Prêmio ganho ${basisWord}`,
@@ -788,25 +822,27 @@
         sub: isNet
           ? `<span>Bruto: ${fmtCurrencyCompact(num(bridgeK.gross_earned_premium))}</span>`
           : `<span>Retenção: ${fmtPct(retRatio, 1)}${netEarned !== null ? ` · ganho retido: ${fmtCurrencyCompact(netEarned)}` : ''}</span>`,
-        tip: 'Parte do prêmio emitido que corresponde ao período já decorrido.',
+        tip: isNet
+          ? { calc: 'Prêmio ganho bruto menos a despesa com resseguro.', fonte: 'SUSEP, SES: Ses_seguros (premio_ganho menos despesa_resseguros).' }
+          : { calc: 'Prêmio emitido ajustado pela variação da provisão de prêmios não ganhos, ou seja, a parte do prêmio do período já decorrido.', fonte: 'SUSEP, SES: Ses_seguros (premio_ganho).' },
       },
       {
         label: 'Receitas operacionais',
         val: fmtCurrencyCompact(revenues),
         sub: `<span>Resultado do resseguro: ${fmtCurrencyCompact(reinsNet)}</span>`,
-        tip: 'Prêmio ganho mais receitas com resseguro e outras receitas técnicas.',
+        tip: { calc: 'Prêmio ganho mais receita com resseguro mais recuperação de sinistros em capitalização.', fonte: 'SUSEP, SES: Ses_seguros (premio_ganho, receita_resseguro, recuperacao_sinistros_ocorridos_cap).' },
       },
       {
         label: 'Concentração',
         val: `Top 5: ${fmtPct(top5)}`,
         sub: `<span>HHI ${fmtInt(hhi)} · ${fmtInt(k.entity_count)} seguradoras em ${fmtInt(k.group_count)} grupos</span>`,
-        tip: 'Participação dos 5 maiores no prêmio e índice Herfindahl-Hirschman.',
+        tip: { calc: 'Top 5: soma da participação dos 5 maiores no prêmio emitido. HHI: soma dos quadrados das participações em %, de 0 a 10.000. Acima de 1.500 indica concentração moderada.', fonte: 'SUSEP, SES: Ses_seguros, agrupado conforme o filtro Agrupamento.' },
       },
       {
         label: 'Solvência (PLA / CMR)',
         val: fmtPct(solvRatio),
         sub: `<span>PLA ${fmtCurrencyCompact(pla)} · CMR ${fmtCurrencyCompact(cmr)}</span>`,
-        tip: 'Patrimônio líquido ajustado sobre o capital mínimo requerido. Acima de 100% está enquadrado.',
+        tip: { calc: 'Patrimônio líquido ajustado (PLA) dividido pelo capital mínimo requerido (CMR), vezes 100, somando as companhias do recorte. Acima de 100% está enquadrado.', fonte: 'SUSEP, SES: Ses_pl_margem (NovoPla e CMR).' },
       },
     ];
 
@@ -815,7 +851,7 @@
         (c) => `<article class="kpi-card ${c.highlight ? 'is-headline-highlight' : ''}">
           <div class="kpi-head">
             <span class="kpi-label">${escapeHtml(c.label)}</span>
-            ${c.tip ? `<span class="info-tip" title="${escapeHtml(c.tip)}">?</span>` : ''}
+            ${c.tip ? infoTipHtml(c.tip) : ''}
           </div>
           <strong class="kpi-val ${c.valCls || ''}">${escapeHtml(c.val)}</strong>
           <div class="kpi-sub">${c.sub}</div>

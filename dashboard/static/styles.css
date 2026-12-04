@@ -2793,3 +2793,35 @@ html[data-theme="light"] .lang-toggle-btn .lang-opt.is-active { color: #fff; }
 .bridge-acq-block .bridge-line-lbl { color: var(--violet-bright); font-weight: 600; }
 .analytical-table tr.row-acq td { background: var(--violet-bg); }
 .analytical-table tr.row-acq td:first-child { border-left: 3px solid var(--violet-bright); color: var(--violet-bright); font-weight: 600; }
+
+/* "?" dos indicadores: balão com o cálculo e a fonte (mouse, toque e teclado) */
+.info-tip { position: relative; border-radius: 50%; }
+.info-tip:focus { outline: 2px solid var(--violet-bright); outline-offset: 1px; }
+.info-pop {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -6px;
+  width: min(290px, 78vw);
+  z-index: 60;
+  padding: 0.6rem 0.7rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--violet-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  color: var(--ink-soft);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  cursor: auto;
+}
+.info-pop strong { display: block; color: var(--violet-bright); font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 0.35rem; }
+.info-pop strong:first-child { margin-top: 0; }
+.info-tip:hover .info-pop,
+.info-tip:focus .info-pop,
+.info-tip:focus-within .info-pop { display: block; }
+.kpi-card:has(.info-tip:hover),
+.kpi-card:has(.info-tip:focus) { overflow: visible; z-index: 30; }
