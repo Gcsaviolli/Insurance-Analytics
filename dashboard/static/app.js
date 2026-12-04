@@ -1174,7 +1174,7 @@
         align: 'left',
         csvVal: (r) => r.entity_name || r.group_name,
       },
-      { key: 'issued_premium', label: isNet ? 'Prêmio retido' : 'Prêmio emitido', align: 'right' },
+      { key: 'issued_premium', label: isNet ? 'Prêmio emitido retido' : 'Prêmio emitido bruto', align: 'right' },
       { key: 'market_share_pct', label: 'Part. %', align: 'right' },
       { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
       { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
@@ -1184,8 +1184,7 @@
       { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
       { key: 'net_income', label: 'Lucro', align: 'right' },
       { key: 'equity', label: 'PL', align: 'right' },
-      { key: 'roi_annualized_pct', label: 'ROE %', align: 'right' },
-      { key: 'solvency_ratio_pct', label: 'Solvência %', align: 'right' },
+      // ROE e solvência ficam só na análise individual (Entity Analytics), não no ranking.
     ];
   }
 
@@ -1254,7 +1253,7 @@
     if (!tbody) return;
     if (!visible.length) {
       tbody.innerHTML =
-        '<tr><td colspan="15" class="empty-state-cell">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
+        '<tr><td colspan="13" class="empty-state-cell">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
       return;
     }
 
@@ -1274,8 +1273,6 @@
         const subLine = isEntity
           ? `SUSEP ${cleanText(r.coenti)}${r.group_name ? ` · ${cleanText(r.group_name)}` : ''}`
           : `${fmtInt(r.entity_count)} ${num(r.entity_count) === 1 ? 'seguradora' : 'seguradoras'}`;
-        const roe = num(r.roi_annualized_pct);
-        const roeTitle = roe !== null && Math.abs(roe) > 100 ? ' title="ROE muito alto: lucro grande perto de um patrimônio pequeno."' : '';
 
         return `<tr class="is-clickable" data-row-idx="${idx}">
           <td class="rank-col">${escapeHtml(r.rank ?? idx + 1)}</td>
@@ -1300,8 +1297,6 @@
           <td class="num-col"><span class="ratio-pill ${combinedRatioClass(r.combined_ratio_pct)}">${fmtRatio(r.combined_ratio_pct, r)}</span></td>
           <td class="num-col ${niCls}">${fmtCurrencyCompact(ni)}</td>
           <td class="num-col">${fmtCurrencyCompact(r.equity)}</td>
-          <td class="num-col"${roeTitle}>${fmtPct(roe, 1)}${roeTitle ? '*' : ''}</td>
-          <td class="num-col"><span class="ratio-pill ${solvencyClass(r.solvency_ratio_pct)}">${fmtPct(r.solvency_ratio_pct, 0)}</span></td>
         </tr>`;
       })
       .join('');

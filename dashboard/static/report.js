@@ -453,8 +453,7 @@
     ['combined_ratio_pct', 'Combinado oper.', true],
     ['contribution_margin_pct', 'Margem %', true],
     ['dre_net_income', 'Res. exercício', true],
-    ['roi_annualized_pct', 'ROE', true],
-    ['solvency_ratio_pct', 'Solvência', true],
+    // ROE e solvência ficam só na análise individual (Entity Analytics), não no ranking.
   ];
 
   function groupsHtml(ov) {
@@ -475,8 +474,6 @@
       <td class="num-col ${ia.combinedRatioClass(r.combined_ratio_pct)}">${pct(r.combined_ratio_pct)}</td>
       <td class="num-col">${pct(r.contribution_margin_pct)}</td>
       <td class="num-col">${money(r.dre_net_income)}</td>
-      <td class="num-col">${pct(r.roi_annualized_pct)}</td>
-      <td class="num-col ${ia.solvencyClass(r.solvency_ratio_pct)}">${pct(r.solvency_ratio_pct, 0)}</td>
     </tr>`).join('');
     return `${sectionOpen('rep-groups', 1, 'Ranking', isGroups ? '' : '')}
       <div class="report-toolbar">
