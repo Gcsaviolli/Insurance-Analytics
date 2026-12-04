@@ -45,6 +45,11 @@ Valores em R$ bilhões, acumulados no ano. O boletim considera seguros de danos 
 3. Por isso o "Prêmio emitido" do topo do painel e o ranking de grupos subestimam o mercado de pessoas em cerca de R$ 18 bi
    em 2025, e quem vende vida individual (Prudential, Bradesco Vida, MetLife, Mongeral, Icatu, XP) aparece menor do que é.
 
+**Situação em 04/12/2026: corrigido.** O prêmio emitido bruto passou a somar o prêmio em capitalização fora do VGBL
+(regra registrada na Nota 6 das Notas Explicativas). Com isso o total do painel bate com o Painel de Inteligência da SUSEP
+(tabela abaixo) e as companhias de vida individual voltaram às posições corretas no ranking. Os números acima ficam
+como registro do diagnóstico.
+
 ## Painel de Inteligência do Mercado de Seguros (conferência de 04/12/2026)
 
 Fonte: Painel Susep (www2.susep.gov.br/safe/menuestatistica/pims.html), aba "Danos e Pessoas",

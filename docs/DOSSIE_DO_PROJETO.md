@@ -99,6 +99,10 @@ Várias rotas antigas da SUSEP no Gov.br retornaram 404 na coleta. Elas estão l
 
 Cada pasta tem um `fontes.md` com a origem das DFs. Os PDFs ficam fora do git.
 
+Desde 04/12/2026 a amostra principal vem do repositório público de DFs da SUSEP: `audit/conciliar_dfs_susep.py --baixar`
+baixa as DFs das 25 maiores do ranking para `audit/dfs_susep_2025/` (fora do git) e confere 10 rubricas de cada uma.
+Detalhes na seção 6.2.1. A tabela abaixo é a amostra manual anterior, que continua valendo.
+
 | Código SUSEP | Entidade | DF local | Reconciliada |
 |---|---|---|---|
 | 05312 | Bradesco Auto/RE | Dez/2025 | Sim |
@@ -192,7 +196,7 @@ O antigo rótulo "Resultado Técnico" no nível de ramo foi renomeado para **Mar
 
 | Coluna | Conteúdo | Regra |
 |---|---|---|
-| 1. Bruto (Gross) | Prêmio emitido e ganho, sinistros, despesa comercial e margem antes do resseguro | 100% pré-resseguro |
+| 1. Bruto (Gross) | Prêmio emitido e ganho, sinistros, custos de aquisição e margem antes do resseguro | 100% pré-resseguro |
 | 2. Efeito Resseguro | Prêmio cedido (`12032`), despesa de resseguro, recuperação de sinistros, impacto líquido e taxa de retenção | Ponte entre as colunas 1 e 3 |
 | 3. Retido (Net) | Prêmio retido (`12045`), prêmio ganho líquido, sinistro retido e margem após o resseguro | 100% pós-resseguro |
 
@@ -284,14 +288,24 @@ Prêmio emitido bruto e sinistros ocorridos brutos, por danos, pessoas e total, 
 - Nos meses intermediários, a aplicação mostra um aviso informativo em vez de diferenças.
 - Resultado atual (`audit/reconciliacao_dfs.csv`): **87 linhas** em 5 companhias, sendo **78 BATIDO**, **4 DIFERENÇA EXPLICADA** e **5 NÃO COMPARÁVEL**. Nenhuma diferença sem explicação.
 
+### 6.2.1 Conferência das 25 maiores do ranking com a DF oficial (Dez/2025)
+
+- Fonte: repositório público de Demonstrações Financeiras da SUSEP (portal DemosFinanc), um PDF por companhia em `https://www2.susep.gov.br/download/comoc/<código>-DO-202512.pdf`. É a mesma DF publicada em jornal e no site de cada seguradora.
+- Script: `audit/conciliar_dfs_susep.py --baixar`. Baixa os PDFs para `audit/dfs_susep_2025/` (fora do git), guarda o hash sha256 de cada arquivo e confere 10 rubricas por companhia: prêmio emitido, prêmio ganho, sinistros, custos de aquisição, despesas administrativas, resultado financeiro, resultado operacional, lucro líquido, ativo total e patrimônio líquido.
+- Saídas: `audit/conferencia_dfs_ranking.csv` e `exports/audit_dfs_ranking.json`. A aba Validations mostra a tabela das 25 empresas com link para cada DF.
+- Regra: valor igual com tolerância de arredondamento (R$ 1 mil) é BATIDO. Diferença até 0,5% é DIFERENÇA EXPLICADA, com o motivo escrito. Acima disso é DIVERGENTE.
+- Resultado: **24 companhias conferidas** (75,16% do prêmio de 2025), **240 rubricas**, sendo **230 BATIDO**, **10 DIFERENÇA EXPLICADA** (todas abaixo de 0,4%, seis delas no ativo total) e **0 DIVERGENTE**. O prêmio emitido bate nas 24.
+- A Yelum publica a DF como imagem sem texto. Ela aparece como `PDF_SEM_TEXTO` e não entra na contagem.
+- Teste: `tests/test_audit_dfs.py::test_ranking_vs_published_dfs_covers_at_least_20_insurers` exige ao menos 20 companhias conferidas e nenhuma divergência.
+
 ### 6.3 Notas explicativas
 
-`exports/notas_explicativas.json` e `docs_susep/NOTAS_EXPLICATIVAS.md` trazem **19 notas**:
+`exports/notas_explicativas.json` e `docs_susep/NOTAS_EXPLICATIVAS.md` trazem **20 notas**:
 
 | Tipo | Notas |
 |---|---|
-| Globais | fonte e competências, validação mensal x DFs, ponte SES x DRE x DFs, exceções históricas na equação contábil, grupos econômicos |
-| Métricas | prêmio emitido, prêmio ganho, sinistralidade, despesa comercial, margem de contribuição, escada DRE, índice combinado, mapeamento de resseguro, ROI e ponte de 3 colunas |
+| Globais | fonte e competências, validação mensal x DFs, ponte SES x DRE x DFs, exceções históricas na equação contábil, grupos econômicos, conferência das 25 maiores do ranking com a DF oficial |
+| Métricas | prêmio emitido (com a regra de capitalização da Nota 6), prêmio ganho, sinistralidade, custos de aquisição, margem de contribuição, escada DRE, índice combinado, mapeamento de resseguro, ROI e ponte de 3 colunas |
 | Entidades | Porto Seguro (migração Azul e Itaú Auto/Res), Brasilseg (Lei 14.905/2024 e dividendos), Tokio Marine (BR GAAP x IFRS 17 e aumento de capital), Bradesco Auto/RE (redução de capital), Mapfre (auditoria intermediária 1S26) |
 
 ## 7. Aplicação web
@@ -310,10 +324,10 @@ Servidor Python somente leitura (`read_only=True` no DuckDB, sem disputa de lock
 
 | Aba | Conteúdo |
 |---|---|
-| Overview | Indicadores executivos, ponte da DRE do mercado e ranking ordenável por Prêmio, Margem de Contribuição, Resultado Técnico, Resultado do Exercício e ROI |
+| Overview | Indicadores executivos com "?" que mostra cálculo e fonte, ponte da DRE do mercado com custos de aquisição em destaque e ranking ordenável por Prêmio, Margem de Contribuição, Resultado Técnico, Resultado do Exercício e ROI. O ranking mostra até 15 companhias ou grupos e tem o botão Mostrar todos. ROE e solvência ficam só na ficha da entidade |
 | LoB Analytics | Desempenho por macro-ramo e ramo SUSEP, participação de mercado, retenção e ponte de 3 colunas |
 | Entity Analytics | Ficha de 1 companhia ou comparação lado a lado de 2. Inclui card de ROI, ponte de resseguro, escada da DRE, balanço, solvência (PLA/CMR) e carteira por ramo |
-| Validations | Reconciliação cruzada, equação patrimonial, auditoria de DFs, grupos econômicos e notas explicativas |
+| Validations | Reconciliação cruzada, equação patrimonial, conferência com o Painel de Inteligência da SUSEP, auditoria de DFs (incluindo as 25 maiores do ranking), grupos econômicos e notas explicativas. Fica escondida na versão pública |
 
 **Endpoints**
 
@@ -433,6 +447,8 @@ Contagens de linhas *verificadas* em 02/12/2026.
 | 02/12/2026 | Passagem do projeto do Antigravity para o Claude Code. Backup local do trabalho sem commit |
 | 02/12/2026 | Kit mensal do LinkedIn (`insurance-analytics linkedin`, modelo em `config/linkedin/`), aba `05 Report` com todas as seções por competência e aba `Validations` religada (cartões e reconciliação cruzada). Guia em `docs/GUIA_PUBLICACAO_MENSAL.md` |
 | 03/12/2026 | Tema Navy Depth, botões de competência e comparação Head-to-Head religados, sugestões na Busca Global. Versão pública estática (`insurance-analytics site` e `site-preview`): 8 competências, 77 MB, checagem de privacidade, pronta para GitHub Pages. Ainda sem commit |
+| 04/12/2026 | Prêmio emitido com capitalização fora do VGBL, conferência com o Painel de Inteligência da SUSEP (12 de 12 linhas dentro da tolerância), custos de aquisição em destaque na ponte, ROE e solvência fora dos rankings, rankings com 15 linhas e Mostrar todos, "?" com cálculo e fonte em cada indicador |
+| 04/12/2026 | Conferência das 25 maiores do ranking com a DF oficial no repositório da SUSEP: 24 companhias, 230 rubricas iguais, 10 diferenças explicadas abaixo de 0,4% e nenhuma divergência. 20 notas explicativas |
 
 As Fases 1 a 4 foram executadas com o Antigravity em modo de enxame (swarm), com agentes especializados: `etl-core`, `groups-engine`, `dfs-auditor`, `dashboard-api`, `dashboard-ui`, `scaffolder` e `verifier`. A partir de 02/12/2026 o projeto passa a ser conduzido no Claude Code.
 
@@ -449,7 +465,7 @@ Decisões tomadas pelo autor ao longo das rodadas de definição de escopo.
 | D5 | Dois modos: laboratório analítico local completo e `Summary` enxuto para o site pessoal | Separar a profundidade da vitrine |
 | D6 | Datas-base de junho e dezembro em todos os anos | São as datas com DF publicada |
 | D7 | Fórmula única de índice combinado | Corrigir a divergência entre duas metodologias (68,9% x 83,2%) |
-| D8 | Auditoria contra DFs publicadas das maiores seguradoras, com notas explicativas | Prova externa dos números |
+| D8 | Auditoria contra DFs publicadas das maiores seguradoras, com notas explicativas. Desde 04/12/2026 a amostra mínima é de 20 companhias do ranking | Prova externa dos números |
 | D9 | "Margem de Contribuição" no ramo e "Resultado Técnico" só na DRE da companhia | Os dois conceitos não são a mesma coisa |
 | D10 | Escada completa da DRE até o Resultado do Exercício, avaliável também pelo resultado final | Leitura societária completa |
 | D11 | `Entity Analytics` com 1 companhia ou 2 lado a lado | Comparação direta entre concorrentes |
@@ -462,8 +478,16 @@ Decisões tomadas pelo autor ao longo das rodadas de definição de escopo.
 | D18 | Texto sem travessão e sem ponto e vírgula | Padrão de escrita do autor |
 | D19 | O projeto `Ranking SUSEP` antigo fica intacto e independente | Separação de projetos |
 | D20 | Nenhuma URL, número ou competência sem fonte oficial verificada | Rastreabilidade |
+| D21 | Prêmio emitido bruto inclui capitalização fora do VGBL, como o Painel de Inteligência da SUSEP | Bater com a referência oficial do mercado |
+| D22 | "Despesa comercial" passa a se chamar "Custos de aquisição" e aparece separada na ponte | Termo técnico correto e leitura mais clara |
+| D23 | ROE e solvência saem dos rankings e ficam só na análise por entidade | Ranking mais limpo |
+| D24 | Rankings com até 15 linhas e botão Mostrar todos | Equilíbrio entre leitura rápida e detalhe |
+| D25 | Todo indicador tem um "?" com o cálculo e a fonte | Transparência para quem lê |
 
 ## 12. Estado verificado em 02/12/2026
+
+> Os números desta seção são de 02/12/2026, antes da regra de capitalização no prêmio emitido (04/12/2026).
+> Os números atualizados de conferência estão nas seções 6.1.1 e 6.2.1.
 
 ### 12.1 Qualidade
 
@@ -512,7 +536,7 @@ Decisões tomadas pelo autor ao longo das rodadas de definição de escopo.
 | P5 | O README fala em 17 notas explicativas. Existem 19 | Documentação desatualizada | Corrigir o README |
 | P6 | O `pyproject.toml` ainda diz "LatAm-extensible" e está na versão 0.1.0. O último commit se chama "v1.0" | Inconsistência de versão e posicionamento | Alinhar descrição e versão |
 | P7 | A nota do ROI não explica o tratamento de PL médio menor ou igual a zero no agregado | Diferença de 30,65% x 30,59% conforme o método | Documentar a regra |
-| P8 | Allianz, Itaú e Zurich têm pasta de DF sem documento e sem reconciliação | A amostra externa tem 5 companhias, não 8 | Obter as DFs ou retirar as pastas |
+| P8 | Allianz, Itaú e Zurich têm pasta de DF sem documento e sem reconciliação | Resolvido em 04/12/2026 | As três entram na conferência das 25 maiores pelo repositório da SUSEP (seção 6.2.1) |
 | P9 | Repositório publicado em 03/12/2026 | Resolvido | `Gcsaviolli/Insurance-Analytics` |
 
 ## 14. Próximos passos
@@ -524,7 +548,7 @@ Em ordem de prioridade:
 3. Concluir os exports da Onda 2 (P2).
 4. Verificação final: números, as 4 abas, modo de 2 companhias e `Summary`, com capturas de tela (P3).
 5. Ajustes de documentação e versão (P5, P6 e P7).
-6. Decidir o destino das pastas de DF sem reconciliação (P8).
+6. Refazer a conferência das 25 maiores a cada dezembro e junho (`audit/conciliar_dfs_susep.py`, trocar `ANOMES`).
 7. Criar o repositório público e publicar (P9).
 8. Ligar a versão `Summary` ao site pessoal.
 

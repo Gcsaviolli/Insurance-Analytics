@@ -202,3 +202,27 @@ Todo mês, antes de publicar, vale conferir os totais com o painel oficial da SU
 
 4. Abra a aba Validations, seção "Painel da SUSEP". Todas as linhas devem aparecer como "Conciliado"
    (até 0,5% no prêmio e 0,1% nos sinistros). Se alguma aparecer como "Ver nota", não publique antes de entender a diferença.
+
+## 10. Conferir as maiores seguradoras com a DF oficial (junho e dezembro)
+
+Duas vezes por ano as seguradoras publicam as Demonstrações Financeiras (DF): a do 1º semestre (junho) e a anual (dezembro).
+A SUSEP guarda todas num repositório público, e o projeto confere as 25 maiores do ranking contra elas.
+Faça isso quando a SUSEP liberar a base do mês 06 ou 12 e as DFs já estiverem no repositório (costuma levar de 2 a 3 meses).
+
+1. Abra `audit/conciliar_dfs_susep.py` e troque o valor de `ANOMES` para a data nova, por exemplo `"202606"` para junho de 2026.
+2. Rode o comando abaixo. Ele baixa os PDFs da SUSEP e faz a conferência:
+
+```powershell
+.venv\Scripts\python.exe audit\conciliar_dfs_susep.py --baixar
+```
+
+3. No final aparece um resumo com quantas companhias foram conferidas e quantas rubricas bateram.
+   O esperado é ao menos 20 companhias e nenhuma linha "DIVERGENTE".
+4. Abra a aba Validations, seção de DFs. A tabela das 25 maiores mostra cada empresa, o prêmio no painel, o prêmio na DF
+   e um link para o PDF oficial.
+5. Se aparecer "DIVERGENTE", não publique antes de entender a diferença. Se aparecer "DF sem texto", a empresa publicou
+   o PDF como imagem e não dá para ler automaticamente. Isso não impede a publicação.
+6. Rode os testes (`.venv\Scripts\python.exe -m pytest -q`) e depois publique normalmente.
+
+Os PDFs ficam em `audit/dfs_susep_AAAA/` e não vão para o GitHub. O resultado vai para `audit/conferencia_dfs_ranking.csv`
+e `exports/audit_dfs_ranking.json`.

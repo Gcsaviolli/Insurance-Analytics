@@ -4,6 +4,8 @@
 **Painel:** https://gcsaviolli.github.io/Insurance-Analytics/
 **Repositório:** gcsaviolli/Insurance-Analytics (branch `main` para o código, `gh-pages` para o site publicado)
 **Referência oficial:** Painel de Inteligência do Mercado de Seguros da SUSEP (www2.susep.gov.br/safe/menuestatistica/pims.html)
+**Situação:** executado em 04/12/2026. O prêmio com capitalização, a conferência com o painel da SUSEP e a conferência das
+25 maiores do ranking com a DF oficial estão no ar. O resultado está em `docs/VALIDACAO_BOLETIM_SUSEP.md` e na seção 6 do dossiê.
 
 Legenda usada no guia:
 
@@ -124,9 +126,9 @@ Valores em R$ bilhões, acumulados no ano:
 ```
 
 O que ele mostra, para dez/2025 e set/2026, separando danos e pessoas:
-- o valor atual e o valor com `premio_emitido_cap` sem VGBL, contra o painel da SUSEP;
-- o mesmo para sinistros, com e sem a parcela `_cap`;
-- os ramos de pessoas com prêmio em capitalização, com os ramos de VGBL marcados;
+- o valor atual e o valor com `premio_emitido_cap` sem VGBL, contra o painel da SUSEP.
+- o mesmo para sinistros, com e sem a parcela `_cap`.
+- os ramos de pessoas com prêmio em capitalização, com os ramos de VGBL marcados.
 - as 10 companhias com mais prêmio em capitalização fora do VGBL.
 
 **Critério de aceite:**
