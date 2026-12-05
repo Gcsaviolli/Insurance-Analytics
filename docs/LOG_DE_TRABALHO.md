@@ -15,9 +15,29 @@ Para retomar:
 |---|---|---|---|
 | 1 | Merge do PR #1 (`correcoes-painel-2026-12-04`) na `main` | Saviolli | Aguardando revisão |
 | 2 | Regenerar o armazém e o site com os dados reais: `models`, `validate`, `site`, `site-publish` | Saviolli (precisa do DuckDB local) | Aguardando o merge |
-| 3 | Decidir o tratamento de previdência e resseguro: (A) fora do projeto, (B) só o bloco de seguros do Quadro 23, (C) incluir as bases de previdência e de resseguradores como segmentos próprios | Saviolli | Em decisão |
+| 3 | Fase 5 (decidido: opção C): previdência e resseguro como segmentos próprios. Passo 1: rodar `audit/descobrir_previdencia_resseguro.py` e subir o relatório `audit/descoberta_previdencia_resseguro.md` | Saviolli (precisa do DuckDB local) | Próximo passo |
 | 4 | Decidir se 04 Cascos e 08 Crédito saem do filtro de macro-ramo. Hoje só têm resíduos negativos pequenos de run-off (até R$ 8 mi em 2020, zero desde 2022), por isso continuam | Saviolli | Em decisão |
 | 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE e o "Outros técnicos" bem menor que antes | Saviolli e IA | Depois do item 2 |
+
+---
+
+## 04/12/2026 (noite, 2), Claude, decisão sobre previdência e resseguro
+
+**Branch:** `correcoes-painel-2026-12-04` (mesmo PR #1).
+
+**Decisão do Saviolli (fato):** opção C. Previdência e resseguro entram no projeto como segmentos próprios, como as abas do Painel de Inteligência da SUSEP. Até a Fase 5 ficar pronta, o painel continua só com seguros de danos e pessoas. A DRE das seguradoras mistas segue inteira, e a parte de previdência aparece em "Outros técnicos".
+
+**Feito:** script `audit/descobrir_previdencia_resseguro.py`. Ele lê o DuckDB em modo somente leitura e grava `audit/descoberta_previdencia_resseguro.md` com colunas, linhas, período, companhias, totais por ano e amostra de cada tabela de previdência e resseguro do bronze, além da DRE do Quadro 23 por tipo de companhia. Testado num armazém sintético.
+
+**Plano da Fase 5 (hipótese de desenho, a confirmar com o relatório de descoberta):**
+1. Descoberta (passo atual). Confirmar, para cada tabela, se os valores são mensais ou acumulados no ano, as unidades e os tipos de produto (`tipoprod`, `tipoplano`).
+2. Referência externa. Copiar do Painel de Inteligência da SUSEP os totais das abas Previdência e Resseguros para `config/susep_painel_inteligencia.json`, como já foi feito para Danos e Pessoas.
+3. Modelos gold. Previdência: contribuições por produto (PGBL, VGBL, tradicional), resgates, portabilidades, benefícios e provisões, por companhia e competência (`ses_contrib_benef`, `ses_pgbl_*`, `ses_vgbl_*`, `ses_prev_*`, `ses_prov_segprev`, `ses_transferenciasexternas`). Resseguro: cessões e recuperações por cessionária e grupo de ramos, resseguro (quadro 51) e retrocessão (51R) em `ses_cessoes_recebidas`, mais a DRE dos resseguradores locais (`entity_reporting_type = 'REINSURER'`).
+4. Classificação das companhias por segmento: seguradora, EAPC, seguradora mista (seguros e previdência) e ressegurador local. Regra para a DRE das mistas: definir com o Saviolli (ela não se separa por produto no Quadro 23).
+5. Painel: seletor de segmento (Seguros, Previdência, Resseguro) com Overview, ranking e Summary próprios. Conferência com o painel da SUSEP na aba Validations.
+6. Carrossel: um bloco por segmento ou um carrossel por segmento (definir).
+
+**Pergunta em aberto para a etapa 4:** como tratar a DRE das seguradoras mistas.
 
 ---
 
