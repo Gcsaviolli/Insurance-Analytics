@@ -592,6 +592,19 @@
     'Danos': 'Property and casualty', 'Pessoas': 'Life and personal', 'Total': 'Total',
   };
   const recLbl = (t) => (EN ? REC_EN[t] || t : t);
+  // Nome da fonte da conferência (vem do config em português)
+  const SRC_EN = {
+    'Painel de Inteligência do Mercado de Seguros da SUSEP, páginas VGBL (Detalhes) e Previdência (Detalhes)': 'SUSEP Insurance Market Intelligence Panel, VGBL (Details) and Pensions (Details) pages',
+    'Painel de Inteligência do Mercado de Seguros da SUSEP, aba Danos e Pessoas': 'SUSEP Insurance Market Intelligence Panel, Property and Life tab',
+    'Páginas 21 e 22, seção Resseguros': 'Pages 21 and 22, Reinsurance section',
+  };
+  const srcLbl = (t) => {
+    if (!EN || !t) return t || '';
+    if (SRC_EN[t]) return SRC_EN[t];
+    return String(t)
+      .replace(/^Boletim Susep, setembro de (\d{4}) \(versão (\d+), publicada em ([\d/]+)\)$/, 'SUSEP Bulletin, September $1 (version $2, published on $3)')
+      .replace('Painel de Inteligência do Mercado de Seguros da SUSEP', 'SUSEP Insurance Market Intelligence Panel');
+  };
   function reconciliationHtml(rec, emptyMsg) {
     if (!rec || !rec.rows || !rec.rows.length) {
       return `<div class="architectural-notice">${esc(emptyMsg)}</div>`;
@@ -606,7 +619,7 @@
           <td class="num-col"><span class="ratio-pill ${cls}">${esc(lbl)}</span></td></tr>`;
       })
       .join('');
-    return `<p class="panel-sub">${esc(rec.source || '')}${rec.page ? ` · ${esc(rec.page)}` : ''} · ${L('atualizado pela SUSEP em', 'updated by SUSEP on')} ${esc(rec.susep_updated_at || 'N/D')} · ${L('tolerância', 'tolerance')} ${(() => { const t = num((rec.rows[0] || {}).tolerance_pct, 0) || 0; return IA().fmtPct(t, t > 0 && t < 0.1 ? 3 : 1); })()}</p>
+    return `<p class="panel-sub">${esc(srcLbl(rec.source))}${rec.page ? ` · ${esc(srcLbl(rec.page))}` : ''} · ${L('atualizado pela SUSEP em', 'updated by SUSEP on')} ${esc(rec.susep_updated_at || 'N/D')} · ${L('tolerância', 'tolerance')} ${(() => { const t = num((rec.rows[0] || {}).tolerance_pct, 0) || 0; return IA().fmtPct(t, t > 0 && t < 0.1 ? 3 : 1); })()}</p>
       <div class="table-scroll"><table class="analytical-table">
         <thead><tr><th>${L('Recorte', 'Scope')}</th><th>${L('Item', 'Item')}</th><th class="num-col">SUSEP</th><th class="num-col">Insurance Analytics</th><th class="num-col">${L('Diferença %', 'Difference %')}</th><th class="num-col">${L('Situação', 'Status')}</th></tr></thead>
         <tbody>${rows}</tbody></table></div>`;
