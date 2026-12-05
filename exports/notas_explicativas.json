@@ -48,6 +48,14 @@
     "source": "exports/economic_groups_audit.csv"
   },
   {
+    "id": "global_extreme_values",
+    "title": "Indicadores com valores extremos",
+    "scope": "global",
+    "target": null,
+    "body": "Alguns indicadores por companhia ficam fora da faixa usual do mercado, como ROE acima de 80%, sinistralidade negativa ou indice combinado acima de 200%. Os valores sao os informados pelas companhias a SUSEP (FIP) e nao foram ajustados. Em geral vem de base pequena (companhias novas, em run-off ou de nicho), de reversao de provisoes de sinistros ou de patrimonio liquido baixo em relacao ao lucro. Comparacoes entre companhias devem considerar o porte de cada uma.",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#9"
+  },
+  {
     "id": "metric_issued_premium",
     "title": "Premio Emitido Bruto (gross_issued_premium) vs Premio Retido (retained_issued_premium)",
     "scope": "metric",

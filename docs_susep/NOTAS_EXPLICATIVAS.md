@@ -199,3 +199,7 @@ O painel ganhou tres botoes no topo: Seguros, Previdencia e Resseguro. Seguros e
 - Razoes negativas ou acima de 400% aparecem como "n.s." (nao significativo), comum em meses de base pequena.
 
 **Conferencia.** Em 2025: contribuicoes R$ 157,84 bi, VGBL 139,31, PGBL 15,54, tradicional 2,99. Batem com a referencia usada no projeto (157,8, 139,3, 15,5 e 3,0). Os totais das abas Previdencia e Resseguros do Painel de Inteligencia da SUSEP ainda nao foram copiados para a aba Validations.
+
+## 9. Nota 2026-12: Indicadores com Valores Extremos (05/12/2026)
+
+Alguns indicadores por companhia ficam fora da faixa usual do mercado, como ROE acima de 80%, sinistralidade negativa ou indice combinado acima de 200%. Os valores sao os informados pelas companhias a SUSEP (FIP) e nao foram ajustados. Em geral vem de base pequena (companhias novas, em run-off ou de nicho, como credito e garantia), de reversao de provisoes de sinistros ou de patrimonio liquido baixo em relacao ao lucro. Comparacoes entre companhias devem considerar o porte de cada uma. O projeto nao comenta casos individuais.

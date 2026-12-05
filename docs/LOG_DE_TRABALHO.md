@@ -11,7 +11,7 @@ Para retomar:
 
 ## Pendências abertas
 
-**Status em 05/12/2026, noite (Brasília).** Rodada 2 (validações finais e layout) concluída na branch `claude/project-thread-qn1pu1`, com merge na `main` e site republicado. **Próximo passo exato:** o Saviolli escolher quais outliers (lista enviada na conversa) podem ser citados no site; depois, item 6 (SUSEP sobre `tipotransf`) e item 9 (carrossel).
+**Status em 05/12/2026, noite (Brasília).** Rodada 2 (validações finais e layout) concluída na branch `claude/project-thread-qn1pu1`, com merge na `main` e site republicado. **Próximo passo exato:** item 6 (SUSEP sobre `tipotransf`) e item 9 (carrossel). Outliers decididos: nenhuma companhia citada, só a Nota Explicativa 9.
 
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Para retomar:
 | 12 | Mercado Geral (Danos, Pessoas, VGBL, Previdência, Capitalização) | IA | Feito em 05/12 |
 | 13 | Regiões por UF (mapa, regiões, estados) | IA | Feito em 05/12, dentro de Mercado Geral, um segmento por vez |
 | 14 | Previdência e Resseguro com os blocos de Seguros; Entity com a DRE igual à do Overview | IA | Feito em 05/12 (`018ea33`) |
-| 16 | Outliers: decidir quais citar no site | Saviolli | Aberto (nada foi citado no site) |
+| 16 | Outliers: decidir quais citar no site | Saviolli | Decidido em 05/12: nenhuma companhia é citada. Entrou só a Nota Explicativa 9, neutra, sobre valores extremos |
 | 15 | Site público com as janelas novas | IA | Feito em 05/12 (`site` e `site-publish`; prévia clicada nas 3 janelas e 4 segmentos) |
 
 ---
@@ -45,7 +45,7 @@ Para retomar:
 - Impressão/PDF: página A4 deitada, cores mantidas, controles escondidos, cada seção do Summary começa em página nova, cartões e gráficos não são cortados no meio, cabeçalho de tabela repete.
 - Outliers de 2026-09 levantados e enviados ao Saviolli na conversa. Nenhum foi citado no site.
 
-**Fica aberto:** itens 6, 9 e 16.
+**Fica aberto:** itens 6 e 9. Outliers: o Saviolli pediu a opção mais conservadora, então nenhuma companhia é citada e entrou a Nota Explicativa 9 (valores extremos, sem nomes).
 
 ---
 
