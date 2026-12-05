@@ -13,11 +13,23 @@ Para retomar:
 
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
-| 1 | Merge do PR #1 (`correcoes-painel-2026-12-04`) na `main` | Saviolli | Revisado em 05/12 contra a `main` e a regra de prêmio de pessoas. Sem conflitos. Aguardando merge |
-| 2 | Regenerar o armazém e o site com os dados reais: `models`, `validate`, `site`, `site-publish` | Saviolli (precisa do DuckDB local) | Aguardando o merge |
-| 3 | Fase 5 (decidido: opção C): previdência e resseguro como segmentos próprios. Passo 1: rodar `audit/descobrir_previdencia_resseguro.py` e subir o relatório `audit/descoberta_previdencia_resseguro.md` | Saviolli (precisa do DuckDB local) | Próximo passo |
+| 1 | Merge do PR #1 na `main` | Saviolli | Feito em 04/12 (`715ef24`) |
+| 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito e publicado em 04/12. Rodar `models` e `site` de novo para tirar o VGBL antigo do painel completo |
+| 3 | Fase 5 (decidido: opção C): previdência e resseguro como segmentos próprios. Passo 1 feito: relatório `audit/descoberta_previdencia_resseguro.md` na `main`. Próximo: ler o relatório e desenhar os modelos | IA | Próximo passo |
 | 4 | Decidir se 04 Cascos e 08 Crédito saem do filtro de macro-ramo. Hoje só têm resíduos negativos pequenos de run-off (até R$ 8 mi em 2020, zero desde 2022), por isso continuam | Saviolli | Em decisão |
 | 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE (companhias só de VGBL devem ficar fora), "Outros técnicos" bem menor que antes e ramo 1392 fora do filtro | Saviolli e IA | Depois do item 2 |
+
+---
+
+## 04/12/2026 (noite, 3), Claude (Dory), publicação e correção do VGBL antigo
+
+**Feito (fato):** PR #1 com merge na `main` (`715ef24`). No PC: `models`, `validate` e `site` sem erro; painel completo e preview conferidos; `site-publish` rodou (gh-pages `ec22768`). Relatório `audit/descoberta_previdencia_resseguro.md` enviado à `main` (`787b392`).
+
+**Números de conferência (2026-09, bruto, dados reais):** 140 companhias na DRE de mercado; resultado técnico R$ 48,0 bi = prêmio ganho 159,0 bi − sinistros 63,3 bi − aquisição 44,1 bi − resseguro 8,6 bi + outros técnicos 5,1 bi. Comissão de resseguro recuperada (retido): R$ 5,7 bi.
+
+**Problema achado nos dados reais:** o ramo 1392 (VGBL) continuava no filtro de ramos do painel completo. Antes de 201312 o SES não separa a capitalização e o VGBL vinha em `premio_de_seguros` (ex.: R$ 41,3 bi em 2012-12). O teste sintético não pegava porque só tinha 2026.
+
+**Corrigido:** `etl/models.py` tira os ramos de acumulação antes de 201312. O servidor nunca mostra 0992, 0994 e 1392 no filtro e não usa esses ramos para decidir quem entra na lista de companhias. Teste novo `test_vgbl_before_2013_is_not_insurance_premium`. Site público (2020 em diante) não muda. Para o painel completo local, rodar `models` e `site` de novo.
 
 ---
 

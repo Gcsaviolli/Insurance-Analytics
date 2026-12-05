@@ -503,6 +503,10 @@ def build_gold_models(
                 FROM bronze.ses_seguros s
                 LEFT JOIN gold.dim_lines_of_business lob
                     ON TRIM(s.coramo) = lob.coramo
+                -- Antes de 201312 o SES não separa o prêmio em capitalização: as contribuições de
+                -- VGBL e afins vêm em premio_de_seguros (ex.: R$ 41 bi no ramo 1392 em 2012). Esses
+                -- ramos de acumulação ficam fora nesse período, como no restante da série.
+                WHERE NOT (s.damesano < '201312' AND TRIM(s.coramo) IN ({ACCUMULATION_RAMOS_SQL}))
                 GROUP BY
                     s.damesano,
                     LEFT(s.damesano, 4),
