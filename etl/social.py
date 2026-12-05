@@ -584,6 +584,8 @@ svg .sub {{ font: 22px 'Segoe UI', Arial, sans-serif; fill: {MUTED}; }}
 svg .val {{ font: 600 27px 'JetBrains Mono', Consolas, monospace; fill: {INK}; }}
 svg .wval {{ font: 600 25px 'JetBrains Mono', Consolas, monospace; fill: {INK}; }}
 svg .wlbl {{ font: 22px 'Segoe UI', Arial, sans-serif; fill: {MUTED}; }}
+svg .hlbl {{ font: 21px 'Segoe UI', Arial, sans-serif; fill: {INK}; }}
+svg .hval {{ font: 600 21px 'JetBrains Mono', Consolas, monospace; fill: {INK}; }}
 svg .ref {{ font: 600 22px 'Segoe UI', Arial, sans-serif; fill: {GOLD_L}; }}
 .tiles {{ display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 56px; }}
 .tile {{ background: #100E17; border: 1px solid {BORDER}; border-radius: 3px; padding: 34px 32px; }}
@@ -606,7 +608,11 @@ svg .ref {{ font: 600 22px 'Segoe UI', Arial, sans-serif; fill: {GOLD_L}; }}
 .rtable {{ width: 100%; border-collapse: collapse; margin-top: 44px; font-size: 25px; }}
 .rtable th {{ text-align: left; font-size: 19px; letter-spacing: 1px; text-transform: uppercase;
   color: {MUTED}; font-weight: 600; padding: 0 10px 16px; border-bottom: 1px solid {BORDER}; }}
-.rtable td:first-child {{ white-space: nowrap; max-width: 330px; overflow: hidden; text-overflow: ellipsis; }}
+.rtable.dense {{ font-size: 15px; margin-top: 30px; table-layout: auto; }}
+.rtable.dense th {{ font-size: 10px; letter-spacing: 0; padding: 0 3px 12px; vertical-align: bottom;
+  hyphens: none; overflow-wrap: normal; }}
+.rtable.dense td {{ padding: 11px 3px; }}
+.rtable.dense .num {{ font-size: 14px; white-space: nowrap; }}
 .rtable td {{ padding: 17px 10px; border-bottom: 1px solid {BORDER}; color: {INK}; }}
 .rtable .r {{ text-align: right; }}
 .rtable .num {{ font-family: 'JetBrains Mono', Consolas, monospace; font-size: 24px; }}
@@ -636,46 +642,165 @@ SCOPE_TEXT = ("Mercado de seguros de danos e pessoas, no mesmo escopo do Painel 
               "da SUSEP")
 
 
-def _technical_steps(k: dict[str, Any]) -> list[tuple[str, float | None, str]]:
-    """Abertura do resultado técnico (Quadro 23) seguida da escada até o lucro, como no painel."""
-    non_op = (k.get("dre_lair") or 0) - (k.get("dre_operating_result") or 0)
-    tax_other = (k.get("dre_tax_expenses") or 0) + (k.get("dre_other_operational_do") or 0)
+def dre_ladder(k: dict[str, Any]) -> list[tuple[str, float | None, str]]:
+    """Linhas da DRE com os mesmos nomes e a mesma ordem do painel (report.js, dreLadder).
+
+    Base bruta, como o Quadro 23. kind: start, delta ou total.
+    """
+
+    def val(key: str) -> float | None:
+        v = k.get(key)
+        return None if v is None else float(v)
+
+    lair, operating = val("dre_lair"), val("dre_operating_result")
+    non_op = None if lair is None or operating is None else lair - operating
     head: list[tuple[str, float | None, str]] = []
     if k.get("q23_seg_earned_premium") is not None:
-        earned = k.get("q23_seg_earned_premium") or 0
-        claims = k.get("q23_seg_claims") or 0
-        acq = k.get("q23_seg_acquisition") or 0
-        reins = k.get("q23_seg_reinsurance_net") or 0
-        other = k.get("dre_technical_other")
+        earned = val("q23_seg_earned_premium") or 0.0
+        claims = val("q23_seg_claims") or 0.0
+        acq = val("q23_seg_acquisition") or 0.0
+        reins = val("q23_seg_reinsurance_net") or 0.0
+        other = val("dre_technical_other")
         if other is None:
-            other = (k.get("dre_technical_result") or 0) - (earned + claims + acq + reins)
+            other = (val("dre_technical_result") or 0.0) - (earned + claims + acq + reins)
         head = [
-            ("Prêmio\nganho", earned, "start"),
-            ("Sinistros", claims, "delta"),
-            ("Custos de\naquisição", acq, "delta"),
-            ("Resseguro", reins, "delta"),
-            ("Outros\ntécnicos", other, "delta"),
-            ("Resultado\ntécnico", k.get("dre_technical_result"), "total"),
+            ("Prêmio ganho bruto", earned, "start"),
+            ("Sinistros ocorridos brutos", claims, "delta"),
+            ("Custos de aquisição brutos", acq, "delta"),
+            ("Resultado com resseguro", reins, "delta"),
+            ("Outros técnicos", other, "delta"),
         ]
-    else:
-        head = [("Resultado\ntécnico", k.get("dre_technical_result"), "start")]
+    tech_kind = "total" if head else "start"
     return head + [
-        ("Despesas\nadmin.", k.get("dre_admin_expenses_da"), "delta"),
-        ("Tributos e\noutras", tax_other, "delta"),
-        ("Financ. e\npatrim.", k.get("dre_financial_and_equity_result"), "delta"),
-        ("Não\noperac.", non_op, "delta"),
-        ("IR, CSLL\ne partic.", k.get("dre_income_taxes_and_part"), "delta"),
-        ("Lucro\nlíquido", k.get("dre_net_income"), "total"),
+        ("Resultado técnico", val("dre_technical_result"), tech_kind),
+        ("Outras receitas e despesas operacionais", val("dre_other_operational_do"), "delta"),
+        ("Despesas administrativas", val("dre_admin_expenses_da"), "delta"),
+        ("Despesas com tributos", val("dre_tax_expenses"), "delta"),
+        ("Resultado técnico após despesas", val("dre_technical_post_da_do_trib"), "total"),
+        ("Resultado financeiro", val("dre_financial_result"), "delta"),
+        ("Resultado patrimonial", val("dre_equity_result"), "delta"),
+        ("Resultado operacional", operating, "total"),
+        ("Ganhos e perdas não operacionais", non_op, "delta"),
+        ("Resultado antes de impostos (LAIR)", lair, "total"),
+        ("IR, CSLL e participações", val("dre_income_taxes_and_part"), "delta"),
+        ("Resultado do exercício", val("dre_net_income"), "total"),
     ]
 
 
-def _table(head: list[str], rows: list[list[str]], num_from: int = 1) -> str:
+def reins_bridge_rows(b: dict[str, Any]) -> list[tuple[str, float | None, float | None, float | None, str]]:
+    """Ponte do resseguro com as mesmas linhas do painel (report.js, reinsBridgeRows)."""
+
+    def val(key: str) -> float | None:
+        v = b.get(key)
+        return None if v is None else float(v)
+
+    def neg(key: str) -> float | None:
+        v = val(key)
+        return None if v is None else -v
+
+    def pp(net: str, gross: str) -> float | None:
+        x, y = val(net), val(gross)
+        return None if x is None or y is None else x - y
+
+    comm = val("reinsurance_commission_recovered") or 0.0
+    acq_net = val("net_commission_expense")
+    if acq_net is None:
+        acq_net = val("gross_commission_expense")
+
+    def other(earned: float | None, claims: float | None, acq: float | None, cm: float | None) -> float | None:
+        if None in (earned, claims, acq, cm):
+            return None
+        return earned - claims - acq - cm  # type: ignore[operator]
+
+    g_other = other(val("gross_earned_premium"), val("gross_incurred_claims"), val("gross_commission_expense"),
+                    val("gross_contribution_margin"))
+    n_other = other(val("net_earned_premium"), val("net_incurred_claims"), acq_net, val("net_contribution_margin"))
+    return [
+        ("Prêmio emitido", val("gross_issued_premium"), neg("ceded_reinsurance_premium"),
+         val("retained_issued_premium"), "money"),
+        ("Prêmio ganho", val("gross_earned_premium"), neg("ceded_earned_reinsurance_expense"),
+         val("net_earned_premium"), "money"),
+        ("Sinistros ocorridos", val("gross_incurred_claims"), neg("ceded_claims_recovered"),
+         val("net_incurred_claims"), "money"),
+        ("Custos de aquisição", val("gross_commission_expense"), -comm, acq_net, "money"),
+        ("Outras despesas técnicas", g_other,
+         None if g_other is None or n_other is None else n_other - g_other, n_other, "money"),
+        ("Margem de contribuição", val("gross_contribution_margin"), val("reinsurance_net_impact"),
+         val("net_contribution_margin"), "money"),
+        ("Sinistralidade", val("gross_loss_ratio_pct"), pp("net_loss_ratio_pct", "gross_loss_ratio_pct"),
+         val("net_loss_ratio_pct"), "pct"),
+        ("Custos de aquisição / prêmio ganho", val("gross_commercial_ratio_pct"),
+         pp("net_commercial_expense_ratio_pct", "gross_commercial_ratio_pct"),
+         val("net_commercial_expense_ratio_pct"), "pct"),
+        ("Índice combinado operacional", val("gross_combined_ratio_pct"),
+         pp("net_combined_ratio_pct", "gross_combined_ratio_pct"), val("net_combined_ratio_pct"), "pct"),
+        ("Margem de contribuição %", val("gross_contribution_margin_pct"),
+         pp("net_contribution_margin_pct", "gross_contribution_margin_pct"),
+         val("net_contribution_margin_pct"), "pct"),
+    ]
+
+
+# Colunas dos rankings do painel (app.js: getMasterColumns e MACRO_LOB_COLS), na mesma ordem.
+RANKING_HEADERS = ["#", "Grupo", "Prêmio emitido bruto", "Participação %", "Variação anual %", "Retenção %",
+                   "Margem de contribuição", "Margem de contribuição %", "Sinistralidade %",
+                   "Índice combinado operacional %", "Lucro líquido", "Patrimônio líquido"]
+MACRO_HEADERS = ["Macro-ramo", "Prêmio emitido bruto", "Retenção %", "Variação anual %", "Participação %",
+                 "Prêmio ganho bruto", "Sinistros ocorridos brutos", "Custos de aquisição brutos",
+                 "Margem de contribuição", "Sinistralidade %", "Custos de aquisição brutos %",
+                 "Índice combinado operacional %", "Seguradoras"]
+
+
+def svg_hwaterfall(steps: list[tuple[str, float | None, str]], width: int, height: int) -> str:
+    """Waterfall deitado: o nome inteiro de cada linha à esquerda, a barra à direita."""
+    label_w, value_w = 400, 120
+    plot_x, plot_w = label_w + 10, width - label_w - value_w - 20
+    bars: list[tuple[float, float, str, float, str]] = []
+    running = 0.0
+    for label, v, kind in steps:
+        x = float(v or 0.0)
+        if kind in ("start", "total"):
+            lo, hi = sorted((0.0, x))
+            running = x
+        else:
+            lo, hi = sorted((running, running + x))
+            running += x
+        bars.append((lo, hi, label, x, kind))
+    vmin = min(0.0, *[b[0] for b in bars])
+    vmax = max(0.0, *[b[1] for b in bars])
+    span = (vmax - vmin) or 1.0
+    row_h = height / len(bars)
+
+    def xpos(v: float) -> float:
+        return plot_x + plot_w * (v - vmin) / span
+
+    parts = [_svg_open(width, height)]
+    parts.append(f'<line x1="{xpos(0):.1f}" y1="0" x2="{xpos(0):.1f}" y2="{height}" stroke="{BORDER}" stroke-width="2"/>')
+    for i, (lo, hi, label, x, kind) in enumerate(bars):
+        cy = row_h * i + row_h / 2
+        if kind in ("start", "total"):
+            fill = GOLD if kind == "total" else VIOLET
+        else:
+            fill = VIOLET_L if x >= 0 else NEG
+        x1, x2 = xpos(lo), xpos(hi)
+        bh = min(26.0, row_h * 0.62)
+        parts.append(f'<rect x="{x1:.1f}" y="{cy - bh / 2:.1f}" width="{max(x2 - x1, 2):.1f}" '
+                     f'height="{bh:.1f}" rx="2" fill="{fill}"/>')
+        weight = "600" if kind in ("start", "total") else "400"
+        parts.append(f'<text x="0" y="{cy + 7:.1f}" class="hlbl" font-weight="{weight}">{_esc(label)}</text>')
+        text = fmt_bi(x, 1).lstrip("+") if kind != "delta" else fmt_bi(x, 1)
+        parts.append(f'<text x="{width}" y="{cy + 7:.1f}" class="hval" text-anchor="end">{_esc(text)}</text>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _table(head: list[str], rows: list[list[str]], num_from: int = 1, dense: bool = False) -> str:
     th = "".join(f'<th class="{"r" if i >= num_from else ""}">{_esc(h)}</th>' for i, h in enumerate(head))
     trs = "".join(
         "<tr>" + "".join(f'<td class="{"r num" if i >= num_from else ""}">{c}</td>' for i, c in enumerate(r)) + "</tr>"
         for r in rows
     )
-    return f'<table class="rtable"><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>'
+    cls = "rtable dense" if dense else "rtable"
+    return f'<table class="{cls}"><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>'
 
 
 def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -> list[tuple[str, str]]:
@@ -711,21 +836,36 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
     slides.append(("00_capa", _page(f"Insurance Analytics - Brasil &middot; {_esc(comp)}",
                                     "O mercado de seguros <em>em números</em>", cover_body, src, sig)))
 
-    # 01 Ranking: mesmas colunas principais do ranking do painel
+    # 01 Ranking: as mesmas colunas, na mesma ordem, do ranking do painel. Nome inteiro.
     if include_ranking and snap.ranking_groups:
         top = snap.ranking_groups[:10]
+
+        def margin_pct(r: dict[str, Any]) -> float | None:
+            if r.get("technical_margin_pct") is not None:
+                return r.get("technical_margin_pct")
+            earned, uw = r.get("earned_premium"), r.get("underwriting_result")
+            return uw / earned * 100 if earned and earned > 0 and uw is not None else None
+
+        def bi(v: Any, d: int = 1) -> str:
+            return fmt_bi(v, d).lstrip("+") if v is not None else "N/D"
+
         rows = [[
-            f"{r.get('rank')}. {_esc(str(r.get('group_name') or ''))[:24]}",
-            fmt_bi(r.get("issued_premium"), 1).lstrip("+"),
+            str(r.get("rank") or i + 1),
+            _esc(str(r.get("group_name") or "")),
+            bi(r.get("issued_premium")),
             fmt_pct(r.get("market_share_pct")),
             fmt_signed_pct(r.get("yoy_growth_pct")),
-            fmt_pct(r.get("contribution_margin_pct")),
+            fmt_pct(r.get("retention_ratio_pct")),
+            bi(r.get("underwriting_result"), 2),
+            fmt_pct(margin_pct(r)),
+            fmt_pct(r.get("loss_ratio_pct")),
             fmt_pct(r.get("combined_ratio_pct")),
-            fmt_bi(r.get("dre_net_income"), 2).lstrip("+") if r.get("dre_net_income") is not None else "N/D",
-        ] for r in top]
+            bi(r.get("net_income", r.get("dre_net_income")), 2),
+            bi(r.get("equity", r.get("total_equity")), 1),
+        ] for i, r in enumerate(top)]
         body = ('<p class="lede">Maiores grupos econômicos por prêmio emitido bruto. '
                 'Valores em R$ bilhões.</p>'
-                + _table(["Grupo", "Prêmio", "Part. %", "vs ano ant.", "Margem %", "Combinado", "Lucro"], rows))
+                + _table(RANKING_HEADERS, rows, num_from=2, dense=True))
         slides.append(("01_ranking", _page(kick("ranking"), "Os maiores <em>grupos</em>", body, src, sig)))
 
     # 02 Indicadores
@@ -762,54 +902,55 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
                  'no mesmo trimestre do ano anterior.</p>')
     slides.append(("03_tendencia_mensal", _page(kick("tendencia"), "O ritmo <em>mês a mês</em>", body, src, sig)))
 
-    # 04 DRE do mercado, com o resultado técnico aberto
-    steps = [
-        {"label": lbl, "value": v or 0, "kind": kind,
-         "text": fmt_bi(v, 2 if abs(v or 0) < 1e9 else 1).lstrip("+")
-         if kind != "delta" else fmt_bi(v, 2 if abs(v or 0) < 1e9 else 1)}
-        for lbl, v, kind in _technical_steps(k)
-    ]
+    # 04 DRE do mercado: as mesmas linhas, com os mesmos nomes, do Overview e do Summary
     body = ('<p class="lede">DRE somada das seguradoras, do prêmio ganho ao lucro líquido. '
             'Valores em R$ bilhões.</p>'
-            f'<div class="chart">{svg_waterfall(steps, width, 820)}</div>')
+            f'<div class="chart">{svg_hwaterfall(dre_ladder(k), width, 820)}</div>')
     slides.append(("04_dre_mercado", _page(kick("dre"), "Do prêmio ao <em>lucro</em>", body, src, sig)))
 
-    # 05 Margem de contribuição por ramo
+    # 05 Macro-ramos: as mesmas colunas da tabela de macro-ramos do painel (aba LoB Analytics)
     big = sorted(snap.macro_lobs, key=lambda r: -(r.get("issued_premium") or 0))[:8]
+
+    def bi1(v: Any) -> str:
+        return fmt_bi(v, 1).lstrip("+") if v is not None else "N/D"
+
     rows = [[
         _esc(clean_lob_name(r["lob_group_name"])),
-        fmt_bi(r.get("issued_premium"), 1).lstrip("+"),
-        fmt_pct(r.get("market_share_pct")),
+        bi1(r.get("issued_premium")),
+        fmt_pct(r.get("retention_ratio_pct")),
         fmt_signed_pct(r.get("yoy_growth_pct")),
+        fmt_pct(r.get("market_share_pct")),
+        bi1(r.get("earned_premium")),
+        bi1(r.get("incurred_claims")),
+        bi1(r.get("commission_expense")),
+        bi1(r.get("underwriting_result")),
         fmt_pct(r.get("loss_ratio_pct")),
+        fmt_pct(r.get("expense_ratio_pct")),
         fmt_pct(r.get("combined_ratio_pct")),
-        fmt_pct(r.get("contribution_margin_pct")),
+        str(r.get("entity_count") or "N/D"),
     ] for r in big]
-    body = ('<p class="lede">Os maiores macro-ramos, base bruta. Prêmio em R$ bilhões.</p>'
-            + _table(["Macro-ramo", "Prêmio", "Part. %", "vs ano ant.", "Sinistral.", "Combinado", "Margem %"], rows))
+    body = ('<p class="lede">Os maiores macro-ramos, base bruta. Valores em R$ bilhões.</p>'
+            + _table(MACRO_HEADERS, rows, dense=True))
     slides.append(("05_margem_por_ramo", _page(kick("ramos"), "Quem ganha na <em>subscrição</em>", body, src, sig)))
 
     # 06 Resseguro: bruto, efeito e retido, com custos de aquisição nas duas bases
     def money(v: Any) -> str:
         return fmt_bi(v, 2).lstrip("+") if v is not None else "N/D"
 
-    comm = bridge.get("reinsurance_commission_recovered") or 0.0
-    net_acq = bridge.get("net_commission_expense", bridge.get("gross_commission_expense"))
-    rows = [
-        ["Prêmio ganho", money(bridge.get("gross_earned_premium")),
-         money(-(bridge.get("ceded_earned_reinsurance_expense") or 0)), money(bridge.get("net_earned_premium"))],
-        ["Sinistros ocorridos", money(bridge.get("gross_incurred_claims")),
-         money(-(bridge.get("ceded_claims_recovered") or 0)), money(bridge.get("net_incurred_claims"))],
-        ["Custos de aquisição", money(bridge.get("gross_commission_expense")), money(-comm), money(net_acq)],
-        ["Margem de contribuição", money(bridge.get("gross_contribution_margin")),
-         money(bridge.get("reinsurance_net_impact")), money(bridge.get("net_contribution_margin"))],
-        ["Índice combinado", fmt_pct(bridge.get("gross_combined_ratio_pct")),
-         fmt_pp((bridge.get("net_combined_ratio_pct") or 0) - (bridge.get("gross_combined_ratio_pct") or 0)),
-         fmt_pct(bridge.get("net_combined_ratio_pct"))],
-    ]
+    def bridge_cell(v: float | None, kind: str, effect: bool) -> str:
+        if v is None:
+            return "N/D"
+        if abs(v) < (0.05 if kind == "pct" else 5e6):
+            v = 0.0  # evita "-0,00" por arredondamento
+        if kind == "pct":
+            return fmt_pp(v) if effect else fmt_pct(v)
+        return money(v)
+
+    rows = [[_esc(lbl), bridge_cell(g, kind, False), bridge_cell(e, kind, True), bridge_cell(n, kind, False)]
+            for lbl, g, e, n, kind in reins_bridge_rows(bridge)]
     body = (f'<p class="lede">Prêmio cedido de {fmt_brl(k.get("ceded_reinsurance_premium"))} e retenção de '
             f'{fmt_pct(k.get("retention_ratio_pct"))}. Valores em R$ bilhões.</p>'
-            + _table(["Linha", "Bruto", "Resseguro", "Retido"], rows))
+            + _table(["Linha", "Bruto", "Efeito do resseguro", "Retido"], rows))
     slides.append(("06_resseguro", _page(kick("resseguro"), "A ponte do <em>resseguro</em>", body, src, sig)))
 
     # 07 Rentabilidade

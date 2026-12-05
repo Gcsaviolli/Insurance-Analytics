@@ -1,0 +1,170 @@
+"""Segmentos Previdência e Resseguro sobre o armazém sintético (sem dados reais da SUSEP)."""
+
+from __future__ import annotations
+
+import json
+import threading
+import urllib.request
+from pathlib import Path
+
+import duckdb
+import pytest
+
+from dashboard.segments import get_pension, get_reinsurance
+from dashboard.server import ReadOnlyWarehouse
+from etl.groups import run_groups_pipeline
+from etl.ingest import ingest_bronze_layer
+from etl.models import build_gold_models
+from etl.segments import build_segment_models
+from tests.test_etl_core import _create_synthetic_susep_csvs
+
+
+def _write(path: Path, header: str, rows: list[str]) -> None:
+    path.write_text(header + "\n" + "\n".join(rows) + "\n", encoding="cp1252")
+
+
+def _add_segment_csvs(extract_dir: Path) -> None:
+    # Contribuições e benefícios: fluxo mensal por produto (00001 tem VGBL e PGBL, 00002 só tradicional)
+    _write(
+        extract_dir / "Ses_Contrib_Benef.csv",
+        "coenti;damesano;tipoprod;contrib;benef",
+        [
+            "00001;202501;VGBL;80,00;1,00",
+            "00001;202502;VGBL;20,00;1,00",
+            "00001;202601;VGBL;100,00;2,00",
+            "00001;202602;VGBL;50,00;2,00",
+            "00001;202602;PGBL;30,00;0,00",
+            "00002;202602;PrevTrad;20,00;5,00",
+            "00001;202603;VGBL;999,00;0,00",
+        ],
+    )
+    _write(
+        extract_dir / "ses_vgbl_resgates.csv",
+        "coenti;damesano;resg_total;resg_parcial;resg_pag_programado",
+        [
+            "00001;202502;10,00;0,00;0,00",
+            "00001;202601;20,00;5,00;0,00",
+            "00001;202602;30,00;0,00;5,00",
+        ],
+    )
+    # Provisões: estoque no mês, nunca somado entre meses
+    _write(
+        extract_dir / "ses_vgbl_fundos.csv",
+        "coenti;damesano;fundos",
+        ["00001;202502;800,00", "00001;202601;900,00", "00001;202602;1000,00"],
+    )
+    _write(
+        extract_dir / "ses_quantprev_part.csv",
+        "coenti;damesano;tipo;estoque",
+        ["00001;202601;VGBL;90", "00001;202602;VGBL;100"],
+    )
+    # Cessões recebidas pelos resseguradores (00077 local, 00088 sem DRE local)
+    _write(
+        extract_dir / "ses_cessoes_recebidas.csv",
+        "coenti;damesano;tipo_cessao;gracodigo;cessao;recuperacao;comissao;corretagem",
+        [
+            "00077;202502;Resseguro;05;100,00;40,00;10,00;0,00",
+            "00077;202601;Resseguro;05;60,00;30,00;6,00;0,00",
+            "00077;202602;Resseguro;05;60,00;30,00;6,00;0,00",
+            "00088;202602;Resseguro;01;80,00;0,00;8,00;0,00",
+            "00077;202602;Retrocessao;05;10,00;5,00;0,00;0,00",
+        ],
+    )
+    _write(
+        extract_dir / "ses_valoresresmovgrupos.csv",
+        "coenti;damesano;cmpid;gracodigo;valor",
+        [
+            "00077;202602;12058;05;200,00",
+            "00077;202602;12057;05;180,00",
+            "00077;202602;12242;05;90,00",
+        ],
+    )
+
+
+@pytest.fixture()
+def segment_warehouse(tmp_path: Path) -> ReadOnlyWarehouse:
+    extract_dir = tmp_path / "extracted"
+    _create_synthetic_susep_csvs(extract_dir)
+    _add_segment_csvs(extract_dir)
+    db_path = tmp_path / "warehouse" / "test.duckdb"
+    parquet_dir = tmp_path / "warehouse" / "parquet"
+    ingest_bronze_layer(
+        extract_dir=extract_dir, db_path=db_path, parquet_dir=parquet_dir, export_parquet=False
+    )
+    build_gold_models(db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
+    run_groups_pipeline(
+        db_path,
+        audit_csv_path=tmp_path / "groups_audit.csv",
+        cache_path=tmp_path / "cnpj_cache.json",
+        enrich_cnpj=False,
+    )
+    return ReadOnlyWarehouse(db_path, exports_dir=tmp_path / "exports")
+
+
+def test_segment_models_are_empty_without_sources(tmp_path: Path) -> None:
+    con = duckdb.connect(str(tmp_path / "empty.duckdb"))
+    con.execute("CREATE SCHEMA bronze")
+    tables = build_segment_models(con)
+    assert len(tables) == 4
+    for t in tables:
+        assert con.execute(f"SELECT COUNT(*) FROM gold.{t}").fetchone()[0] == 0
+    con.close()
+
+
+def test_pension_ytd_flows_and_month_end_stocks(segment_warehouse: ReadOnlyWarehouse) -> None:
+    d = get_pension(segment_warehouse, period="2026-02")
+    k = d["kpis"]
+    # Fluxos: janeiro a fevereiro de 2026, março fica fora
+    assert k["contributions"] == pytest.approx(200.0)
+    assert k["surrenders"] == pytest.approx(60.0)
+    assert k["benefits"] == pytest.approx(9.0)
+    assert k["net_flow"] == pytest.approx(200.0 - 60.0 - 9.0)
+    # Estoques: lidos no mês de referência, não somados
+    assert k["reserves"] == pytest.approx(1000.0)
+    assert k["participants"] == pytest.approx(100.0)
+    # Comparação com o mesmo acumulado do ano anterior
+    assert k["contributions_yoy_pct"] == pytest.approx(100.0)
+    assert k["reserves_yoy_pct"] == pytest.approx(25.0)
+    products = {p["product"]: p for p in d["by_product"]}
+    assert products["VGBL"]["contributions"] == pytest.approx(150.0)
+    assert products["PGBL"]["contributions"] == pytest.approx(30.0)
+    assert products["TRAD"]["contributions"] == pytest.approx(20.0)
+    assert {r["coenti"] for r in d["ranking_entities"]} >= {"00001", "00002"}
+
+
+def test_reinsurance_ceded_recovered_and_local_dre(segment_warehouse: ReadOnlyWarehouse) -> None:
+    d = get_reinsurance(segment_warehouse, period="2026-02")
+    k = d["kpis"]
+    assert k["ceded"] == pytest.approx(200.0)
+    assert k["recovered"] == pytest.approx(60.0)
+    assert k["recovery_rate_pct"] == pytest.approx(30.0)
+    assert k["commission_rate_pct"] == pytest.approx(10.0)
+    assert k["retro_ceded"] == pytest.approx(10.0)
+    assert k["ceded_yoy_pct"] == pytest.approx(100.0)
+    assert k["local"]["issued_premium"] == pytest.approx(200.0)
+    groups = {g["code"]: g for g in d["by_lob_group"]}
+    assert groups["05"]["ceded"] == pytest.approx(120.0)
+    assert all("ceded_yoy_pct" in g for g in d["ranking_groups"])
+
+
+def test_segment_endpoints_serve_json(segment_warehouse: ReadOnlyWarehouse, tmp_path: Path) -> None:
+    from dashboard.server import InsuranceAnalyticsHTTPServer
+
+    db_path = segment_warehouse.db_path
+    segment_warehouse.close()
+    server = InsuranceAnalyticsHTTPServer(
+        ("127.0.0.1", 0), db_path=db_path, exports_dir=tmp_path / "exports"
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        for path in ("pension", "reinsurance"):
+            url = f"http://127.0.0.1:{port}/api/{path}?period=2026-02&group_mode=as_reported"
+            with urllib.request.urlopen(url, timeout=10) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            assert body["segment"] in ("pension", "reinsurance")
+            assert body["period"]
+    finally:
+        server.shutdown()
+        server.server_close()

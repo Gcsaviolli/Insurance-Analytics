@@ -33,6 +33,22 @@
 
   // Whole strings (exact match after trim)
   const EXACT = {
+    // Nomes únicos de colunas e linhas das pontes (regra de 05/12/2026: nada abreviado)
+    'Participação %': 'Share %',
+    'Variação anual %': 'Year-on-year change %',
+    'Índice combinado operacional %': 'Operating combined ratio %',
+    'Lucro líquido': 'Net income',
+    'Companhia': 'Company',
+    'Grupo': 'Group',
+    'Participação no ramo %': 'Share of the line %',
+    'Outras despesas técnicas': 'Other technical expenses',
+    'Efeito do resseguro': 'Reinsurance effect',
+    'Resultado antes de impostos (LAIR)': 'Profit before tax',
+    // Botões de segmento (Fase 5)
+    'Seguros': 'Insurance',
+    'Previdência': 'Pensions',
+    'Resseguro': 'Reinsurance',
+    'Segmento': 'Segment',
     'Aviso de conexão com a API analítica': 'Connection notice',
     'Histórico mensal': 'Monthly history',
     'Evolução mensal de Prêmios e Sinistralidade (%)': 'Monthly premium and loss ratio (%)',

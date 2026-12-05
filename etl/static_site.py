@@ -278,6 +278,13 @@ def build_public_site(
             t_p = time.time()
             coentis = save_overviews(pid)
             fetch.save(f"/api/validations?period={pid}&year={pid[:4]}")
+            # Fase 5: segmentos Previdência e Resseguro, um arquivo por competência e agrupamento
+            for seg_ep in ("pension", "reinsurance"):
+                for mode in ("curated", "as_reported"):
+                    try:
+                        fetch.save(f"/api/{seg_ep}?group_mode={mode}&period={pid}")
+                    except urllib.error.URLError as exc:
+                        missing.append(f"{seg_ep} {pid} {mode}: {exc}")
             if include_entities:
                 for basis in ("gross", "net"):
                     for coenti in coentis:

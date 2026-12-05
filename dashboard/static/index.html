@@ -21,12 +21,12 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/styles.css?v=2026-12-04v" />
+    <link rel="stylesheet" href="/static/styles.css?v=2026-12-05c" />
     <script
       src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
       onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
     ></script>
-    <script src="/static/i18n.js?v=2026-12-04v"></script>
+    <script src="/static/i18n.js?v=2026-12-05c"></script>
   </head>
   <body>
     <header class="command-bar" id="top-command-bar">
@@ -54,6 +54,11 @@
           </div>
 
           <div class="command-actions">
+            <div class="segment-switcher" role="tablist" aria-label="Segmento">
+              <button type="button" role="tab" class="segment-btn is-active" aria-selected="true" data-segment="insurance">Seguros</button>
+              <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="pension">Previdência</button>
+              <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="reinsurance">Resseguro</button>
+            </div>
             <div class="basis-switcher" role="tablist" aria-label="Base de resseguro">
               <span class="basis-label">Base:</span>
               <button
@@ -250,7 +255,6 @@
                 <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="contribution_margin">Margem</button>
                 <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_technical_result">Resultado técnico</button>
                 <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_net_income">Lucro</button>
-                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="roi_annualized_pct">ROE</button>
               </div>
             </div>
             <div id="chart-top15" class="echart-box echart-tall"></div>
@@ -759,6 +763,11 @@
     </main>
 
     <!-- =================================================================== -->
+    <!-- SEGMENTOS PREVIDÊNCIA E RESSEGURO (segments.js)                     -->
+    <!-- =================================================================== -->
+    <main id="segment-workspace" class="workspace-shell segment-workspace" hidden></main>
+
+    <!-- =================================================================== -->
     <!-- DRAWER LATERAL: INSPECAO RAPIDA DE ENTIDADE                         -->
     <!-- =================================================================== -->
     <div id="entity-drawer-backdrop" class="drawer-backdrop" hidden></div>
@@ -792,10 +801,11 @@
       <div class="drawer-body" id="drawer-body-content"></div>
     </aside>
 
-    <script src="/static/static-api.js?v=2026-12-04v" defer></script>
-    <script src="/static/app.js?v=2026-12-04v" defer></script>
-    <script src="/static/report.js?v=2026-12-04v" defer></script>
-    <script src="/static/controls.js?v=2026-12-04v" defer></script>
-    <script src="/static/validations.js?v=2026-12-04v" defer></script>
+    <script src="/static/static-api.js?v=2026-12-05c" defer></script>
+    <script src="/static/app.js?v=2026-12-05c" defer></script>
+    <script src="/static/report.js?v=2026-12-05c" defer></script>
+    <script src="/static/controls.js?v=2026-12-05c" defer></script>
+    <script src="/static/validations.js?v=2026-12-05c" defer></script>
+    <script src="/static/segments.js?v=2026-12-05c" defer></script>
   </body>
 </html>

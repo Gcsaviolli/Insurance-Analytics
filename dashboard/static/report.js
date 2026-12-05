@@ -280,27 +280,9 @@
   }
 
   function dreRows(k, p) {
-    const nonOp = (x) => (n(x.dre_lair) !== null && n(x.dre_operating_result) !== null ? n(x.dre_lair) - n(x.dre_operating_result) : null);
-    // Abertura do resultado técnico (mesma da Bridge do Overview), quando os dados trazem o Quadro 23.
     const isNet = IA().state.basis === 'net';
-    const cur = technicalOpening(k, isNet) || [];
-    const prev = technicalOpening(p, isNet) || [];
-    const opening = cur.map(([label, v], i) => [label, v, prev[i] ? prev[i][1] : null, '']);
-    return [
-      ...opening,
-      [opening.length ? '(=) Resultado técnico' : 'Resultado técnico', k.dre_technical_result, p.dre_technical_result, ''],
-      ['Outras receitas e despesas operacionais', k.dre_other_operational_do, p.dre_other_operational_do, ''],
-      ['Despesas administrativas', k.dre_admin_expenses_da, p.dre_admin_expenses_da, ''],
-      ['Despesas com tributos', k.dre_tax_expenses, p.dre_tax_expenses, ''],
-      ['(=) Resultado técnico após despesas', k.dre_technical_post_da_do_trib, p.dre_technical_post_da_do_trib, ''],
-      ['Resultado financeiro', k.dre_financial_result, p.dre_financial_result, ''],
-      ['Resultado patrimonial', k.dre_equity_result, p.dre_equity_result, ''],
-      ['(=) Resultado operacional', k.dre_operating_result, p.dre_operating_result, ''],
-      ['Ganhos e perdas não operacionais', nonOp(k), nonOp(p), ''],
-      ['(=) Resultado antes de impostos (LAIR)', k.dre_lair, p.dre_lair, ''],
-      ['IR, CSLL e participações', k.dre_income_taxes_and_part, p.dre_income_taxes_and_part, ''],
-      ['(=) Resultado do exercício', k.dre_net_income, p.dre_net_income, 'final'],
-    ];
+    const prev = Object.fromEntries(dreLadder(p, isNet).map((s) => [s.key, s.value]));
+    return dreLadder(k, isNet).map((s) => [s.label, s.value, prev[s.key] ?? null, s.kind === 'final' ? 'final' : s.kind === 'total' ? 'subtotal' : '']);
   }
 
   function dreHtml(ov, prior) {
@@ -333,30 +315,28 @@
   }
 
   const issuedLbl = () => (IA().state.basis === 'net' ? 'Prêmio emitido retido' : 'Prêmio emitido bruto');
-  const LOB_COLS = [
-    ['lob', 'Ramo', false],
-    ['issued_premium', issuedLbl, true],
-    ['market_share_pct', 'Part.', true],
-    ['yoy_growth_pct', '12 meses', true],
-    ['loss_ratio_pct', 'Sinistr.', true],
-    ['commercial_expense_ratio_pct', 'Comerc.', true],
-    ['combined_ratio_pct', 'Combinado oper.', true],
-    ['contribution_margin', 'Margem', true],
-    ['contribution_margin_pct', 'Margem %', true],
-    ['retention_ratio_pct', 'Retenção', true],
-  ];
+  // Mesmas colunas, nomes e ordem da tabela de macro-ramos da aba LoB Analytics.
+  const LOB_COLS = {
+    map(fn) {
+      return IA().getMacroLobColumns().map((c) => [c.key === 'lob_group_name' ? 'lob' : c.key, () => c.label, c.align === 'right']).map(fn);
+    },
+  };
 
   function lobCells(r) {
     const ia = IA();
+    const cls = (v) => (n(v) === null ? '' : n(v) >= 0 ? 'val-pos' : 'val-neg');
     return `<td class="num-col">${money(r.issued_premium)}</td>
+      <td class="num-col">${pct(r.retention_ratio_pct)}</td>
+      <td class="num-col ${cls(r.yoy_growth_pct)}">${fmtSigned(n(r.yoy_growth_pct))}</td>
       <td class="num-col">${pct(r.market_share_pct)}</td>
-      <td class="num-col">${fmtSigned(n(r.yoy_growth_pct))}</td>
+      <td class="num-col">${money(r.earned_premium)}</td>
+      <td class="num-col">${money(r.incurred_claims)}</td>
+      <td class="num-col">${money(r.commission_expense)}</td>
+      <td class="num-col ${cls(r.underwriting_result)}">${money(r.underwriting_result)}</td>
       <td class="num-col">${pct(r.loss_ratio_pct)}</td>
-      <td class="num-col">${pct(r.commercial_expense_ratio_pct)}</td>
+      <td class="num-col">${pct(r.expense_ratio_pct)}</td>
       <td class="num-col ${ia.combinedRatioClass(r.combined_ratio_pct)}">${pct(r.combined_ratio_pct)}</td>
-      <td class="num-col">${money(r.contribution_margin)}</td>
-      <td class="num-col">${pct(r.contribution_margin_pct)}</td>
-      <td class="num-col">${pct(r.retention_ratio_pct)}</td>`;
+      <td class="num-col">${ia.fmtInt(r.entity_count)}</td>`;
   }
 
   function sortRows(rows, key, dir, labelFn) {
@@ -406,17 +386,7 @@
 
   function reinsHtml(ov) {
     const b = (ov.kpis && ov.kpis.reinsurance_bridge) || {};
-    const rows = [
-      ['Prêmio emitido (bruto → retido)', b.gross_issued_premium, -n(b.ceded_reinsurance_premium), b.retained_issued_premium, 'money'],
-      ['Prêmio ganho (bruto → retido)', b.gross_earned_premium, -n(b.ceded_earned_reinsurance_expense), b.net_earned_premium, 'money'],
-      ['Sinistros ocorridos (brutos → retidos)', b.gross_incurred_claims, -n(b.ceded_claims_recovered), b.net_incurred_claims, 'money'],
-      ['Custos de aquisição (brutos → retidos)', b.gross_commission_expense, -n(acqComm(b)), acqNet(b), 'money'],
-      ['Margem de contribuição', b.gross_contribution_margin, b.reinsurance_net_impact, b.net_contribution_margin, 'money-total'],
-      ['Sinistralidade', b.gross_loss_ratio_pct, ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct), b.net_loss_ratio_pct, 'pct'],
-      ['Custos de aquisição / prêmio ganho', b.gross_commercial_ratio_pct, ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct), b.net_commercial_expense_ratio_pct, 'pct'],
-      ['Índice combinado operacional', b.gross_combined_ratio_pct, ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct), b.net_combined_ratio_pct, 'pct'],
-      ['Margem de contribuição %', b.gross_contribution_margin_pct, ppDelta(b.net_contribution_margin_pct, b.gross_contribution_margin_pct), b.net_contribution_margin_pct, 'pct'],
-    ].map(([label, g, eff, net, kind]) => {
+    const rows = reinsBridgeRows(b).map(([label, g, eff, net, kind]) => {
       const isPct = kind === 'pct';
       const fmt = (v) => (isPct ? pct(v) : money(v));
       const effTxt = eff === null || eff === undefined || Number.isNaN(eff) ? '' : isPct ? fmtPp(eff) : money(eff);
@@ -426,7 +396,7 @@
     }).join('');
     return `${sectionOpen('rep-reins', 6, 'Resseguro', `Cedido ${money(b.ceded_reinsurance_premium)} · retenção ${pct(b.retention_ratio_pct)}.`)}
       <div class="table-scroll"><table class="analytical-table accounting-statement-table">
-        <thead><tr><th>Linha</th><th class="num-col">1. Bruto</th><th class="num-col">2. Efeito do resseguro</th><th class="num-col">3. Retido</th></tr></thead>
+        <thead><tr><th>Linha</th><th class="num-col">Bruto</th><th class="num-col">Efeito do resseguro</th><th class="num-col">Retido</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div></section>`;
   }
@@ -566,35 +536,45 @@
     const otherTech = other === null ? tech - (earned + claims + acq + reins) : other;
     if (!isNet) {
       return [
-        ['Prêmio ganho bruto', earned, 'total', 'Prêmio ganho'],
-        ['Sinistros ocorridos brutos', claims, 'delta', 'Sinistros'],
-        ['Custos de aquisição brutos', acq, 'delta', 'Aquisição'],
-        ['Resultado com resseguro', reins, 'delta', 'Resseguro'],
-        ['Outros técnicos', otherTech, 'delta', 'Outros téc.'],
+        ['Prêmio ganho bruto', earned, 'total'],
+        ['Sinistros ocorridos brutos', claims, 'delta'],
+        ['Custos de aquisição brutos', acq, 'delta'],
+        ['Resultado com resseguro', reins, 'delta'],
+        ['Outros técnicos', otherTech, 'delta'],
       ];
     }
     return [
-      ['Prêmio ganho retido', earned + ceded, 'total', 'Prêmio ganho'],
-      ['Sinistros ocorridos retidos', claims + (reins - ceded - comm), 'delta', 'Sinistros'],
-      ['Custos de aquisição retidos', acq + comm, 'delta', 'Aquisição'],
-      ['Outros técnicos', otherTech, 'delta', 'Outros téc.'],
+      ['Prêmio ganho retido', earned + ceded, 'total'],
+      ['Sinistros ocorridos retidos', claims + (reins - ceded - comm), 'delta'],
+      ['Custos de aquisição retidos', acq + comm, 'delta'],
+      ['Outros técnicos', otherTech, 'delta'],
+    ];
+  }
+
+  // Uma única lista de linhas da DRE, com os mesmos nomes na tabela do Summary, no gráfico,
+  // nos quadros do Overview, na DRE da companhia (Entity) e no carrossel (etl/social.py).
+  function dreLadder(k, isNet) {
+    const nonOp = n(k.dre_lair) !== null && n(k.dre_operating_result) !== null ? n(k.dre_lair) - n(k.dre_operating_result) : null;
+    const open = (technicalOpening(k, isNet) || []).map(([label, v, kind], i) => ({ key: `t${i + 1}`, label, value: v, kind, tech: true }));
+    return [
+      ...open,
+      { key: 'technical', label: 'Resultado técnico', value: n(k.dre_technical_result), kind: 'total' },
+      { key: 'other_op', label: 'Outras receitas e despesas operacionais', value: n(k.dre_other_operational_do), kind: 'delta' },
+      { key: 'admin', label: 'Despesas administrativas', value: n(k.dre_admin_expenses_da), kind: 'delta' },
+      { key: 'taxes', label: 'Despesas com tributos', value: n(k.dre_tax_expenses), kind: 'delta' },
+      { key: 'tech_post', label: 'Resultado técnico após despesas', value: n(k.dre_technical_post_da_do_trib), kind: 'total' },
+      { key: 'financial', label: 'Resultado financeiro', value: n(k.dre_financial_result), kind: 'delta' },
+      { key: 'equity', label: 'Resultado patrimonial', value: n(k.dre_equity_result), kind: 'delta' },
+      { key: 'operating', label: 'Resultado operacional', value: n(k.dre_operating_result), kind: 'total' },
+      { key: 'non_op', label: 'Ganhos e perdas não operacionais', value: nonOp, kind: 'delta' },
+      { key: 'lair', label: 'Resultado antes de impostos (LAIR)', value: n(k.dre_lair), kind: 'total' },
+      { key: 'income_tax', label: 'IR, CSLL e participações', value: n(k.dre_income_taxes_and_part), kind: 'delta' },
+      { key: 'net', label: 'Resultado do exercício', value: n(k.dre_net_income), kind: 'final' },
     ];
   }
 
   function dreWaterfallSteps(k, isNet) {
-    const open = technicalOpening(k, isNet) || [];
-    return [
-      ...open.map(([, v, kind, short]) => [short, v, kind]),
-      ['Resultado técnico', n(k.dre_technical_result), 'total'],
-      ['Outras oper.', n(k.dre_other_operational_do), 'delta'],
-      ['Administrativas', n(k.dre_admin_expenses_da), 'delta'],
-      ['Tributos', n(k.dre_tax_expenses), 'delta'],
-      ['Financeiro', n(k.dre_financial_result), 'delta'],
-      ['Patrimonial', n(k.dre_equity_result), 'delta'],
-      ['Não operacional', (n(k.dre_lair) || 0) - (n(k.dre_operating_result) || 0), 'delta'],
-      ['IR/CSLL', n(k.dre_income_taxes_and_part), 'delta'],
-      ['Lucro', n(k.dre_net_income), 'total'],
-    ];
+    return dreLadder(k, isNet).map((s) => [s.label, s.value, s.kind === 'final' ? 'total' : s.kind]);
   }
 
   // DRE waterfall used by the Report (section 03) and by the Overview bridge panel
@@ -626,9 +606,9 @@
       const fmtBi = (v) => (v === '-' ? '' : (v / 1e9).toLocaleString(window.IALOC(), { maximumFractionDigits: 1 }));
       dre.setOption({
         animation: false,
-        grid: { left: 50, right: 10, top: 30, bottom: 70 },
+        grid: { left: 50, right: 10, top: 30, bottom: 92 },
         tooltip: { show: false },
-        xAxis: { type: 'category', data: steps.map((s) => s[0]), axisLabel: { ...axisLabel, fontSize: 10, interval: 0, rotate: 35 } },
+        xAxis: { type: 'category', data: steps.map((s) => s[0]), axisLabel: { ...axisLabel, fontFamily: 'Inter, sans-serif', fontSize: 9, interval: 0, width: Math.max(44, (dre.getWidth() - 60) / steps.length - 8), overflow: 'break', lineHeight: 11 } },
         yAxis: { type: 'value', axisLabel: { ...axisLabel, formatter: (v) => `${(v / 1e9).toFixed(0)}` }, splitLine: { lineStyle: { color: pal.grid } } },
         series: [
           { type: 'bar', stack: 'w', data: base, itemStyle: { color: 'transparent' }, silent: true },
@@ -760,7 +740,6 @@
       if (ch) ch.clear();
       return;
     }
-    const nonOp = (n(k.dre_lair) || 0) - (n(k.dre_operating_result) || 0);
     const isNet = ia.state.basis === 'net';
     const open = technicalOpening(k, isNet);
     const box = ([num, label, val, sub, cls]) => `<div class="dre-step-box ${cls}">
@@ -769,22 +748,20 @@
       <span class="dre-step-sub">${esc(sub)}</span></div>`;
     const earnedBase = open ? open[0][1] : null;
     const shareOf = (v) => (earnedBase ? `${pct((Math.abs(n(v) || 0) / Math.abs(earnedBase)) * 100)} do prêmio ganho` : '');
+    const ladderAll = dreLadder(k, isNet);
     const techBoxes = open
       ? [
-        ...open.map(([label, val], i) => [`T${i + 1}`, label, val, i === 0 ? (isNet ? 'depois da cessão' : 'antes do resseguro') : shareOf(val), '']),
+        ...ladderAll.filter((s) => s.tech).map((s, i) => [`T${i + 1}`, s.label, s.value, i === 0 ? (isNet ? 'depois da cessão' : 'antes do resseguro') : shareOf(s.value), '']),
         ['T', 'Resultado técnico', k.dre_technical_result, `${fmtSigned(n(k.dre_technical_result_yoy_pct))} vs ano anterior`, ''],
       ]
       : [];
-    const ladderRaw = [
-      ...(open ? [] : [['01', 'Resultado técnico', k.dre_technical_result, `${fmtSigned(n(k.dre_technical_result_yoy_pct))} vs ano anterior`, '']]),
-      ['02', 'Despesas administrativas, tributos e outras', (n(k.dre_other_operational_do) || 0) + (n(k.dre_admin_expenses_da) || 0) + (n(k.dre_tax_expenses) || 0), `administrativas ${money(k.dre_admin_expenses_da)}`, ''],
-      ['03', 'Resultado técnico após despesas', k.dre_technical_post_da_do_trib, '', ''],
-      ['04', 'Financeiro e patrimonial', k.dre_financial_and_equity_result, `financeiro ${money(k.dre_financial_result)}`, ''],
-      ['05', 'Resultado operacional', k.dre_operating_result, '', ''],
-      ['06', 'Não operacional', nonOp, `LAIR ${money(k.dre_lair)}`, ''],
-      ['07', 'IR, CSLL e participações', k.dre_income_taxes_and_part, '', ''],
-      ['08', 'Resultado do exercício', k.dre_net_income, `${fmtSigned(n(k.dre_net_income_yoy_pct))} vs ano anterior · ROE ${pct(k.roi_annualized_pct)}`, 'is-final-net'],
-    ];
+    const subOf = {
+      technical: `${fmtSigned(n(k.dre_technical_result_yoy_pct))} vs ano anterior`,
+      net: `${fmtSigned(n(k.dre_net_income_yoy_pct))} vs ano anterior · ROE ${pct(k.roi_annualized_pct)}`,
+    };
+    const ladderRaw = ladderAll
+      .filter((s) => !s.tech && (open ? s.key !== 'technical' : true))
+      .map((s) => ['', s.label, s.value, subOf[s.key] || '', s.kind === 'final' ? 'is-final-net' : '']);
     const ladder = ladderRaw.map((b, i) => [String(i + 1).padStart(2, '0'), ...b.slice(1)]);
     strip.innerHTML = `${techBoxes.length ? `<div class="dre-steps-group"><span class="dre-steps-group-title">Abertura do resultado técnico · ${isNet ? 'retido' : 'bruto'}</span><div class="dre-steps-row is-tech">${techBoxes.map(box).join('')}</div></div>` : ''}
       <div class="dre-steps-group"><span class="dre-steps-group-title">Do resultado técnico ao lucro</span><div class="dre-steps-row">${ladder.map(box).join('')}</div></div>`;
@@ -818,52 +795,46 @@
     return v === null ? n(b.gross_commission_expense) : v;
   }
 
-  // The 3-column card: gross, reinsurance effect, retained. Used for the market and for one company.
-  function bridgeHtml(b) {
-    const line = (label, val, total = false) => `<div class="bridge-line ${total ? 'is-bridge-total' : ''}">
-      <span class="bridge-line-lbl">${esc(label)}</span><span class="bridge-line-val">${esc(val)}</span></div>`;
-    const neg = (v) => (n(v) === null ? null : -n(v));
+  // Linhas da ponte do resseguro. Os mesmos nomes e a mesma ordem na tabela do Summary,
+  // no cartão de três colunas (LoB e Entity) e no carrossel (etl/social.py).
+  function reinsBridgeRows(b) {
     const other = (earned, claims, comm, cm) => {
       const e = n(earned); const c = n(claims); const k = n(comm); const m = n(cm);
       return e === null || c === null || k === null || m === null ? null : e - c - k - m;
     };
-    const comm = acqComm(b);
-    return `
-      <div class="bridge-col-card is-gross">
-        <div class="bridge-col-title"><span>1. Bruto</span><span>antes do resseguro</span></div>
-        ${line('Prêmio emitido bruto', money(b.gross_issued_premium))}
-        ${line('Prêmio ganho bruto', money(b.gross_earned_premium))}
-        ${line('Sinistros ocorridos brutos', money(b.gross_incurred_claims))}
-        ${line('Custos de aquisição brutos', money(b.gross_commission_expense))}
-        ${line('Outras despesas', money(other(b.gross_earned_premium, b.gross_incurred_claims, b.gross_commission_expense, b.gross_contribution_margin)))}
-        ${line('Sinistralidade', pct(b.gross_loss_ratio_pct))}
-        ${line('Custos de aquisição / prêmio ganho', pct(b.gross_commercial_ratio_pct))}
-        ${line('Índice combinado operacional', pct(b.gross_combined_ratio_pct))}
-        ${line('Margem de contribuição', `${money(b.gross_contribution_margin)} · ${pct(b.gross_contribution_margin_pct)}`, true)}
-      </div>
-      <div class="bridge-col-card is-ceded">
-        <div class="bridge-col-title"><span>2. Efeito do resseguro</span><span>retenção ${pct(b.retention_ratio_pct)}</span></div>
-        ${line('Prêmio cedido', money(neg(b.ceded_reinsurance_premium)))}
-        ${line('Despesa de resseguro ganha', money(neg(b.ceded_earned_reinsurance_expense)))}
-        ${line('Recuperação de sinistros ocorridos', money(b.ceded_claims_recovered))}
-        ${line('Comissão de resseguro', money(comm))}
-        ${line('Efeito na sinistralidade', fmtPp(ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct)))}
-        ${line('Efeito no índice de aquisição', fmtPp(ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct)))}
-        ${line('Efeito no combinado', fmtPp(ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct)))}
-        ${line('Impacto líquido na margem', money(b.reinsurance_net_impact), true)}
-      </div>
-      <div class="bridge-col-card is-net">
-        <div class="bridge-col-title"><span>3. Retido</span><span>depois do resseguro</span></div>
-        ${line('Prêmio emitido retido', money(b.retained_issued_premium))}
-        ${line('Prêmio ganho retido', money(b.net_earned_premium))}
-        ${line('Sinistros ocorridos retidos', money(b.net_incurred_claims))}
-        ${line('Custos de aquisição retidos', money(acqNet(b)))}
-        ${line('Outras despesas', money(other(b.net_earned_premium, b.net_incurred_claims, acqNet(b), b.net_contribution_margin)))}
-        ${line('Sinistralidade', pct(b.net_loss_ratio_pct))}
-        ${line('Custos de aquisição / prêmio ganho retido', pct(b.net_commercial_expense_ratio_pct))}
-        ${line('Índice combinado operacional', pct(b.net_combined_ratio_pct))}
-        ${line('Margem de contribuição', `${money(b.net_contribution_margin)} · ${pct(b.net_contribution_margin_pct)}`, true)}
+    const gOther = other(b.gross_earned_premium, b.gross_incurred_claims, b.gross_commission_expense, b.gross_contribution_margin);
+    const nOther = other(b.net_earned_premium, b.net_incurred_claims, acqNet(b), b.net_contribution_margin);
+    return [
+      ['Prêmio emitido', b.gross_issued_premium, -n(b.ceded_reinsurance_premium), b.retained_issued_premium, 'money'],
+      ['Prêmio ganho', b.gross_earned_premium, -n(b.ceded_earned_reinsurance_expense), b.net_earned_premium, 'money'],
+      ['Sinistros ocorridos', b.gross_incurred_claims, -n(b.ceded_claims_recovered), b.net_incurred_claims, 'money'],
+      ['Custos de aquisição', b.gross_commission_expense, -n(acqComm(b)), acqNet(b), 'money'],
+      ['Outras despesas técnicas', gOther, gOther === null || nOther === null ? null : nOther - gOther, nOther, 'money'],
+      ['Margem de contribuição', b.gross_contribution_margin, b.reinsurance_net_impact, b.net_contribution_margin, 'money-total'],
+      ['Sinistralidade', b.gross_loss_ratio_pct, ppDelta(b.net_loss_ratio_pct, b.gross_loss_ratio_pct), b.net_loss_ratio_pct, 'pct'],
+      ['Custos de aquisição / prêmio ganho', b.gross_commercial_ratio_pct, ppDelta(b.net_commercial_expense_ratio_pct, b.gross_commercial_ratio_pct), b.net_commercial_expense_ratio_pct, 'pct'],
+      ['Índice combinado operacional', b.gross_combined_ratio_pct, ppDelta(b.net_combined_ratio_pct, b.gross_combined_ratio_pct), b.net_combined_ratio_pct, 'pct'],
+      ['Margem de contribuição %', b.gross_contribution_margin_pct, ppDelta(b.net_contribution_margin_pct, b.gross_contribution_margin_pct), b.net_contribution_margin_pct, 'pct'],
+    ];
+  }
+
+  // The 3-column card: gross, reinsurance effect, retained. Used for the market and for one company.
+  function bridgeHtml(b) {
+    const rows = reinsBridgeRows(b);
+    const fmtCell = (v, kind, isEffect) => {
+      if (v === null || v === undefined || Number.isNaN(v)) return 'N/D';
+      if (kind === 'pct') return isEffect ? fmtPp(v) : pct(v);
+      return money(v);
+    };
+    const col = (cls, title, sub, idx) => `
+      <div class="bridge-col-card ${cls}">
+        <div class="bridge-col-title"><span>${esc(title)}</span><span>${esc(sub)}</span></div>
+        ${rows.map((r) => `<div class="bridge-line ${r[4] === 'money-total' ? 'is-bridge-total' : ''}">
+          <span class="bridge-line-lbl">${esc(r[0])}</span><span class="bridge-line-val">${esc(fmtCell(r[idx], r[4], idx === 2))}</span></div>`).join('')}
       </div>`;
+    return col('is-gross', 'Bruto', 'antes do resseguro', 1)
+      + col('is-ceded', 'Efeito do resseguro', `retenção ${pct(b.retention_ratio_pct)}`, 2)
+      + col('is-net', 'Retido', 'depois do resseguro', 3);
   }
 
   // Entity Analytics: return card and reinsurance card for the chosen company
@@ -881,24 +852,8 @@
     if (dreBody) {
       const base = n(L.q23_seg_earned_premium);
       const share = (v) => (base && n(v) !== null ? pct((n(v) / base) * 100) : '');
-      const rows = [
-        ['Prêmio emitido', L.q23_seg_issued_premium, ''],
-        ['Prêmio ganho', L.q23_seg_earned_premium, ''],
-        ['Sinistros ocorridos', L.q23_seg_claims, ''],
-        ['Custos de aquisição', L.q23_seg_acquisition, ''],
-        ['Resultado do resseguro', L.q23_seg_reinsurance_net, ''],
-        ['(=) Resultado técnico', L.dre_technical_result, 'dre-row-subtotal'],
-        ['Outras receitas e despesas operacionais', L.dre_other_operational_do, ''],
-        ['Despesas administrativas', L.dre_admin_expenses_da, ''],
-        ['Despesas com tributos', L.dre_tax_expenses, ''],
-        ['(=) Resultado técnico após despesas', L.dre_technical_post_da_do_trib, 'dre-row-subtotal'],
-        ['Resultado financeiro', L.dre_financial_result, ''],
-        ['Resultado patrimonial', L.dre_equity_result, ''],
-        ['(=) Resultado operacional', L.dre_operating_result, 'dre-row-subtotal'],
-        ['(=) Resultado antes dos impostos', L.dre_lair, 'dre-row-subtotal'],
-        ['IR, CSLL e participações', L.dre_income_taxes_and_part, ''],
-        ['(=) Resultado do exercício', L.dre_net_income, 'dre-row-final'],
-      ];
+      // Mesmas linhas e nomes da DRE do mercado (Overview, Summary e carrossel). O Quadro 23 é bruto.
+      const rows = dreLadder(L, false).map((s) => [s.label, s.value, s.kind === 'final' ? 'dre-row-final' : s.kind === 'total' ? 'dre-row-subtotal' : '']);
       dreBody.innerHTML = rows.map(([lbl, v, cls]) => `<tr class="${cls}"><td>${esc(lbl)}</td>
         <td class="num-col">${esc(money(v))}</td><td class="num-col">${esc(share(v))}</td></tr>`).join('');
     }

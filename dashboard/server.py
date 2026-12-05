@@ -23,6 +23,7 @@ _ROOT_DIR = str(Path(__file__).resolve().parents[1])
 if _ROOT_DIR not in sys.path:
     sys.path.insert(0, _ROOT_DIR)
 
+from dashboard.segments import get_pension, get_reinsurance
 from etl.config import DUCKDB_PATH, EXPORTS_DIR, PROJECT_ROOT
 from etl.models import ACCUMULATION_RAMOS, ACCUMULATION_RAMOS_SQL
 
@@ -783,13 +784,19 @@ class ReadOnlyWarehouse:
                       AND lob_group_code IS NOT NULL
                     GROUP BY 1
                 ),
-                -- Macro-ramos com prêmio emitido zero em todas as data-bases (ex.: Saúde) ficam fora do filtro.
+                -- Macro-ramos sem prêmio emitido nos últimos 3 anos ficam fora do filtro: os zerados em
+                -- todas as data-bases (ex.: Saúde) e os de run-off só com resíduos antigos (04 Cascos e
+                -- 08 Crédito, zerados desde 2022). Decisão do Saviolli em 05/12/2026.
                 prem_any AS (
                     SELECT code, MAX(ABS(prem)) AS max_abs_prem
                     FROM (
                         SELECT period_id, lob_group_code AS code, SUM(gross_issued_premium) AS prem
                         FROM gold.gold_lob_reference_periods
                         WHERE lob_group_code IS NOT NULL
+                          AND CAST(LEFT(period_id, 4) AS INTEGER) >= (
+                              SELECT MAX(CAST(LEFT(period_id, 4) AS INTEGER)) - 3
+                              FROM gold.gold_lob_reference_periods
+                          )
                         GROUP BY 1, 2
                     )
                     GROUP BY 1
@@ -3307,6 +3314,19 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         coramo=coramo,
                         basis=basis,
                     ),
+                )
+                self._send_json_bytes(body, head_only=head_only)
+                return
+
+            if path in ("/api/pension", "/api/reinsurance"):
+                period = _param("period", "")
+                year = _opt_int_param("year")
+                group_mode = "as_reported" if _param("group_mode", "curated") == "as_reported" else "curated"
+                fn = get_pension if path == "/api/pension" else get_reinsurance
+                wh = self.server.warehouse
+                body = wh.cached_json_bytes(
+                    (path, period, year, group_mode),
+                    lambda: fn(wh, period=period, year=year, group_mode=group_mode),
                 )
                 self._send_json_bytes(body, head_only=head_only)
                 return

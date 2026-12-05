@@ -8,6 +8,7 @@ from pathlib import Path
 import duckdb
 
 from etl.config import DEFAULT_MARKET, DUCKDB_PATH, PARQUET_DIR, MarketMetadata
+from etl.segments import build_segment_models
 
 
 @dataclass
@@ -25,6 +26,10 @@ class GoldModelsSummary:
     gold_lob_monthly: int
     gold_lob_yearly: int
     gold_lob_reference_periods: int
+    gold_pension_monthly: int = 0
+    gold_pension_uf_monthly: int = 0
+    gold_reinsurance_cessions_monthly: int = 0
+    gold_reinsurer_operations_monthly: int = 0
 
 
 def _sql_str(val: str) -> str:
@@ -1451,6 +1456,8 @@ def build_gold_models(
             "gold_lob_yearly",
             "gold_lob_reference_periods",
         ]
+        # Fase 5: previdência e resseguro como segmentos próprios (etl/segments.py)
+        materialized_tables += build_segment_models(con)
         for tbl in materialized_tables:
             con.execute(f"CREATE OR REPLACE VIEW main.{tbl} AS SELECT * FROM gold.{tbl}")
             if export_parquet:

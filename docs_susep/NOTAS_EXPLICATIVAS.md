@@ -175,3 +175,27 @@ O rateio por ramo e uma estimativa. No total de cada companhia ele fecha com o Q
 **Macro-ramos.** Saem do filtro os macro-ramos com premio emitido zero em todas as data-bases (por exemplo 19 Saude e 12 Outros). O ramo `0234` (Riscos de Petroleo, run-off de Riscos Especiais) passa para o macro-ramo 17 Petroleo, junto do `1734`.
 
 **Abertura do resultado tecnico.** A Bridge do Overview, a DRE do Summary e o carrossel abrem o resultado tecnico pelo bloco de seguros do Quadro 23: premio ganho, sinistros, custos de aquisicao, resultado com resseguro e outros tecnicos (o que nao e do bloco de seguros, como previdencia das seguradoras mistas). Na base retida, o resseguro e distribuido nas linhas: cessao no premio, recuperacao nos sinistros e comissao nos custos de aquisicao.
+
+## 8. Nota 2026-12: Segmentos Previdencia e Resseguro (04/12/2026)
+
+O painel ganhou tres botoes no topo: Seguros, Previdencia e Resseguro. Seguros e o painel descrito nas notas anteriores e nao muda. Os outros dois tem indicadores proprios, calculados nas tabelas `gold_pension_*`, `gold_reinsurance_cessions_monthly` e `gold_reinsurer_operations_monthly` (`etl/segments.py`).
+
+**Periodo.** Os fluxos (contribuicoes, resgates, beneficios, portabilidade, premio cedido, recuperacoes, comissao) somam de janeiro ate o mes de referencia. Os estoques (provisoes, participantes, beneficiarios) sao lidos no mes de referencia e nunca somados entre meses. A variacao compara com o mesmo acumulado do ano anterior.
+
+**DRE.** A DRE das seguradoras mistas (seguros e previdencia) fica so em Seguros, porque o Quadro 23 nao separa por produto. Previdencia nao mostra DRE. Resseguro mostra a DRE dos resseguradores locais (`entity_reporting_type = 'REINSURER'`): indice combinado = (premio ganho retido menos resultado tecnico) / premio ganho retido, com premio ganho retido = premio ganho (`12057`) menos despesa com retrocessao (`12080`). ROE = lucro liquido anualizado / patrimonio liquido medio. Solvencia = PLA / CMR.
+
+**Previdencia.**
+- Contribuicoes e beneficios: `Ses_Contrib_Benef`, produto por `tipoprod` (VGBL, PGBL, os demais como tradicional).
+- Resgates: total, parcial e pagamento programado de `ses_vgbl_resgates` e `ses_pgbl_resgates`, total e parcial de `ses_prev_trad_resgates`.
+- Captacao liquida = contribuicoes menos resgates menos beneficios. A portabilidade fica fora, porque so muda o dinheiro de companhia.
+- Provisoes: so PGBL e VGBL (`ses_pgbl_fundos`, `ses_vgbl_fundos`). O tradicional nao tem tabela equivalente e `ses_prov_segprev` nao foi usado para nao contar duas vezes.
+- Participantes e beneficiarios: estoque de `ses_quantprev_part` e `ses_quantprev_benef`. Uma pessoa com dois planos conta duas vezes.
+- Portabilidade: `ses_transferenciasexternas` traz `tipotransf` D e R. A documentacao do SES diz so "aceita ou cedida" e nao foi possivel confirmar qual letra e qual. O painel mostra os dois volumes com as letras originais e o card usa a media dos dois. Ponto nao verificado.
+
+**Resseguro.**
+- Premio cedido, recuperacoes, comissao e corretagem por cessionaria e grupo de ramos: `ses_cessoes_recebidas`, com resseguro (quadro 51) e retrocessao (51R) separados. A corretagem vem zero em todos os meses do SES.
+- Taxa de recuperacao = recuperado / cedido. Comissao % = comissao / cedido.
+- Resseguradores locais: contas `12058` (emitido), `12057` (ganho), `12081` e `12080` (retrocessao), `12242` (sinistros), `12269` (sinistros retidos), `12256` (receita com retrocessao), `12498` (aquisicao) de `ses_valoresresmovgrupos`.
+- Razoes negativas ou acima de 400% aparecem como "n.s." (nao significativo), comum em meses de base pequena.
+
+**Conferencia.** Em 2025: contribuicoes R$ 157,84 bi, VGBL 139,31, PGBL 15,54, tradicional 2,99. Batem com a referencia usada no projeto (157,8, 139,3, 15,5 e 3,0). Os totais das abas Previdencia e Resseguros do Painel de Inteligencia da SUSEP ainda nao foram copiados para a aba Validations.
