@@ -27,6 +27,20 @@ def synthetic_warehouse(tmp_path: Path) -> ReadOnlyWarehouse:
         fh.write("19;Saúde;19\n")
     with (extract_dir / "Ses_ramos.csv").open("a", encoding="cp1252") as fh:
         fh.write("1985      ;1985 - Saúde - Resseguro\n")
+        fh.write("1391      ;1391 - Vida Individual\n")
+        fh.write("1392      ;1392 - VGBL\n")
+    with (extract_dir / "ses_gruposramos.csv").open("a", encoding="cp1252") as fh:
+        fh.write("13;Pessoas Individual;13\n")
+    zeros = ";".join(["0"] * 3)
+    with (extract_dir / "Ses_seguros.csv").open("a", encoding="cp1252") as fh:
+        # Vida individual em capitalização: entra no prêmio de pessoas.
+        fh.write(f"202602;00001;01001;1391;0;0;0;0,00;0;0;0;0,00;300,00;0,00;0,00;0,00;0;0;{zeros}\n")
+        # Companhia só de VGBL (1392): o prêmio de seguros é zero, então fica fora do escopo.
+        fh.write(f"202602;00099;00099;1392;0;0;0;0,00;0;0;0;0,00;1000,00;0,00;0,00;0,00;0;0;{zeros}\n")
+    with (extract_dir / "Ses_cias.csv").open("a", encoding="cp1252") as fh:
+        fh.write("00099     ;VIDA E PREVIDENCIA GAMA S.A.;00099;INDEPENDENTE\n")
+    with (extract_dir / "Ses_grupos_economicos.csv").open("a", encoding="cp1252") as fh:
+        fh.write("202602;00099;VIDA E PREVIDENCIA GAMA S.A.;00099;INDEPENDENTE\n")
     db_path = tmp_path / "warehouse" / "test.duckdb"
     parquet_dir = tmp_path / "warehouse" / "parquet"
     ingest_bronze_layer(extract_dir=extract_dir, db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
@@ -47,6 +61,17 @@ def test_meta_drops_macro_lobs_without_premium(synthetic_warehouse: ReadOnlyWare
     assert "05" in codes
     assert "19" not in codes
     assert all(r["lob_group_code"] != "19" for r in meta["ramos"])
+
+
+def test_vgbl_only_company_stays_out_of_scope(synthetic_warehouse: ReadOnlyWarehouse) -> None:
+    """Prêmio de pessoas inclui vida em capitalização, mas não VGBL (regra da Nota Explicativa 6)."""
+    meta = synthetic_warehouse.get_meta()
+    ramos = {r["coramo"] for r in meta["ramos"]}
+    assert "1391" in ramos and "1392" not in ramos
+    assert "13" in {m["code"] for m in meta["macro_lobs"]}
+    assert "00099" not in {e["coenti"] for e in meta["entities"]}
+    gross = synthetic_warehouse.get_overview(period="2026-02", basis="gross")
+    assert "00099" not in {r["coenti"] for r in gross["ranking_entities"] if r.get("issued_premium")}
 
 
 def test_overview_net_acquisition_and_technical_opening(synthetic_warehouse: ReadOnlyWarehouse) -> None:

@@ -816,7 +816,26 @@ class ReadOnlyWarehouse:
                 ORDER BY coramo ASC
                 """
             ).fetchall()
-            ramo_rows = [r for r in ramo_rows if str(r[2] or "") in active_macro_codes]
+            # Ramos com prêmio emitido zero em todas as data-bases também saem do filtro. Isso tira
+            # os ramos de acumulação (VGBL e afins), cujo prêmio não entra no mercado de seguros.
+            ramo_prem_rows = cur.execute(
+                """
+                SELECT coramo, MAX(ABS(prem)) AS max_abs_prem
+                FROM (
+                    SELECT period_id, coramo, SUM(gross_issued_premium) AS prem
+                    FROM gold.gold_lob_reference_periods
+                    WHERE coramo IS NOT NULL
+                    GROUP BY 1, 2
+                )
+                GROUP BY 1
+                """
+            ).fetchall()
+            active_ramo_codes = {str(r[0]) for r in ramo_prem_rows if float(r[1] or 0.0) >= 0.5}
+            ramo_rows = [
+                r
+                for r in ramo_rows
+                if str(r[2] or "") in active_macro_codes and str(r[0]) in active_ramo_codes
+            ]
             ramos = [
                 {
                     "coramo": str(r[0]),
@@ -838,8 +857,16 @@ class ReadOnlyWarehouse:
                 -- Escopo: mercado de seguros de danos e pessoas (o mesmo do Painel de Inteligência da
                 -- SUSEP). Só entram companhias com prêmio no SES em alguma data-base. EAPCs,
                 -- capitalização e resseguradores sem operação de seguros ficam fora.
+                -- Prêmio de seguros exclui VGBL e afins, então uma companhia só de acumulação fica fora.
                 ses_any AS (
-                    SELECT DISTINCT coenti FROM gold.gold_lob_reference_periods
+                    SELECT coenti
+                    FROM (
+                        SELECT period_id, coenti, SUM(gross_issued_premium) AS prem
+                        FROM gold.gold_lob_reference_periods
+                        GROUP BY 1, 2
+                    )
+                    GROUP BY 1
+                    HAVING MAX(ABS(prem)) >= 0.5
                 )
                 SELECT
                     g.coenti,
@@ -1749,8 +1776,11 @@ class ReadOnlyWarehouse:
             # Escopo: mercado de seguros de danos e pessoas, como no Painel de Inteligência da SUSEP.
             # Só somam as companhias com prêmio no SES na competência (e, no ano anterior, as que
             # tinham prêmio no ano anterior). EAPCs, capitalização e resseguradores ficam fora.
-            prior_scope = set(prior_entity_issued) if (dre_scope_applicable and prior_entity_issued) else active_coentis
-            dre_target_records = [dre_map[c] for c in sorted(active_coentis) if c in dre_map]
+            # Companhias só com ramos de acumulação (VGBL e afins) têm prêmio de seguros zero e ficam fora.
+            prem_coentis = {str(lr[0]) for lr in ent_lob_rows if abs(float(lr[1] or 0.0)) >= 0.5}
+            prior_prem_coentis = {c for c, v in prior_entity_issued.items() if abs(v) >= 0.5}
+            prior_scope = prior_prem_coentis if (dre_scope_applicable and prior_prem_coentis) else prem_coentis
+            dre_target_records = [dre_map[c] for c in sorted(prem_coentis) if c in dre_map]
             prior_dre_target_records = [prior_dre_map[c] for c in sorted(prior_scope) if c in prior_dre_map]
 
             if dre_target_records:

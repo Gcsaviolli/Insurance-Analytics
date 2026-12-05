@@ -13,11 +13,33 @@ Para retomar:
 
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
-| 1 | Merge do PR #1 (`correcoes-painel-2026-12-04`) na `main` | Saviolli | Aguardando revisão |
+| 1 | Merge do PR #1 (`correcoes-painel-2026-12-04`) na `main` | Saviolli | Revisado em 05/12 contra a `main` e a regra de prêmio de pessoas. Sem conflitos. Aguardando merge |
 | 2 | Regenerar o armazém e o site com os dados reais: `models`, `validate`, `site`, `site-publish` | Saviolli (precisa do DuckDB local) | Aguardando o merge |
 | 3 | Fase 5 (decidido: opção C): previdência e resseguro como segmentos próprios. Passo 1: rodar `audit/descobrir_previdencia_resseguro.py` e subir o relatório `audit/descoberta_previdencia_resseguro.md` | Saviolli (precisa do DuckDB local) | Próximo passo |
 | 4 | Decidir se 04 Cascos e 08 Crédito saem do filtro de macro-ramo. Hoje só têm resíduos negativos pequenos de run-off (até R$ 8 mi em 2020, zero desde 2022), por isso continuam | Saviolli | Em decisão |
-| 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE e o "Outros técnicos" bem menor que antes | Saviolli e IA | Depois do item 2 |
+| 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE (companhias só de VGBL devem ficar fora), "Outros técnicos" bem menor que antes e ramo 1392 fora do filtro | Saviolli e IA | Depois do item 2 |
+
+---
+
+## 05/12/2026, Claude (Dory), revisão do PR #1 contra a main
+
+**Branch:** `correcoes-painel-2026-12-04` (mesmo PR #1).
+
+**Pedido:** conferir se o PR está coerente com a `main` (commits de documentação de 04/12) e com a regra de prêmio de pessoas (inclui vida em capitalização, sem VGBL), e resolver conflitos.
+
+**Conferido (fato):**
+- A branch já parte do último commit da `main` (`388eb4f`). O GitHub mostra o PR sem conflitos (`mergeable_state: clean`). Não houve conflito para resolver.
+- O PR não mexe no cálculo do prêmio emitido. A soma da capitalização fora dos ramos 0992, 0994 e 1392 continua igual à da `main`.
+
+**Corrigido (fato, com teste):** o escopo "danos e pessoas" do PR considerava qualquer companhia com linha no SES, mesmo com prêmio de seguros zero. Uma companhia só de VGBL entraria na DRE de mercado e na lista de companhias, e o ramo 1392 (VGBL) aparecia no filtro de ramos. Agora:
+- lista de companhias e DRE/balanço/solvência/ROE de mercado: só companhias com prêmio emitido bruto diferente de zero (esse prêmio já exclui VGBL);
+- filtro de ramos: saem os ramos com prêmio zero em todas as data-bases (inclui 0992, 0994 e 1392);
+- teste novo `test_vgbl_only_company_stays_out_of_scope` (falha no código anterior, passa no novo);
+- Nota Explicativa 7 ganhou uma frase com essa regra.
+
+**Testes:** 30 passam. Os 6 que falham/erram dependem dos dados reais e dos PDFs, como antes. Rodado com `latin-1` no lugar de `cp1252` numa cópia, porque a sessão não tem a extensão de encodings do DuckDB.
+
+**Não verificado (desconhecido):** quantas companhias saem do escopo com os dados reais. Conferir depois da regeneração (pendência 5).
 
 ---
 
