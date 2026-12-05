@@ -784,13 +784,19 @@ class ReadOnlyWarehouse:
                       AND lob_group_code IS NOT NULL
                     GROUP BY 1
                 ),
-                -- Macro-ramos com prêmio emitido zero em todas as data-bases (ex.: Saúde) ficam fora do filtro.
+                -- Macro-ramos sem prêmio emitido nos últimos 3 anos ficam fora do filtro: os zerados em
+                -- todas as data-bases (ex.: Saúde) e os de run-off só com resíduos antigos (04 Cascos e
+                -- 08 Crédito, zerados desde 2022). Decisão do Saviolli em 05/12/2026.
                 prem_any AS (
                     SELECT code, MAX(ABS(prem)) AS max_abs_prem
                     FROM (
                         SELECT period_id, lob_group_code AS code, SUM(gross_issued_premium) AS prem
                         FROM gold.gold_lob_reference_periods
                         WHERE lob_group_code IS NOT NULL
+                          AND CAST(LEFT(period_id, 4) AS INTEGER) >= (
+                              SELECT MAX(CAST(LEFT(period_id, 4) AS INTEGER)) - 3
+                              FROM gold.gold_lob_reference_periods
+                          )
                         GROUP BY 1, 2
                     )
                     GROUP BY 1

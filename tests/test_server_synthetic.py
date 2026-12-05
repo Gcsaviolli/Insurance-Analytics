@@ -29,14 +29,18 @@ def synthetic_warehouse(tmp_path: Path) -> ReadOnlyWarehouse:
         fh.write("1985      ;1985 - Saúde - Resseguro\n")
         fh.write("1391      ;1391 - Vida Individual\n")
         fh.write("1392      ;1392 - VGBL\n")
+        fh.write("0435      ;0435 - Cascos Marítimos\n")
     with (extract_dir / "ses_gruposramos.csv").open("a", encoding="cp1252") as fh:
         fh.write("13;Pessoas Individual;13\n")
+        fh.write("4;Cascos;04\n")
     zeros = ";".join(["0"] * 3)
     with (extract_dir / "Ses_seguros.csv").open("a", encoding="cp1252") as fh:
         # Vida individual em capitalização: entra no prêmio de pessoas.
         fh.write(f"202602;00001;01001;1391;0;0;0;0,00;0;0;0;0,00;300,00;0,00;0,00;0,00;0;0;{zeros}\n")
         # Companhia só de VGBL (1392): o prêmio de seguros é zero, então fica fora do escopo.
         fh.write(f"202602;00099;00099;1392;0;0;0;0,00;0;0;0;0,00;1000,00;0,00;0,00;0,00;0;0;{zeros}\n")
+        # Macro-ramo de run-off (04 Cascos): só prêmio antigo, de 2022. Sai do filtro.
+        fh.write(f"202212;00001;01001;0435;8,00;8,00;0;0,00;0;0;0;8,00;0,00;0,00;0,00;0,00;0;0;{zeros}\n")
         # Antes de 201312 o VGBL vinha em premio_de_seguros: também fica fora.
         fh.write(f"201212;00099;00099;1392;5000,00;5000,00;0;0,00;0;0;0;0,00;0,00;0,00;0,00;0,00;0;0;{zeros}\n")
     with (extract_dir / "Ses_cias.csv").open("a", encoding="cp1252") as fh:
@@ -62,6 +66,7 @@ def test_meta_drops_macro_lobs_without_premium(synthetic_warehouse: ReadOnlyWare
     codes = [m["code"] for m in meta["macro_lobs"]]
     assert "05" in codes
     assert "19" not in codes
+    assert "04" not in codes  # run-off sem prêmio nos últimos 3 anos
     assert all(r["lob_group_code"] != "19" for r in meta["ramos"])
 
 

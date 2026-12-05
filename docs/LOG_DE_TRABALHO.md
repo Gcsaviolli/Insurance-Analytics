@@ -15,13 +15,26 @@ Para retomar:
 |---|---|---|---|
 | 1 | Merge do PR #1 na `main` | Saviolli | Feito em 04/12 (`715ef24`) |
 | 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito em 04/12, de novo depois do PR #2 (ramo 1392 fora, 260 companhias no meta) |
-| 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Feito na branch `fase5-previdencia-resseguro` (PR aberto). Falta o merge e o `site-publish`, que ficam com o Saviolli |
-| 4 | Decidir se 04 Cascos e 08 Crédito saem do filtro de macro-ramo. Hoje só têm resíduos negativos pequenos de run-off (até R$ 8 mi em 2020, zero desde 2022), por isso continuam | Saviolli | Em decisão |
+| 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Merge na `main` em 05/12. Falta regenerar e `site-publish` no PC |
+| 4 | 04 Cascos e 08 Crédito fora do filtro de macro-ramo | IA | Feito em 05/12 (regra: sem prêmio nos últimos 3 anos) |
 | 6 | Confirmar com a SUSEP o sentido de `tipotransf` D e R na portabilidade. Hoje o painel mostra os dois volumes sem chamar de entrada ou saída | Saviolli | Aberto |
 | 7 | Copiar do Painel de Inteligência da SUSEP os totais das abas Previdência e Resseguros para `config/susep_painel_inteligencia.json` e conferir na aba Validations | IA | Aberto |
 | 9 | Conferir o carrossel completo (`linkedin`) com a regra de nomes inteiros. Os slides 01, 04, 05 e 06 foram conferidos em imagem, o kit não foi gerado | Saviolli | Aberto |
 | 8 | Atualizar os 2 testes de `tests/test_dashboard_api.py` que esperam números de antes do PR #2 (22 macro-ramos, resultado técnico 68,06 bi). Falham também na `main` | IA | Aberto |
 | 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE (companhias só de VGBL devem ficar fora), "Outros técnicos" bem menor que antes e ramo 1392 fora do filtro | Saviolli e IA | Depois do item 2 |
+
+---
+
+## 05/12/2026 (manhã), Claude (Dory), ajustes autorizados e merge da Fase 5
+
+**Autorização do Saviolli (fato, 05/12 10h57):** "Autorizo todas as alterações e correções. Commit e atualize tudo."
+
+**Feito:**
+- Top 15 do Overview: botão "ROE" removido (ficam Prêmio emitido, Margem, Resultado técnico e Lucro).
+- Filtro de macro-ramo: saem os macro-ramos sem prêmio nos últimos 3 anos. Isso tira 04 Cascos e 08 Crédito (run-off, zerados desde 2022), além dos zerados em todas as data-bases. Teste sintético atualizado.
+- PR da Fase 5 aberto e com merge na `main`.
+
+**Para o PC:** `git pull`, atualizar os 2 testes de `tests/test_dashboard_api.py` com os números reais de hoje (contagem de macro-ramos e ramos, resultado técnico), `models`, `validate`, `site`, conferir e `site-publish`.
 
 ---
 
