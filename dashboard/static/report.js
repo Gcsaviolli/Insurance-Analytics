@@ -209,7 +209,7 @@
       <div class="report-header panel-card">
         <div class="report-nav report-nav-single">
           <div class="report-title-block">
-            <h2 class="report-title">${esc(f.period_label || ia.currentPeriodLabel())}</h2>
+            <h2 class="report-title">${esc(ia.state.window && ia.state.window !== 'ytd' ? ia.currentPeriodLabel() : f.period_label || ia.currentPeriodLabel())}</h2>
             <p class="panel-sub">${scope} · ${basisLbl} · ${n(k.months_included) || '?'} meses${prior ? ` · vs ${esc(ia.fmtAnomes(prior.replace("-", "")))}` : ''}</p>
           </div>
         </div>
@@ -909,7 +909,7 @@
     }
     const roiEl = document.getElementById('entity-roi-container');
     const badge = document.getElementById('entity-roi-period-badge');
-    if (badge && d) badge.textContent = d.period_label || ia.currentPeriodLabel();
+    if (badge && d) badge.textContent = ia.state.window && ia.state.window !== 'ytd' ? ia.currentPeriodLabel() : d.period_label || ia.currentPeriodLabel();
     if (!roiEl) return;
     const r = (d && d.roi_card) || {};
     const cards = [

@@ -3368,6 +3368,11 @@ class ReadOnlyWarehouse:
         ranking = self._read_export_json("audit_dfs_ranking.json", {})
         if ranking:
             payload = {**payload, "ranking_check": ranking}
+        # Mesma conferência para previdência e resseguradores locais (--segmento)
+        for key, name in (("pension_check", "audit_dfs_previdencia.json"), ("reinsurance_check", "audit_dfs_resseguro.json")):
+            extra = self._read_export_json(name, {})
+            if extra:
+                payload = {**payload, key: extra}
         return payload
 
 

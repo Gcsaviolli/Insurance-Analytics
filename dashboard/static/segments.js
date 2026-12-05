@@ -639,6 +639,72 @@
       <tbody>${rows}</tbody></table></div>`;
   }
 
+  // Demonstrações financeiras publicadas (audit/conciliar_dfs_susep.py --segmento ...)
+  const DF_ITEM = {
+    premios_emitidos: L('Prêmios emitidos', 'Written premiums'),
+    premios_ganhos: L('Prêmios ganhos', 'Earned premiums'),
+    sinistros_ocorridos: L('Sinistros ocorridos', 'Incurred claims'),
+    custos_aquisicao: L('Custos de aquisição', 'Acquisition costs'),
+    despesas_administrativas: L('Despesas administrativas', 'Administrative expenses'),
+    resultado_financeiro: L('Resultado financeiro', 'Financial result'),
+    resultado_operacional: L('Resultado operacional', 'Operating result'),
+    lucro_liquido: L('Lucro líquido', 'Net income'),
+    ativo_total: L('Ativo total', 'Total assets'),
+    patrimonio_liquido: L('Patrimônio líquido', 'Equity'),
+  };
+  function dfSectionHtml(boxId) {
+    return `<section class="panel-card"><div class="panel-head"><div><h2 class="panel-title">${L('Demonstrações financeiras publicadas', 'Published financial statements')}</h2>
+      <p class="panel-sub">${L('DFs individuais de dez/2025 do repositório público da SUSEP, rubrica por rubrica, no arredondamento de R$ mil.', 'Individual Dec/2025 statements from the SUSEP public repository, line by line, at the R$ thousand rounding.')}</p></div>
+      <span class="panel-badge">${L('Dez/2025', 'Dec/2025')}</span></div><div id="${boxId}"><div class="seg-loading">${L('Carregando…', 'Loading…')}</div></div></section>`;
+  }
+  async function fillDfSection(boxId, key) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    let d;
+    try {
+      d = await IA().apiGet('/api/audit_dfs');
+    } catch (err) {
+      box.innerHTML = `<div class="seg-empty">${esc(err && err.message ? err.message : String(err))}</div>`;
+      return;
+    }
+    const rc = d && d[key];
+    if (!rc || !(rc.entities || []).length) {
+      box.innerHTML = `<div class="architectural-notice">${L('A conferência com as DFs deste segmento ainda não foi gerada.', 'The statement check for this segment has not been generated yet.')}</div>`;
+      return;
+    }
+    const sc = rc.status_counts || {};
+    const st = {
+      CONFERIDA: ['ratio-good', L('Conferida', 'Checked')],
+      REVISAR: ['ratio-warn', L('Revisar', 'Review')],
+      PDF_SEM_TEXTO: ['ratio-neutral', L('DF sem texto', 'Statement without text')],
+      NAO_BAIXADA: ['ratio-neutral', L('DF não baixada', 'Statement not downloaded')],
+    };
+    const rows = rc.entities
+      .map((e) => {
+        const c = e.counts || {};
+        const [cls, lbl] = st[e.status] || st.REVISAR;
+        return `<tr><td class="rank-col">${int(e.rank_2025)}</td><td>${nameCell(e.entity_name, `SUSEP ${e.coenti}`)}</td>
+          <td class="num-col">${money(e.issued_premium_2025)}</td><td class="num-col">${pct(e.market_share_pct, 2)}</td>
+          <td class="num-col">${e.counts ? int(c.BATIDO) : '–'}</td><td class="num-col">${e.counts ? int(c.DIFERENCA_EXPLICADA) : '–'}</td>
+          <td class="num-col">${e.counts ? int(c.DIVERGENTE) : '–'}</td><td class="num-col">${e.counts ? int(c.NAO_LOCALIZADO) : '–'}</td>
+          <td class="num-col"><span class="ratio-pill ${cls}">${esc(lbl)}</span></td>
+          <td><a href="${esc(e.source_url)}" target="_blank" rel="noopener">SUSEP</a></td></tr>`;
+      })
+      .join('');
+    const items = [...new Set((rc.rows || []).map((r) => r.line_item))].map((i) => DF_ITEM[i] || i).join(', ');
+    const volume = key === 'pension_check' ? L('Contribuições de 2025', '2025 contributions') : L('Prêmio emitido de 2025', '2025 written premium');
+    box.innerHTML = `<div class="kpi-grid-4">${[
+      { label: L('Companhias conferidas', 'Companies checked'), val: `${int(rc.entities_checked)} / ${int(rc.entities.length)}`, hl: true, sub: `<span>${pct(rc.market_share_covered_pct)} ${L('do volume do segmento', 'of the segment volume')}</span>` },
+      { label: L('Rubricas iguais à DF', 'Lines equal to the statement'), val: int(sc.BATIDO || 0), cls: 'val-pos', sub: `<span>${L('no arredondamento de R$ mil', 'at the R$ thousand rounding')}</span>` },
+      { label: L('Diferenças abaixo de 0,5%', 'Differences below 0.5%'), val: int(sc.DIFERENCA_EXPLICADA || 0), sub: `<span>${L('reclassificação ou arredondamento', 'reclassification or rounding')}</span>` },
+      { label: L('Divergências', 'Differences above 0.5%'), val: int(sc.DIVERGENTE || 0), cls: sc.DIVERGENTE ? 'val-neg' : 'val-pos', sub: `<span>${int(sc.NAO_LOCALIZADO || 0)} ${L('rubricas não localizadas no texto da DF', 'lines not found in the statement text')}</span>` },
+    ].map(kpiCard).join('')}</div>
+      <p class="mkt-note">${L('Rubricas', 'Lines')}: ${esc(items)}.</p>
+      <div class="table-scroll"><table class="analytical-table"><thead><tr><th>#</th><th>${L('Companhia', 'Company')}</th><th class="num-col">${esc(volume)}</th><th class="num-col">${L('Participação %', 'Share %')}</th>
+      <th class="num-col">${L('Iguais', 'Equal')}</th><th class="num-col">${L('Abaixo de 0,5%', 'Below 0.5%')}</th><th class="num-col">${L('Divergentes', 'Different')}</th><th class="num-col">${L('Não localizadas', 'Not found')}</th>
+      <th class="num-col">${L('Situação', 'Status')}</th><th>${L('DF', 'Statement')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
   function validationsHtml(rec, checks, emptyMsg) {
     const checked = rec ? rec.checked || 0 : 0;
     const ok = rec ? rec.ok || 0 : 0;
@@ -923,7 +989,10 @@
           [L('Captação líquida: contribuições menos resgates e benefícios', 'Net inflow: contributions minus surrenders and benefits'), (k.contributions || 0) - (k.surrenders || 0) - (k.benefits || 0), k.net_flow],
           [L('PMBAC: saldo de dezembro mais a variação do ano', 'PMBAC: December balance plus the change of the year'), (k.bridge.reserves_open || 0) + (k.bridge.reserves_change || 0), k.bridge.reserves_close],
         ];
-        return validationsHtml(d.susep_reconciliation, checks, L('Sem valores de referência da SUSEP para esta competência. Hoje há referência para dez/2025 e set/2026.', 'No SUSEP reference values for this period. References exist for Dec/2025 and Sep/2026.'));
+        return validationsHtml(d.susep_reconciliation, checks, L('Sem valores de referência da SUSEP para esta competência. Hoje há referência para dez/2025 e set/2026.', 'No SUSEP reference values for this period. References exist for Dec/2025 and Sep/2026.')) + dfSectionHtml('prev-dfs');
+      },
+      charts() {
+        fillDfSection('prev-dfs', 'pension_check');
       },
     },
     report: {
@@ -1245,7 +1314,10 @@
           [L('Prêmio emitido dos locais: soma das companhias', 'Local written premium: sum of companies'), sum(d.reinsurers, 'issued_premium'), k.local.issued_premium],
           [L('Resultado das cessões: cedido menos recuperações e comissão', 'Cession result: ceded minus recoveries and commission'), (k.ceded || 0) - (k.recovered || 0) - (k.commission || 0), k.cession_result],
         ];
-        return validationsHtml(d.susep_reconciliation, checks, L('O Painel de Inteligência da SUSEP não tem aba de resseguro. A referência vem do Boletim SUSEP e ainda não foi cadastrada para esta competência.', 'The SUSEP Intelligence Panel has no reinsurance tab. The reference comes from the SUSEP Bulletin and is not yet registered for this period.'));
+        return validationsHtml(d.susep_reconciliation, checks, L('O Painel de Inteligência da SUSEP não tem aba de resseguro. A referência vem do Boletim SUSEP e ainda não foi cadastrada para esta competência.', 'The SUSEP Intelligence Panel has no reinsurance tab. The reference comes from the SUSEP Bulletin and is not yet registered for this period.')) + dfSectionHtml('ress-dfs');
+      },
+      charts() {
+        fillDfSection('ress-dfs', 'reinsurance_check');
       },
     },
     report: {
@@ -1929,6 +2001,13 @@
       attributeFilter: ['data-theme'],
     });
     window.addEventListener('resize', () => seg.charts.forEach((c) => c.resize()));
+    // Impressão e PDF: os gráficos se ajustam à largura da página e voltam depois
+    const fit = () => {
+      seg.charts.forEach((c) => c.resize());
+      if (IA() && IA().resizeAllCharts) IA().resizeAllCharts();
+    };
+    window.addEventListener('beforeprint', fit);
+    window.addEventListener('afterprint', () => setTimeout(fit, 50));
   }
 
   function exportCsv(id) {

@@ -11,6 +11,12 @@ procura esse número no texto da DF, na mesma linha do nome da rubrica.
 Uso:
     python audit/conciliar_dfs_susep.py --baixar      # baixa as DFs que faltam
     python audit/conciliar_dfs_susep.py               # confere e grava o CSV/JSON
+    python audit/conciliar_dfs_susep.py --segmento previdencia --baixar
+    python audit/conciliar_dfs_susep.py --segmento resseguro --baixar
+
+Segmentos: seguros (25 maiores pelo prêmio emitido), previdencia (12 maiores pelas
+contribuições de VGBL, PGBL e tradicional) e resseguro (resseguradores locais pelo prêmio
+emitido do Quadro 23). Cada segmento grava o seu CSV em audit/ e o seu JSON em exports/.
 """
 
 from __future__ import annotations
@@ -103,6 +109,70 @@ def norm(text: str) -> str:
 
 def fmt_mil(v: int) -> str:
     return f"{abs(v):,}".replace(",", ".")
+
+
+# Previdência: as DFs de EAPC e das seguradoras de vida e previdência trazem as contribuições
+# em linhas próprias, então a conferência usa as rubricas comuns a todas as companhias.
+PENSION_ITEMS = (
+    "despesas_administrativas",
+    "resultado_financeiro",
+    "resultado_operacional",
+    "lucro_liquido",
+    "ativo_total",
+    "patrimonio_liquido",
+)
+# Resseguradores locais usam outro plano de contas no Quadro 23 (FIP dos resseguradores)
+REINSURER_CODES = {
+    "premios_emitidos": ("11259",),
+    "premios_ganhos": ("6565",),
+    "sinistros_ocorridos": ("11260",),
+    "custos_aquisicao": ("11261",),
+    "despesas_administrativas": ("6569",),
+    "resultado_financeiro": ("6571",),
+    "resultado_operacional": ("6573",),
+    "lucro_liquido": ("6579",),
+}
+
+SEGMENTS = {
+    "seguros": {"top_n": TOP_N, "min": MIN_ENTITIES, "csv": OUT_CSV, "json": OUT_JSON, "items": tuple(ITEMS)},
+    "previdencia": {
+        "top_n": 12,
+        "min": 10,
+        "csv": ROOT / "audit" / "conferencia_dfs_previdencia.csv",
+        "json": ROOT / "exports" / "audit_dfs_previdencia.json",
+        "items": PENSION_ITEMS,
+    },
+    "resseguro": {
+        "top_n": 12,
+        "min": 8,
+        "csv": ROOT / "audit" / "conferencia_dfs_resseguro.csv",
+        "json": ROOT / "exports" / "audit_dfs_resseguro.json",
+        "items": tuple(ITEMS),
+    },
+}
+
+
+def segment_entities(con, segment: str, top_n: int) -> list[tuple[str, str, float]]:
+    """(coenti, nome, volume do ano) das maiores companhias do segmento."""
+    year = int(ANOMES[:4])
+    names = """SELECT LPAD(coenti, 5, '0') AS coenti, MAX(noenti) AS noenti FROM bronze.ses_cias GROUP BY 1"""
+    if segment == "previdencia":
+        sql = f"""
+            WITH r AS (
+                SELECT LPAD(TRIM(CAST(coenti AS VARCHAR)), 5, '0') AS coenti, SUM(contributions) AS v
+                FROM gold.gold_pension_monthly WHERE anomes BETWEEN ? AND ? GROUP BY 1
+            ), n AS ({names})
+            SELECT r.coenti, TRIM(n.noenti), r.v FROM r LEFT JOIN n USING (coenti)
+            WHERE r.v > 0 ORDER BY r.v DESC LIMIT ?"""
+        return con.execute(sql, [year * 100 + 1, year * 100 + 12, top_n]).fetchall()
+    sql = f"""
+        WITH r AS (
+            SELECT LPAD(TRIM(CAST(coenti AS VARCHAR)), 5, '0') AS coenti, SUM(issued_premium) AS v
+            FROM gold.gold_reinsurer_operations_monthly WHERE anomes BETWEEN ? AND ? GROUP BY 1
+        ), n AS ({names})
+        SELECT r.coenti, TRIM(n.noenti), r.v FROM r LEFT JOIN n USING (coenti)
+        WHERE r.v > 0 ORDER BY r.v DESC LIMIT ?"""
+    return con.execute(sql, [year * 100 + 1, year * 100 + 12, top_n]).fetchall()
 
 
 def top_entities(con) -> list[tuple[str, str, float]]:
@@ -253,25 +323,37 @@ def download(entities) -> None:
         req = urllib.request.Request(
             URL.format(coenti=coenti, anomes=ANOMES), headers={"User-Agent": "Mozilla/5.0"}
         )
-        with urllib.request.urlopen(req, timeout=120) as r:
-            dest.write_bytes(r.read())
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                dest.write_bytes(r.read())
+        except Exception as exc:  # noqa: BLE001 - a empresa fica como NAO_BAIXADA
+            print(f"não baixou {dest.name}: {exc}")
+            continue
         print(f"baixado {dest.name}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--baixar", action="store_true")
+    ap.add_argument("--segmento", choices=tuple(SEGMENTS), default="seguros")
     args = ap.parse_args()
+    seg = SEGMENTS[args.segmento]
 
     con = duckdb.connect(str(DB), read_only=True)
-    entities = top_entities(con)
+    if args.segmento == "seguros":
+        entities = top_entities(con)
+        market = con.execute(
+            "SELECT SUM(issued_premium) FROM gold.gold_lob_yearly WHERE reference_year = ?",
+            [int(ANOMES[:4])],
+        ).fetchone()[0]
+    else:
+        entities = segment_entities(con, args.segmento, seg["top_n"])
+        market = sum(e[2] for e in segment_entities(con, args.segmento, 10_000)) or 1.0
     if args.baixar:
-        download(entities)
-
-    market = con.execute(
-        "SELECT SUM(issued_premium) FROM gold.gold_lob_yearly WHERE reference_year = ?",
-        [int(ANOMES[:4])],
-    ).fetchone()[0]
+        try:
+            download(entities)
+        except Exception as exc:  # noqa: BLE001 - segue com as DFs que já existem
+            print(f"aviso: download incompleto ({exc})")
 
     rows, ent_out = [], []
     for rank, (coenti, name, ip) in enumerate(entities, start=1):
@@ -291,7 +373,7 @@ def main() -> None:
             continue
         info["sha256"] = hashlib.sha256(pdf.read_bytes()).hexdigest()
         text = pdf_text(pdf)
-        if len(text.strip()) < 2000:
+        if len(re.sub(r"\s", "", text)) < 8000:  # DFs com texto têm dezenas de milhares de caracteres
             info["status"] = "PDF_SEM_TEXTO"
             info["note"] = (
                 "A DF publicada não tem camada de texto (o conteúdo foi gravado como desenho). "
@@ -301,7 +383,10 @@ def main() -> None:
             continue
         lines_norm = [norm(ln) for ln in text.splitlines()]
         counts = {k: 0 for k in STATUSES}
-        for item, (quadro, codes, labels) in ITEMS.items():
+        for item in seg["items"]:
+            quadro, codes, labels = ITEMS[item]
+            if args.segmento == "resseguro":
+                codes = REINSURER_CODES.get(item, codes)
             wv = warehouse_value(con, coenti, quadro, codes)
             if wv is None or abs(wv) < 500:
                 status, dfv, snip = "SEM_VALOR_NA_BASE", None, ""
@@ -339,8 +424,9 @@ def main() -> None:
         ent_out.append(info)
         print(f"{rank:2d} {coenti} {name[:40]:40s} {counts}")
 
-    OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
-    with OUT_CSV.open("w", encoding="utf-8", newline="") as f:
+    out_csv, out_json = seg["csv"], seg["json"]
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    with out_csv.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
@@ -361,7 +447,13 @@ def main() -> None:
             "Tolerância de R$ 1 mil, que é o arredondamento da publicação. Quando o número exato não aparece, "
             "o primeiro valor depois do rótulo é comparado: até 0,5% é diferença explicada, acima disso é divergente."
         ),
-        "entities_target": MIN_ENTITIES,
+        "segment": args.segmento,
+        "volume_measure": {
+            "seguros": "prêmio emitido",
+            "previdencia": "contribuições de VGBL, PGBL e tradicional",
+            "resseguro": "prêmio emitido dos resseguradores locais (Quadro 23)",
+        }[args.segmento],
+        "entities_target": seg["min"],
         "entities_checked": len(conferidas),
         "issued_premium_covered_brl": covered,
         "market_issued_premium_brl": market,
@@ -370,9 +462,10 @@ def main() -> None:
         "entities": ent_out,
         "rows": rows,
     }
-    OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    out_json.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print(
-        f"\n{len(conferidas)} empresas conferidas, {payload['market_share_covered_pct']}% do prêmio emitido de 2025. "
+        f"\n{len(conferidas)} empresas conferidas, {payload['market_share_covered_pct']}% do volume do segmento em 2025 "
+        f"({payload['volume_measure']}). "
         f"Rubricas: {tot}"
     )
 
