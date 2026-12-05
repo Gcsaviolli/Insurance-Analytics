@@ -303,9 +303,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_li.add_argument("--periodo", default=None, help="Competência AAAA-MM. Padrão: a mais recente")
     p_li.add_argument("--saida", default=str(DEFAULT_OUTPUT_DIR))
     p_li.add_argument("--db-path", default=str(DUCKDB_PATH))
-    p_li.add_argument("--assinatura", default="Insurance Analytics")
-    p_li.add_argument("--incluir-ranking", action="store_true",
-                      help="Inclui o card com os 10 maiores grupos econômicos")
+    p_li.add_argument("--assinatura", default="Insurance Analytics - Brasil · Gabriel Cardoso Saviolli")
+    p_li.add_argument("--sem-ranking", dest="incluir_ranking", action="store_false",
+                      help="Tira o card do ranking (quadro 01 do Summary)")
     p_li.add_argument("--sem-imagens", action="store_true",
                       help="Gera só texto e HTML, sem abrir o navegador para criar PNG e PDF")
     p_li.set_defaults(func=_cmd_linkedin)

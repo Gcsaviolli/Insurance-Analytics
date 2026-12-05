@@ -95,8 +95,11 @@ def build_gold_models(
                 LPAD(TRIM(g.gracodigo), 2, '0') AS lob_group_code,
                 TRIM(g.granome) AS lob_group_name
             FROM bronze.ses_ramos r
+            -- O macro-ramo é o prefixo do código do ramo, com uma exceção: 0234 (Riscos de
+            -- Petróleo, run-off de Riscos Especiais) vai para 17 - Petróleo, junto do ramo ativo 1734.
             LEFT JOIN bronze.ses_gruposramos g
-                ON LEFT(TRIM(r.coramo), 2) = LPAD(TRIM(g.gracodigo), 2, '0')
+                ON (CASE WHEN TRIM(r.coramo) = '0234' THEN '17' ELSE LEFT(TRIM(r.coramo), 2) END)
+                   = LPAD(TRIM(g.gracodigo), 2, '0')
             """
         )
 
@@ -535,16 +538,66 @@ def build_gold_models(
                    AND b.reference_month = v.reference_month
                    AND LPAD(b.coramo, 4, '0') = v.coramo
             ),
+            -- Comissão de resseguro (Quadro 23, cmpid 11324). Só existe por companhia e acumulada no ano.
+            -- O SES por ramo já traz a despesa de resseguro líquida dessa comissão, então o prêmio ganho
+            -- retido ficava maior e o custo de aquisição retido igual ao bruto. A comissão do mês
+            -- (acumulado do mês menos o do mês anterior no mesmo ano) é rateada entre os ramos da
+            -- companhia pela despesa de resseguro de cada ramo (ou pelo prêmio cedido, se não houver).
+            -- A margem retida não muda: a comissão sai do custo de aquisição e entra na cessão.
+            q23_comm_ytd AS (
+                SELECT
+                    LPAD(TRIM(coenti), 5, '0') AS coenti,
+                    TRIM(damesano) AS reference_month,
+                    SUM(COALESCE(valor, 0.0)) AS comm_ytd
+                FROM bronze.ses_balanco
+                WHERE quadro = '23' AND cmpid = '11324'
+                GROUP BY 1, 2
+            ),
+            q23_comm AS (
+                SELECT
+                    coenti,
+                    reference_month,
+                    comm_ytd - COALESCE(
+                        LAG(comm_ytd) OVER (
+                            PARTITION BY coenti, LEFT(reference_month, 4) ORDER BY reference_month
+                        ),
+                        0.0
+                    ) AS comm_month
+                FROM q23_comm_ytd
+            ),
+            comm_alloc AS (
+                SELECT
+                    b.*,
+                    SUM(GREATEST(b.reinsurance_expense, 0.0)) OVER (PARTITION BY b.coenti, b.reference_month) AS ent_reins_exp,
+                    SUM(GREATEST(b.ceded_reinsurance_premium, 0.0)) OVER (PARTITION BY b.coenti, b.reference_month) AS ent_ceded_prem,
+                    COALESCE(c.comm_month, 0.0) AS ent_comm_month
+                FROM base b
+                LEFT JOIN q23_comm c
+                    ON b.coenti = c.coenti
+                   AND b.reference_month = c.reference_month
+            ),
+            base_comm AS (
+                SELECT
+                    * EXCLUDE (ent_reins_exp, ent_ceded_prem, ent_comm_month),
+                    CASE
+                        WHEN ent_comm_month = 0.0 THEN 0.0
+                        WHEN ent_reins_exp > 0 THEN ent_comm_month * GREATEST(reinsurance_expense, 0.0) / ent_reins_exp
+                        WHEN ent_ceded_prem > 0 THEN ent_comm_month * GREATEST(ceded_reinsurance_premium, 0.0) / ent_ceded_prem
+                        ELSE 0.0
+                    END AS reinsurance_commission_recovered
+                FROM comm_alloc
+            ),
             enriched AS (
                 SELECT
                     *,
+                    (commission_expense - reinsurance_commission_recovered) AS net_commission_expense,
                     (incurred_claims_cap - claims_recovery_cap) AS gross_other_cap_net,
                     (reinsurance_revenue - reinsurance_expense) AS reinsurance_net_result,
                     (reinsurance_revenue - reinsurance_expense) AS reinsurance_net_impact,
                     ((reinsurance_expense - reinsurance_revenue) + (incurred_claims_cap - claims_recovery_cap)) AS other_expenses,
                     (earned_premiums + reinsurance_revenue + claims_recovery_cap) AS total_revenues,
                     (incurred_claims + commission_expense + reinsurance_expense + incurred_claims_cap) AS total_expenses,
-                    (earned_premiums - reinsurance_expense) AS net_earned_premium,
+                    (earned_premiums - reinsurance_expense - reinsurance_commission_recovered) AS net_earned_premium,
                     (incurred_claims - reinsurance_revenue) AS net_incurred_claims,
                     (earned_premiums - incurred_claims - commission_expense) AS gross_underwriting_result,
                     (earned_premiums - incurred_claims - commission_expense - (incurred_claims_cap - claims_recovery_cap)) AS gross_contribution_margin,
@@ -554,7 +607,7 @@ def build_gold_models(
                     SUM(retained_issued_premium) OVER (PARTITION BY reference_month) AS net_market_issued_total,
                     SUM(retained_issued_premium) OVER (PARTITION BY reference_month, coramo) AS net_lob_issued_total,
                     SUM(retained_issued_premium) OVER (PARTITION BY reference_month, lob_group_code) AS net_lob_group_issued_total
-                FROM base
+                FROM base_comm
             )
             SELECT
                 {cc} AS country_code,
@@ -590,7 +643,9 @@ def build_gold_models(
                 -- Reinsurance Ceded Bridge
                 ceded_reinsurance_premium,
                 reinsurance_expense,
-                reinsurance_expense AS ceded_earned_reinsurance_expense,
+                (reinsurance_expense + reinsurance_commission_recovered) AS ceded_earned_reinsurance_expense,
+                reinsurance_commission_recovered,
+                net_commission_expense,
                 reinsurance_revenue,
                 reinsurance_revenue AS ceded_claims_recovered,
                 reinsurance_net_result,
@@ -667,12 +722,12 @@ def build_gold_models(
                     ELSE NULL
                 END AS net_loss_ratio_pct,
                 CASE
-                    WHEN net_earned_premium > 0 THEN (commission_expense / net_earned_premium) * 100.0
+                    WHEN net_earned_premium > 0 THEN (net_commission_expense / net_earned_premium) * 100.0
                     ELSE NULL
                 END AS net_commercial_expense_ratio_pct,
                 CASE
                     WHEN net_earned_premium > 0
-                    THEN ((net_incurred_claims + commission_expense + gross_other_cap_net) / net_earned_premium) * 100.0
+                    THEN ((net_incurred_claims + net_commission_expense + gross_other_cap_net) / net_earned_premium) * 100.0
                     ELSE NULL
                 END AS net_combined_ratio_pct,
                 CASE
@@ -755,6 +810,8 @@ def build_gold_models(
                     SUM(m.claims_recovery_cap) AS claims_recovery_cap,
                     SUM(m.gross_other_cap_net) AS gross_other_cap_net,
                     SUM(m.commission_expense) AS commission_expense,
+                    SUM(m.reinsurance_commission_recovered) AS reinsurance_commission_recovered,
+                    SUM(m.net_commission_expense) AS net_commission_expense,
                     SUM(m.reinsurance_expense) AS reinsurance_expense,
                     SUM(m.reinsurance_revenue) AS reinsurance_revenue,
                     SUM(m.reinsurance_net_result) AS reinsurance_net_result,
@@ -826,7 +883,9 @@ def build_gold_models(
                 -- Reinsurance Ceded Bridge
                 ceded_reinsurance_premium,
                 reinsurance_expense,
-                reinsurance_expense AS ceded_earned_reinsurance_expense,
+                (reinsurance_expense + reinsurance_commission_recovered) AS ceded_earned_reinsurance_expense,
+                reinsurance_commission_recovered,
+                net_commission_expense,
                 reinsurance_revenue,
                 reinsurance_revenue AS ceded_claims_recovered,
                 reinsurance_net_result,
@@ -901,12 +960,12 @@ def build_gold_models(
                     ELSE NULL
                 END AS net_loss_ratio_pct,
                 CASE
-                    WHEN net_earned_premium > 0 THEN (commission_expense / net_earned_premium) * 100.0
+                    WHEN net_earned_premium > 0 THEN (net_commission_expense / net_earned_premium) * 100.0
                     ELSE NULL
                 END AS net_commercial_expense_ratio_pct,
                 CASE
                     WHEN net_earned_premium > 0
-                    THEN ((net_incurred_claims + commission_expense + gross_other_cap_net) / net_earned_premium) * 100.0
+                    THEN ((net_incurred_claims + net_commission_expense + gross_other_cap_net) / net_earned_premium) * 100.0
                     ELSE NULL
                 END AS net_combined_ratio_pct,
                 CASE
@@ -1006,6 +1065,8 @@ def build_gold_models(
                     SUM(m.claims_recovery_cap) AS claims_recovery_cap,
                     SUM(m.gross_other_cap_net) AS gross_other_cap_net,
                     SUM(m.commission_expense) AS commission_expense,
+                    SUM(m.reinsurance_commission_recovered) AS reinsurance_commission_recovered,
+                    SUM(m.net_commission_expense) AS net_commission_expense,
                     SUM(m.reinsurance_expense) AS reinsurance_expense,
                     SUM(m.reinsurance_revenue) AS reinsurance_revenue,
                     SUM(m.reinsurance_net_result) AS reinsurance_net_result,
@@ -1083,7 +1144,9 @@ def build_gold_models(
                 -- Reinsurance Ceded Bridge
                 ceded_reinsurance_premium,
                 reinsurance_expense,
-                reinsurance_expense AS ceded_earned_reinsurance_expense,
+                (reinsurance_expense + reinsurance_commission_recovered) AS ceded_earned_reinsurance_expense,
+                reinsurance_commission_recovered,
+                net_commission_expense,
                 reinsurance_revenue,
                 reinsurance_revenue AS ceded_claims_recovered,
                 reinsurance_net_result,
@@ -1158,12 +1221,12 @@ def build_gold_models(
                     ELSE NULL
                 END AS net_loss_ratio_pct,
                 CASE
-                    WHEN net_earned_premium > 0 THEN (commission_expense / net_earned_premium) * 100.0
+                    WHEN net_earned_premium > 0 THEN (net_commission_expense / net_earned_premium) * 100.0
                     ELSE NULL
                 END AS net_commercial_expense_ratio_pct,
                 CASE
                     WHEN net_earned_premium > 0
-                    THEN ((net_incurred_claims + commission_expense + gross_other_cap_net) / net_earned_premium) * 100.0
+                    THEN ((net_incurred_claims + net_commission_expense + gross_other_cap_net) / net_earned_premium) * 100.0
                     ELSE NULL
                 END AS net_combined_ratio_pct,
                 CASE

@@ -602,6 +602,15 @@ svg .ref {{ font: 600 22px 'Segoe UI', Arial, sans-serif; fill: {GOLD_L}; }}
 .list {{ margin-top: 40px; font-size: 28px; line-height: 1.55; color: #CFCADF; }}
 .list p {{ margin-bottom: 22px; }}
 .list b {{ color: {INK}; }}
+.author {{ font-size: 26px; color: {MUTED}; margin-top: 14px; letter-spacing: 0.5px; }}
+.rtable {{ width: 100%; border-collapse: collapse; margin-top: 44px; font-size: 25px; }}
+.rtable th {{ text-align: left; font-size: 19px; letter-spacing: 1px; text-transform: uppercase;
+  color: {MUTED}; font-weight: 600; padding: 0 10px 16px; border-bottom: 1px solid {BORDER}; }}
+.rtable td:first-child {{ white-space: nowrap; max-width: 330px; overflow: hidden; text-overflow: ellipsis; }}
+.rtable td {{ padding: 17px 10px; border-bottom: 1px solid {BORDER}; color: {INK}; }}
+.rtable .r {{ text-align: right; }}
+.rtable .num {{ font-family: 'JetBrains Mono', Consolas, monospace; font-size: 24px; }}
+.rtable tr:last-child td {{ border-bottom: none; }}
 """
 
 
@@ -611,17 +620,115 @@ def _page(kicker: str, title: str, body: str, foot_left: str, foot_right: str) -
             "</section>")
 
 
-def build_slides(snap: Snapshot, signature: str, include_ranking: bool) -> list[tuple[str, str]]:
-    """Return a list of (file stem, section HTML)."""
+# Ordem dos quadros do Summary do painel. O carrossel segue a mesma sequência, para o post do
+# mês e a aba Summary contarem a mesma história com os mesmos números.
+SUMMARY_SECTIONS = [
+    ("ranking", "Ranking"),
+    ("indicadores", "Indicadores"),
+    ("tendencia", "Tendência mensal"),
+    ("dre", "DRE do mercado"),
+    ("ramos", "Margem por ramo"),
+    ("resseguro", "Resseguro"),
+    ("rentabilidade", "Rentabilidade"),
+]
+
+SCOPE_TEXT = ("Mercado de seguros de danos e pessoas, no mesmo escopo do Painel de Inteligência "
+              "da SUSEP")
+
+
+def _technical_steps(k: dict[str, Any]) -> list[tuple[str, float | None, str]]:
+    """Abertura do resultado técnico (Quadro 23) seguida da escada até o lucro, como no painel."""
+    non_op = (k.get("dre_lair") or 0) - (k.get("dre_operating_result") or 0)
+    tax_other = (k.get("dre_tax_expenses") or 0) + (k.get("dre_other_operational_do") or 0)
+    head: list[tuple[str, float | None, str]] = []
+    if k.get("q23_seg_earned_premium") is not None:
+        earned = k.get("q23_seg_earned_premium") or 0
+        claims = k.get("q23_seg_claims") or 0
+        acq = k.get("q23_seg_acquisition") or 0
+        reins = k.get("q23_seg_reinsurance_net") or 0
+        other = k.get("dre_technical_other")
+        if other is None:
+            other = (k.get("dre_technical_result") or 0) - (earned + claims + acq + reins)
+        head = [
+            ("Prêmio\nganho", earned, "start"),
+            ("Sinistros", claims, "delta"),
+            ("Custos de\naquisição", acq, "delta"),
+            ("Resseguro", reins, "delta"),
+            ("Outros\ntécnicos", other, "delta"),
+            ("Resultado\ntécnico", k.get("dre_technical_result"), "total"),
+        ]
+    else:
+        head = [("Resultado\ntécnico", k.get("dre_technical_result"), "start")]
+    return head + [
+        ("Despesas\nadmin.", k.get("dre_admin_expenses_da"), "delta"),
+        ("Tributos e\noutras", tax_other, "delta"),
+        ("Financ. e\npatrim.", k.get("dre_financial_and_equity_result"), "delta"),
+        ("Não\noperac.", non_op, "delta"),
+        ("IR, CSLL\ne partic.", k.get("dre_income_taxes_and_part"), "delta"),
+        ("Lucro\nlíquido", k.get("dre_net_income"), "total"),
+    ]
+
+
+def _table(head: list[str], rows: list[list[str]], num_from: int = 1) -> str:
+    th = "".join(f'<th class="{"r" if i >= num_from else ""}">{_esc(h)}</th>' for i, h in enumerate(head))
+    trs = "".join(
+        "<tr>" + "".join(f'<td class="{"r num" if i >= num_from else ""}">{c}</td>' for i, c in enumerate(r)) + "</tr>"
+        for r in rows
+    )
+    return f'<table class="rtable"><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>'
+
+
+def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -> list[tuple[str, str]]:
+    """Return a list of (file stem, section HTML), na ordem dos quadros do Summary."""
     k, d = snap.kpis, snap.derived
+    bridge = k.get("reinsurance_bridge") or {}
     words = _period_words(snap)
     comp = words["competencia"]
-    kick = f"Mercado de seguros &middot; {_esc(comp)} acumulado no ano"
-    src = "Fonte: SUSEP, SES. Elaboração própria."
+    src = "Fonte: SUSEP (SES e Quadro 23)"
     sig = _esc(signature)
     width = SLIDE_W - 168
     slides: list[tuple[str, str]] = []
+    numbers = {key: i for i, (key, _) in enumerate(SUMMARY_SECTIONS, start=1)}
 
+    def kick(key: str) -> str:
+        label = dict(SUMMARY_SECTIONS)[key]
+        return f"Summary {numbers[key]:02d} &middot; {_esc(label)} &middot; {_esc(comp)}"
+
+    # Capa
+    bullets = []
+    if "top_growth" in d:
+        tg = d["top_growth"]
+        bullets.append(f"<b>{_esc(clean_lob_name(tg['lob_group_name']))}</b> lidera o "
+                       f"crescimento entre os grandes ramos ({fmt_signed_pct(tg['yoy_growth_pct'])})")
+    bullets.append(f"Índice combinado bruto de <b>{fmt_pct(k.get('gross_combined_ratio_pct'))}</b> "
+                   f"e retido de <b>{fmt_pct(k.get('net_combined_ratio_pct'))}</b>")
+    bullets.append(f"Lucro líquido de <b>{fmt_brl(k.get('dre_net_income'))}</b> "
+                   f"({fmt_signed_pct(d.get('net_income_yoy_pct'))} em 12 meses)")
+    cover_body = (f'<p class="lede">{_esc(words["periodo_extenso"])}. {SCOPE_TEXT}.</p>'
+                  f'<p class="author">por {_esc("Gabriel Cardoso Saviolli")}</p>'
+                  '<div class="list" style="margin-top:48px">' + "".join(f"<p>{b}</p>" for b in bullets)
+                  + "</div>")
+    slides.append(("00_capa", _page(f"Insurance Analytics - Brasil &middot; {_esc(comp)}",
+                                    "O mercado de seguros <em>em números</em>", cover_body, src, sig)))
+
+    # 01 Ranking: mesmas colunas principais do ranking do painel
+    if include_ranking and snap.ranking_groups:
+        top = snap.ranking_groups[:10]
+        rows = [[
+            f"{r.get('rank')}. {_esc(str(r.get('group_name') or ''))[:24]}",
+            fmt_bi(r.get("issued_premium"), 1).lstrip("+"),
+            fmt_pct(r.get("market_share_pct")),
+            fmt_signed_pct(r.get("yoy_growth_pct")),
+            fmt_pct(r.get("contribution_margin_pct")),
+            fmt_pct(r.get("combined_ratio_pct")),
+            fmt_bi(r.get("dre_net_income"), 2).lstrip("+") if r.get("dre_net_income") is not None else "N/D",
+        ] for r in top]
+        body = ('<p class="lede">Maiores grupos econômicos por prêmio emitido bruto. '
+                'Valores em R$ bilhões.</p>'
+                + _table(["Grupo", "Prêmio", "Part. %", "vs ano ant.", "Margem %", "Combinado", "Lucro"], rows))
+        slides.append(("01_ranking", _page(kick("ranking"), "Os maiores <em>grupos</em>", body, src, sig)))
+
+    # 02 Indicadores
     tiles = "".join(
         f'<div class="tile"><div class="t">{t}</div><div class="n{c}">{n}</div>'
         f'<div class="d">{dd}</div></div>'
@@ -630,62 +737,20 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool) -> list[
              f"{fmt_signed_pct(d.get('premium_yoy_pct'))} em 12 meses", ""),
             ("Índice combinado bruto", fmt_pct(k.get("gross_combined_ratio_pct")),
              f"{fmt_pp(d.get('combined_gross_delta_pp'))} em 12 meses", ""),
+            ("Sinistralidade bruta", fmt_pct(bridge.get("gross_loss_ratio_pct")), "sinistros sobre prêmio ganho", ""),
+            ("Custos de aquisição brutos", fmt_pct(bridge.get("gross_commercial_ratio_pct")),
+             f"retidos: {fmt_pct(bridge.get('net_commercial_expense_ratio_pct'))}", ""),
             ("Lucro líquido", fmt_brl(k.get("dre_net_income")),
              f"{fmt_signed_pct(d.get('net_income_yoy_pct'))} em 12 meses", " gold"),
-            ("ROI anualizado", fmt_pct(k.get("roi_annualized_pct")),
+            ("ROE anualizado", fmt_pct(k.get("roi_annualized_pct")),
              f"{fmt_pp(d.get('roi_delta_pp'))} em 12 meses", " gold"),
         ]
     )
-    cover_body = (f'<p class="lede">{_esc(words["periodo_extenso"])}. Seguradoras, EAPCs, '
-                  'capitalização e resseguradores locais supervisionados pela SUSEP.</p>'
-                  f'<div class="tiles">{tiles}</div>')
-    bullets = []
-    if "top_growth" in d:
-        tg = d["top_growth"]
-        bullets.append(f"<b>{_esc(clean_lob_name(tg['lob_group_name']))}</b> lidera o "
-                       f"crescimento entre os grandes ramos ({fmt_signed_pct(tg['yoy_growth_pct'])})")
-    bullets.append(f"Resseguro: <b>{fmt_pct(k.get('retention_ratio_pct'))}</b> do prêmio fica "
-                   f"retido nas seguradoras")
-    t3 = d.get("trend_last3")
-    if t3 and t3.get("combined_pct") is not None and t3.get("prior_combined_pct") is not None:
-        bullets.append(f"Últimos 3 meses: combinado mensal de <b>{fmt_pct(t3['combined_pct'])}</b>"
-                       f", contra {fmt_pct(t3['prior_combined_pct'])} um ano antes")
-    cover_body += '<div class="list" style="margin-top:44px;font-size:26px">' + "".join(
-        f"<p>{b}</p>" for b in bullets) + "</div>"
-    slides.append(("01_capa", _page(kick, "O mercado de seguros <em>em números</em>",
-                                    cover_body, src, sig)))
+    slides.append(("02_indicadores", _page(kick("indicadores"), "Os números <em>do mês</em>",
+                                           f'<div class="tiles">{tiles}</div>', src, sig)))
 
-    big = sorted(snap.macro_lobs, key=lambda r: -(r.get("issued_premium") or 0))[:8]
-    rows = [{
-        "label": clean_lob_name(r["lob_group_name"]),
-        "value": (r.get("issued_premium") or 0) / 1e9,
-        "text": fmt_brl(r.get("issued_premium")),
-        "sub": f"{fmt_pct(r.get('market_share_pct'))} do mercado, "
-               f"{fmt_signed_pct(r.get('yoy_growth_pct'))} em 12 meses",
-    } for r in big]
-    body = ('<p class="lede">Prêmio emitido bruto por grupo de ramos, '
-            'com participação e crescimento.</p>'
-            f'<div class="chart">{svg_hbars(rows, width, VIOLET, row_h=100)}</div>')
-    slides.append(("02_premio_por_ramo", _page(kick, "Onde está o <em>prêmio</em>", body,
-                                               src, sig)))
-
-    rows = [{
-        "label": clean_lob_name(r["lob_group_name"]),
-        "value": r.get("contribution_margin_pct") or 0,
-        "text": fmt_pct(r.get("contribution_margin_pct")),
-        "sub": f"índice combinado {fmt_pct(r.get('combined_ratio_pct'))}",
-    } for r in sorted(big, key=lambda r: -(r.get("contribution_margin_pct") or -1e9))
-        if r.get("contribution_margin_pct") is not None]
-    body = ('<p class="lede">Margem de contribuição bruta sobre o prêmio ganho, '
-            'antes de resseguro e despesas administrativas.</p>'
-            f'<div class="chart">'
-            f'{svg_hbars(rows, width, GOLD, row_h=100, ref_line=k.get("gross_contribution_margin_pct"), ref_label="média " + fmt_pct(k.get("gross_contribution_margin_pct")))}'
-            "</div>")
-    slides.append(("03_margem_por_ramo", _page(kick, "Quem ganha na <em>subscrição</em>", body,
-                                               src, sig)))
-
-    body = ('<p class="lede">Prêmio emitido de cada mês e índice combinado mensal, '
-            'nos últimos 24 meses.</p>'
+    # 03 Tendência mensal
+    body = ('<p class="lede">Prêmio emitido de cada mês e índice combinado mensal.</p>'
             f'<div class="chart">{svg_trend(snap.monthly_trend, width, 700)}</div>'
             f'<div class="legend"><span><i style="background:{VIOLET}"></i>Prêmio emitido '
             f'no mês</span><span><i style="background:{GOLD}"></i>Índice combinado do mês'
@@ -695,62 +760,64 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool) -> list[
         body += (f'<p class="note">Últimos três meses: índice combinado de '
                  f'{fmt_pct(t["combined_pct"])}, contra {fmt_pct(t["prior_combined_pct"])} '
                  'no mesmo trimestre do ano anterior.</p>')
-    slides.append(("04_tendencia_mensal", _page(kick, "O ritmo <em>mês a mês</em>", body,
-                                                src, sig)))
+    slides.append(("03_tendencia_mensal", _page(kick("tendencia"), "O ritmo <em>mês a mês</em>", body, src, sig)))
 
-    steps = [
-        {"label": "Margem\nbruta", "value": k.get("gross_contribution_margin") or 0,
-         "kind": "start", "text": fmt_brl(k.get("gross_contribution_margin"))},
-        {"label": "Efeito\nresseguro", "value": k.get("reinsurance_net_impact") or 0,
-         "kind": "delta", "text": fmt_brl(k.get("reinsurance_net_impact"))},
-        {"label": "Margem\nretida", "value": k.get("net_contribution_margin") or 0,
-         "kind": "total", "text": fmt_brl(k.get("net_contribution_margin"))},
-    ]
-    body = ('<p class="lede">Quanto do resultado da subscrição fica com as seguradoras '
-            'depois de pagar e recuperar resseguro.</p>'
-            f'<div class="chart">{svg_waterfall(steps, width, 560)}</div>'
-            '<div class="tiles" style="grid-template-columns:1fr 1fr 1fr;margin-top:10px">'
-            f'<div class="tile"><div class="t">Prêmio cedido</div>'
-            f'<div class="n" style="font-size:34px">{fmt_brl(k.get("ceded_reinsurance_premium"))}'
-            '</div></div>'
-            f'<div class="tile"><div class="t">Retenção</div>'
-            f'<div class="n" style="font-size:34px">{fmt_pct(k.get("retention_ratio_pct"))}</div>'
-            '</div>'
-            f'<div class="tile"><div class="t">Combinado retido</div>'
-            f'<div class="n gold" style="font-size:34px">'
-            f'{fmt_pct(k.get("net_combined_ratio_pct"))}</div></div></div>')
-    slides.append(("05_ponte_resseguro", _page(kick, "A ponte do <em>resseguro</em>", body,
-                                               src, sig)))
-
-    non_op = (k.get("dre_lair") or 0) - (k.get("dre_operating_result") or 0)
-    tax_other = (k.get("dre_tax_expenses") or 0) + (k.get("dre_other_operational_do") or 0)
-    dre_steps = [
-        ("Resultado\ntécnico", k.get("dre_technical_result"), "start"),
-        ("Despesas\nadmin.", k.get("dre_admin_expenses_da"), "delta"),
-        ("Tributos e\noutras", tax_other, "delta"),
-        ("Financ. e\npatrim.", k.get("dre_financial_and_equity_result"), "delta"),
-        ("Result.\noperac.", k.get("dre_operating_result"), "total"),
-        ("Não\noperac.", non_op, "delta"),
-        ("IR, CSLL\ne partic.", k.get("dre_income_taxes_and_part"), "delta"),
-        ("Lucro\nlíquido", k.get("dre_net_income"), "total"),
-    ]
+    # 04 DRE do mercado, com o resultado técnico aberto
     steps = [
         {"label": lbl, "value": v or 0, "kind": kind,
          "text": fmt_bi(v, 2 if abs(v or 0) < 1e9 else 1).lstrip("+")
          if kind != "delta" else fmt_bi(v, 2 if abs(v or 0) < 1e9 else 1)}
-        for lbl, v, kind in dre_steps
+        for lbl, v, kind in _technical_steps(k)
     ]
-    body = ('<p class="lede">DRE somada das companhias, do resultado técnico ao lucro '
-            'líquido. Valores em R$ bilhões.</p>'
+    body = ('<p class="lede">DRE somada das seguradoras, do prêmio ganho ao lucro líquido. '
+            'Valores em R$ bilhões.</p>'
             f'<div class="chart">{svg_waterfall(steps, width, 820)}</div>')
-    slides.append(("06_dre_mercado", _page(kick, "Do técnico ao <em>lucro</em>", body,
-                                           src, sig)))
+    slides.append(("04_dre_mercado", _page(kick("dre"), "Do prêmio ao <em>lucro</em>", body, src, sig)))
 
+    # 05 Margem de contribuição por ramo
+    big = sorted(snap.macro_lobs, key=lambda r: -(r.get("issued_premium") or 0))[:8]
+    rows = [[
+        _esc(clean_lob_name(r["lob_group_name"])),
+        fmt_bi(r.get("issued_premium"), 1).lstrip("+"),
+        fmt_pct(r.get("market_share_pct")),
+        fmt_signed_pct(r.get("yoy_growth_pct")),
+        fmt_pct(r.get("loss_ratio_pct")),
+        fmt_pct(r.get("combined_ratio_pct")),
+        fmt_pct(r.get("contribution_margin_pct")),
+    ] for r in big]
+    body = ('<p class="lede">Os maiores macro-ramos, base bruta. Prêmio em R$ bilhões.</p>'
+            + _table(["Macro-ramo", "Prêmio", "Part. %", "vs ano ant.", "Sinistral.", "Combinado", "Margem %"], rows))
+    slides.append(("05_margem_por_ramo", _page(kick("ramos"), "Quem ganha na <em>subscrição</em>", body, src, sig)))
+
+    # 06 Resseguro: bruto, efeito e retido, com custos de aquisição nas duas bases
+    def money(v: Any) -> str:
+        return fmt_bi(v, 2).lstrip("+") if v is not None else "N/D"
+
+    comm = bridge.get("reinsurance_commission_recovered") or 0.0
+    net_acq = bridge.get("net_commission_expense", bridge.get("gross_commission_expense"))
+    rows = [
+        ["Prêmio ganho", money(bridge.get("gross_earned_premium")),
+         money(-(bridge.get("ceded_earned_reinsurance_expense") or 0)), money(bridge.get("net_earned_premium"))],
+        ["Sinistros ocorridos", money(bridge.get("gross_incurred_claims")),
+         money(-(bridge.get("ceded_claims_recovered") or 0)), money(bridge.get("net_incurred_claims"))],
+        ["Custos de aquisição", money(bridge.get("gross_commission_expense")), money(-comm), money(net_acq)],
+        ["Margem de contribuição", money(bridge.get("gross_contribution_margin")),
+         money(bridge.get("reinsurance_net_impact")), money(bridge.get("net_contribution_margin"))],
+        ["Índice combinado", fmt_pct(bridge.get("gross_combined_ratio_pct")),
+         fmt_pp((bridge.get("net_combined_ratio_pct") or 0) - (bridge.get("gross_combined_ratio_pct") or 0)),
+         fmt_pct(bridge.get("net_combined_ratio_pct"))],
+    ]
+    body = (f'<p class="lede">Prêmio cedido de {fmt_brl(k.get("ceded_reinsurance_premium"))} e retenção de '
+            f'{fmt_pct(k.get("retention_ratio_pct"))}. Valores em R$ bilhões.</p>'
+            + _table(["Linha", "Bruto", "Resseguro", "Retido"], rows))
+    slides.append(("06_resseguro", _page(kick("resseguro"), "A ponte do <em>resseguro</em>", body, src, sig)))
+
+    # 07 Rentabilidade
     tiles = "".join(
         f'<div class="tile"><div class="t">{t}</div><div class="n{c}">{n}</div>'
         f'<div class="d">{dd}</div></div>'
         for t, n, dd, c in [
-            ("ROI anualizado", fmt_pct(k.get("roi_annualized_pct")),
+            ("ROE anualizado", fmt_pct(k.get("roi_annualized_pct")),
              "lucro anualizado sobre PL médio", " gold"),
             ("ROA anualizado", fmt_pct(k.get("roa_annualized_pct")),
              "lucro anualizado sobre ativo total", ""),
@@ -761,47 +828,26 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool) -> list[
             ("Solvência", fmt_pct(k.get("solvency_ratio_pct"), 0),
              "PLA sobre capital mínimo requerido", ""),
             ("Patrimônio líquido", fmt_brl(k.get("total_equity")),
-             f"{k.get('cias_count') or 'n/d'} companhias", ""),
+             f"{k.get('cias_count') or 'n/d'} seguradoras", ""),
         ]
     )
-    body = ('<p class="lede">Quanto o capital investido no setor está rendendo, e de onde vem '
-            'esse retorno.</p>'
-            f'<div class="tiles">{tiles}</div>')
-    slides.append(("07_rentabilidade", _page(kick, "Rentabilidade do <em>capital</em>", body,
-                                             src, sig)))
-
-    if include_ranking:
-        top = snap.ranking_groups[:10]
-        rows = [{
-            "label": f"{r['rank']}. {r['group_name']}"[:26],
-            "value": (r.get("issued_premium") or 0) / 1e9,
-            "text": fmt_pct(r.get("market_share_pct")),
-            "sub": f"{fmt_brl(r.get('issued_premium'))}, "
-                   f"{fmt_signed_pct(r.get('yoy_growth_pct'))} em 12 meses",
-        } for r in top]
-        body = ('<p class="lede">Maiores grupos econômicos por prêmio emitido bruto.</p>'
-                f'<div class="chart">{svg_hbars(rows, width, VIOLET, row_h=84)}</div>')
-        slides.append(("08_ranking_grupos", _page(kick, "Os maiores <em>grupos</em>", body,
-                                                  src, sig)))
+    slides.append(("07_rentabilidade", _page(kick("rentabilidade"), "Rentabilidade do <em>capital</em>",
+                                             f'<div class="tiles">{tiles}</div>', src, sig)))
 
     audit = ("competência de fechamento, com demonstrações financeiras publicadas"
              if snap.period.get("is_df_audit_base")
              else "dados mensais enviados à SUSEP, sem auditoria intermediária")
     body = ('<div class="list">'
-            f'<p><b>Fonte.</b> SUSEP, Sistema de Estatísticas (SES), base pública completa. '
-            f'Competência {_esc(comp)}, {audit}.</p>'
-            '<p><b>Base.</b> Valores acumulados de janeiro até o mês, em reais correntes. '
-            'Crescimento comparado ao mesmo período do ano anterior.</p>'
-            '<p><b>Ramos.</b> Margem de contribuição = prêmio ganho menos sinistros, despesas '
-            'comerciais e outras receitas e despesas operacionais do ramo. Índice combinado + '
-            'margem = 100%.</p>'
-            '<p><b>Companhias.</b> DRE individual (Quadro 23) somada. ROI = lucro anualizado '
-            'sobre a média do PL de dezembro anterior e do PL atual.</p>'
-            '<p><b>Validação.</b> Equação patrimonial e escada da DRE conferidas em todas as '
-            'competências. Fechamentos de junho e dezembro conferidos contra DFs publicadas.</p>'
+            f'<p><b>Escopo.</b> {SCOPE_TEXT}. Só entram seguradoras com prêmio no SES. '
+            'EAPCs, capitalização e resseguradores ficam fora.</p>'
+            f'<p><b>Fonte.</b> SUSEP, SES e Quadro 23. Competência {_esc(comp)}, {audit}. '
+            'Valores acumulados no ano, comparados ao mesmo período do ano anterior.</p>'
+            '<p><b>Bruto e retido.</b> Retido = depois do resseguro. A comissão de resseguro '
+            'reduz o custo de aquisição retido e entra na cessão.</p>'
+            '<p><b>Companhias.</b> DRE individual somada. ROE = lucro anualizado sobre o PL médio.</p>'
             '</div>')
-    slides.append(("99_metodologia", _page(kick, "Como ler <em>estes números</em>", body,
-                                           src, sig)))
+    slides.append(("99_metodologia", _page(f"Insurance Analytics - Brasil &middot; {_esc(comp)}",
+                                           "Como ler <em>estes números</em>", body, src, sig)))
 
     total = len(slides)
     numbered = []
@@ -893,8 +939,8 @@ def build_linkedin_kit(
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     db_path: Path = DUCKDB_PATH,
     template_path: Path = TEMPLATE_PATH,
-    signature: str = "Insurance Analytics",
-    include_ranking: bool = False,
+    signature: str = "Insurance Analytics - Brasil · Gabriel Cardoso Saviolli",
+    include_ranking: bool = True,
     render: bool = True,
 ) -> dict[str, Any]:
     period_id = period or latest_period_id(db_path)

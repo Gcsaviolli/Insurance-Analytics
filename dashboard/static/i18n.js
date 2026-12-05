@@ -19,6 +19,10 @@
 
   window.IASetLang = (next) => {
     try { localStorage.setItem('ia_lang', next); } catch (e) { /* private mode: URL carries the choice */ }
+    // Guarda aba e filtros para a página voltar no mesmo lugar depois do recarregamento.
+    try {
+      if (window.IASnapshot) sessionStorage.setItem('ia_restore', JSON.stringify(window.IASnapshot()));
+    } catch (e) { /* sem sessionStorage: volta ao padrão */ }
     const url = new URL(window.location.href);
     url.searchParams.set('lang', next);
     // Summary keeps #report/AAAA-MM in the address. Changing only the query string and
@@ -361,6 +365,37 @@
     'Crédito': 'Credit',
     'Saúde': 'Health',
     'Outros': 'Other',
+    // Custos de aquisição bruto/retido, ponte de resseguro e abertura do resultado técnico (dez/2026)
+    'Custos de aquisição brutos': 'Gross acquisition costs',
+    'Custos de aquisição retidos': 'Net acquisition costs',
+    'Custos de aquisição brutos %': 'Gross acquisition costs %',
+    'Custos de aquisição retidos %': 'Net acquisition costs %',
+    'Custos de aquisição brutos (-)': 'Gross acquisition costs (-)',
+    'Custos de aquisição retidos (-)': 'Net acquisition costs (-)',
+    '(-) Custos de aquisição brutos': '(-) Gross acquisition costs',
+    'Custos de aquisição (brutos → retidos)': 'Acquisition costs (gross → net)',
+    'Comissão de resseguro': 'Reinsurance commission',
+    'Resultado com resseguro': 'Reinsurance result',
+    'Outros técnicos': 'Other technical',
+    'Outros téc.': 'Other tech.',
+    'Aquisição': 'Acquisition',
+    'IR/CSLL': 'Income tax',
+    'Abertura do resultado técnico · bruto': 'Underwriting result breakdown · gross',
+    'Abertura do resultado técnico · retido': 'Underwriting result breakdown · net',
+    'Do resultado técnico ao lucro': 'From underwriting result to profit',
+    'depois da cessão': 'after ceding',
+    'PL Contábil (R$ mi)': 'Book equity (R$ mn)',
+    'Escopo das notas': 'Notes scope',
+    'Filtro por status de reconciliação': 'Filter by reconciliation status',
+    'Filtrar entidade, código SUSEP, CNPJ, grupo ou evidência...': 'Filter company, SUSEP code, CNPJ, group or evidence...',
+    'Filtrar seguradora, rubrica DF, data-base ou explicação...': 'Filter insurer, statement line, reference date or explanation...',
+    'A DRE é da companhia inteira e não existe por ramo. Limpe o filtro de ramo para ver a ponte.': 'The income statement covers the whole company and does not exist by line. Clear the line filter to see the bridge.',
+    'A DRE é da companhia inteira e não existe por ramo. Limpe o filtro de macro-ramo ou ramo SUSEP para ver esta seção.': 'The income statement covers the whole company and does not exist by line. Clear the macro line or SUSEP line filter to see this section.',
+    'Prêmio ganho bruto menos a despesa com resseguro e menos a comissão de resseguro, que o SES já desconta da despesa e aqui volta para a cessão.': 'Gross earned premium minus the reinsurance expense and minus the reinsurance commission, which SES nets against the expense and is moved back to the ceded side here.',
+    'SUSEP, SES: Ses_seguros (premio_ganho menos despesa_resseguros) e Quadro 23 (conta 11324, comissão de resseguro, rateada pelos ramos da companhia).': 'SUSEP, SES: Ses_seguros (premio_ganho minus despesa_resseguros) and Table 23 (account 11324, reinsurance commission, allocated across the company lines).',
+    'Sinistros ocorridos retidos mais custos de aquisição retidos mais outras despesas técnicas, dividido pelo prêmio ganho retido, vezes 100. Custos de aquisição retidos = custos de aquisição menos a comissão de resseguro. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.': 'Net incurred claims plus net acquisition costs plus other technical expenses, divided by net earned premium, times 100. Net acquisition costs = acquisition costs minus the reinsurance commission. Excludes administrative expenses and taxes, which only exist in each company income statement.',
+    'SUSEP, SES: Ses_seguros (sinistro_ocorrido, receita_resseguro, desp_com, sinistros_ocorridos_cap, premio_ganho, despesa_resseguros) e Quadro 23 (conta 11324).': 'SUSEP, SES: Ses_seguros (sinistro_ocorrido, receita_resseguro, desp_com, sinistros_ocorridos_cap, premio_ganho, despesa_resseguros) and Table 23 (account 11324).',
+    'SUSEP, SES: Ses_seguros (sinistro_ocorrido menos receita_resseguro, premio_ganho menos despesa_resseguros) e Quadro 23 (conta 11324, comissão de resseguro).': 'SUSEP, SES: Ses_seguros (sinistro_ocorrido minus receita_resseguro, premio_ganho minus despesa_resseguros) and Table 23 (account 11324, reinsurance commission).',
   };
   // Pieces inside longer strings. Longest first. Case sensitive, so SUSEP names in capitals are left alone.
   const PHRASES = [
@@ -382,6 +417,8 @@
     ['São diferenças pequenas perto do tamanho dos balanços, provavelmente arredondamento no envio à SUSEP.', 'These differences are small next to the size of the balance sheets, probably rounding in the SUSEP filing.'],
     ['é uma data-base em que as companhias publicam demonstrações financeiras (junho para o semestre e dezembro para o ano). Os números do painel foram conferidos com as demonstrações publicadas de uma amostra de companhias, sem divergência sem explicação.', 'is a date when companies publish financial statements (June for the half year, December for the year). The dashboard figures were checked against the published statements of a sample of companies, with no unexplained difference.'],
     ['é um fechamento mensal. As conferências internas entre balanço, DRE e bases por ramo da SUSEP estão todas batidas neste mês. A conferência com demonstrações publicadas só vale para junho e dezembro, quando as companhias publicam.', 'is a monthly close. Internal checks between balance sheet, income statement and SUSEP line data all match this month. The check against published statements only applies to June and December, when companies publish.'],
+    ['seguradoras do mercado de seguros de danos e pessoas, acumulado até', 'insurers in the property, casualty and life insurance market, year to date up to'],
+    ['Mesmo escopo do Painel de Inteligência da SUSEP.', 'Same scope as the SUSEP Market Intelligence Panel.'],
     ['Soma das DREs de', 'Sum of the income statements of'],
     ['Soma de', 'Sum of'],
     ['Competências disponíveis:', 'Periods available:'],
@@ -440,6 +477,8 @@
     ['seguradoras', 'insurers'],
     ['seguradora', 'insurer'],
     ['companhias na DRE', 'companies in the income statement'],
+    ['seguradoras na DRE', 'insurers in the income statement'],
+    ['seguradoras (danos e pessoas).', 'insurers (property, casualty and life).'],
     ['companhias', 'companies'],
     ['grupos', 'groups'],
     ['Exibindo', 'Showing'],
@@ -482,6 +521,7 @@
     ['Sinistros ocorridos', 'Incurred claims'],
     ['Prêmio', 'Premium'],
     ['ramos', 'lines'],
+    ['Média ', 'Average '],
   ];
   const MONTH = { Jan: 'Jan', Fev: 'Feb', Mar: 'Mar', Abr: 'Apr', Mai: 'May', Jun: 'Jun', Jul: 'Jul', Ago: 'Aug', Set: 'Sep', Out: 'Oct', Nov: 'Nov', Dez: 'Dec' };
 
@@ -597,7 +637,7 @@
   }
 
   function boot() {
-    document.title = 'Insurance Analytics';
+    document.title = 'Insurance Analytics - Brasil';
     walk(document.body);
     start();
   }

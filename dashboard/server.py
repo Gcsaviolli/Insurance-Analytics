@@ -190,8 +190,18 @@ def _pure_basis_and_bridge(
     reins_impact: float,
     net_cm: float,
 ) -> dict[str, Any]:
-    """Pure Gross vs Reinsurance Bridge vs Net operational metrics (zero cross-basis mixing)."""
+    """Pure Gross vs Reinsurance Bridge vs Net operational metrics (zero cross-basis mixing).
+
+    Custo de aquisição retido: a comissão de resseguro (Quadro 23, cmpid 11324) é rateada por
+    ramo no modelo gold e sai da aquisição para dentro da cessão. Pela própria construção do
+    modelo, margem retida = prêmio ganho retido - sinistros retidos - aquisição retida - outras,
+    então a aquisição retida sai dessa identidade, sem precisar de mais uma coluna nas consultas.
+    """
     retention_ratio = _pct(retained_issued, gross_issued)
+    net_commission = net_earned - net_claims - gross_other_cap_net - net_cm
+    if abs(net_commission - commission) < 0.01:
+        net_commission = commission
+    reins_commission = commission - net_commission
 
     gross_lr = _pct(gross_claims, gross_earned)
     gross_comm = _pct(commission, gross_earned)
@@ -200,9 +210,9 @@ def _pure_basis_and_bridge(
     gross_cm_pct = _signed_pct(gross_cm, gross_earned)
 
     net_lr = _pct(net_claims, net_earned)
-    net_comm = _pct(commission, net_earned)
+    net_comm = _pct(net_commission, net_earned)
     net_other_pct = _signed_pct(gross_other_cap_net, net_earned)
-    net_comb = _pct(net_claims + commission + gross_other_cap_net, net_earned)
+    net_comb = _pct(net_claims + net_commission + gross_other_cap_net, net_earned)
     net_cm_pct = _signed_pct(net_cm, net_earned)
 
     bridge = {
@@ -217,6 +227,8 @@ def _pure_basis_and_bridge(
         "ceded_claims_recovered": _num(ceded_claims_rec) or 0.0,
         "net_incurred_claims": _num(net_claims) or 0.0,
         "gross_commission_expense": _num(commission) or 0.0,
+        "reinsurance_commission_recovered": _num(reins_commission) or 0.0,
+        "net_commission_expense": _num(net_commission) or 0.0,
         "gross_other_cap_net": _num(gross_other_cap_net) or 0.0,
         "gross_contribution_margin": _num(gross_cm) or 0.0,
         "reinsurance_net_impact": _num(reins_impact) or 0.0,
@@ -241,7 +253,7 @@ def _pure_basis_and_bridge(
         "issued_premium": _num(retained_issued if is_net else gross_issued) or 0.0,
         "earned_premium": _num(net_earned if is_net else gross_earned) or 0.0,
         "incurred_claims": _num(net_claims if is_net else gross_claims) or 0.0,
-        "commission_expense": _num(commission) or 0.0,
+        "commission_expense": _num(net_commission if is_net else commission) or 0.0,
         "other_expenses": _num(gross_other_cap_net) or 0.0,
         "contribution_margin": active_cm,
         "underwriting_result": active_cm,
@@ -769,16 +781,30 @@ class ReadOnlyWarehouse:
                     WHERE period_id = ?
                       AND lob_group_code IS NOT NULL
                     GROUP BY 1
+                ),
+                -- Macro-ramos com prêmio emitido zero em todas as data-bases (ex.: Saúde) ficam fora do filtro.
+                prem_any AS (
+                    SELECT code, MAX(ABS(prem)) AS max_abs_prem
+                    FROM (
+                        SELECT period_id, lob_group_code AS code, SUM(gross_issued_premium) AS prem
+                        FROM gold.gold_lob_reference_periods
+                        WHERE lob_group_code IS NOT NULL
+                        GROUP BY 1, 2
+                    )
+                    GROUP BY 1
                 )
                 SELECT c.code, c.name
                 FROM catalog_macros c
                 LEFT JOIN prem_ref p ON c.code = p.code
+                JOIN prem_any a ON c.code = a.code
+                WHERE a.max_abs_prem >= 0.5
                 ORDER BY COALESCE(p.prem, -1e18) DESC, c.code ASC
                 """,
                 [default_period],
             ).fetchall()
             macro_lobs = [{"code": str(r[0]), "name": str(r[1])} for r in macro_rows]
 
+            active_macro_codes = {m["code"] for m in macro_lobs}
             ramo_rows = cur.execute(
                 """
                 SELECT
@@ -790,6 +816,7 @@ class ReadOnlyWarehouse:
                 ORDER BY coramo ASC
                 """
             ).fetchall()
+            ramo_rows = [r for r in ramo_rows if str(r[2] or "") in active_macro_codes]
             ramos = [
                 {
                     "coramo": str(r[0]),
@@ -808,10 +835,11 @@ class ReadOnlyWarehouse:
                     WHERE period_id = ?
                     GROUP BY 1
                 ),
-                dre25 AS (
-                    SELECT coenti, dre_net_income
-                    FROM gold.gold_dre_entity_periods
-                    WHERE period_id = ?
+                -- Escopo: mercado de seguros de danos e pessoas (o mesmo do Painel de Inteligência da
+                -- SUSEP). Só entram companhias com prêmio no SES em alguma data-base. EAPCs,
+                -- capitalização e resseguradores sem operação de seguros ficam fora.
+                ses_any AS (
+                    SELECT DISTINCT coenti FROM gold.gold_lob_reference_periods
                 )
                 SELECT
                     g.coenti,
@@ -819,12 +847,11 @@ class ReadOnlyWarehouse:
                     g.resolved_group_name,
                     COALESCE(p.prem, 0.0) AS prem
                 FROM main.dim_economic_groups g
+                JOIN ses_any s ON g.coenti = s.coenti
                 LEFT JOIN p25 p ON g.coenti = p.coenti
-                LEFT JOIN dre25 d ON g.coenti = d.coenti
-                WHERE p.coenti IS NOT NULL OR d.coenti IS NOT NULL
                 ORDER BY COALESCE(p.prem, 0.0) DESC, g.entity_name ASC
                 """,
-                [default_period, default_period],
+                [default_period],
             ).fetchall()
             entities = [
                 {
@@ -1718,17 +1745,13 @@ class ReadOnlyWarehouse:
                     }
                 )
 
-            # Market-level Individual DRE + Annualized ROI in `kpis`
-            dre_target_records = (
-                list(dre_map.values())
-                if dre_scope_applicable
-                else [dre_map[c] for c in active_coentis if c in dre_map]
-            )
-            prior_dre_target_records = (
-                list(prior_dre_map.values())
-                if dre_scope_applicable
-                else [prior_dre_map[c] for c in active_coentis if c in prior_dre_map]
-            )
+            # Market-level Individual DRE + Annualized ROI in `kpis`.
+            # Escopo: mercado de seguros de danos e pessoas, como no Painel de Inteligência da SUSEP.
+            # Só somam as companhias com prêmio no SES na competência (e, no ano anterior, as que
+            # tinham prêmio no ano anterior). EAPCs, capitalização e resseguradores ficam fora.
+            prior_scope = set(prior_entity_issued) if (dre_scope_applicable and prior_entity_issued) else active_coentis
+            dre_target_records = [dre_map[c] for c in sorted(active_coentis) if c in dre_map]
+            prior_dre_target_records = [prior_dre_map[c] for c in sorted(prior_scope) if c in prior_dre_map]
 
             if dre_target_records:
                 m_tech = sum(float(d["dre_technical_result"] or 0.0) for d in dre_target_records)
@@ -1744,6 +1767,19 @@ class ReadOnlyWarehouse:
                 m_lair = sum(float(d["dre_lair"] or 0.0) for d in dre_target_records)
                 m_ir = sum(float(d["dre_income_taxes_and_part"] or 0.0) for d in dre_target_records)
                 m_net_inc = sum(float(d["dre_net_income"] or 0.0) for d in dre_target_records)
+
+                # Abertura do resultado técnico pelo bloco de seguros do Quadro 23. O que sobra
+                # (previdência, capitalização, resseguradores e demais) fica em "outros técnicos".
+                def _q23_sum(key: str) -> float:
+                    return sum(float(d.get(key) or 0.0) for d in dre_target_records)
+
+                m_q23_earned = _q23_sum("q23_seg_earned_premium")
+                m_q23_claims = _q23_sum("q23_seg_claims")
+                m_q23_acq = _q23_sum("q23_seg_acquisition")
+                m_q23_reins = _q23_sum("q23_seg_reinsurance_net")
+                m_q23_ceded = _q23_sum("q23_seg_ceded_gross")
+                m_q23_comm = _q23_sum("q23_seg_reins_commission")
+                m_q23_other_tech = m_tech - (m_q23_earned + m_q23_claims + m_q23_acq + m_q23_reins)
 
                 m_assets_list = [
                     float(d["total_assets"])
@@ -1813,6 +1849,13 @@ class ReadOnlyWarehouse:
                     "dre_income_taxes_and_part": _num(m_ir),
                     "dre_net_income": _num(m_net_inc),
                     "dre_net_income_yoy_pct": m_net_yoy,
+                    "q23_seg_earned_premium": _num(m_q23_earned),
+                    "q23_seg_claims": _num(m_q23_claims),
+                    "q23_seg_acquisition": _num(m_q23_acq),
+                    "q23_seg_reinsurance_net": _num(m_q23_reins),
+                    "q23_seg_ceded_gross": _num(m_q23_ceded),
+                    "q23_seg_reins_commission": _num(m_q23_comm),
+                    "dre_technical_other": _num(m_q23_other_tech),
                 }
             else:
                 m_assets = m_open_eq = m_close_eq = m_avg_eq = m_pla = m_cmr = None
@@ -1833,6 +1876,13 @@ class ReadOnlyWarehouse:
                     "dre_income_taxes_and_part": None,
                     "dre_net_income": None,
                     "dre_net_income_yoy_pct": None,
+                    "q23_seg_earned_premium": None,
+                    "q23_seg_claims": None,
+                    "q23_seg_acquisition": None,
+                    "q23_seg_reinsurance_net": None,
+                    "q23_seg_ceded_gross": None,
+                    "q23_seg_reins_commission": None,
+                    "dre_technical_other": None,
                 }
 
             top5_ent_issued = sum(

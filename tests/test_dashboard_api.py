@@ -23,7 +23,7 @@ from etl.config import DUCKDB_PATH, PROJECT_ROOT
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from dashboard.server import create_server, sanitize_for_json
+from dashboard.server import _pure_basis_and_bridge, create_server, sanitize_for_json
 
 
 @pytest.fixture(scope="module")
@@ -84,6 +84,29 @@ def test_sanitize_for_json_handles_decimals_and_non_finite() -> None:
     assert decoded["neg_inf"] is None
     assert decoded["d"] == "2026-09-30"
     assert decoded["nested"] == [1.0, None]
+
+
+def test_bridge_net_acquisition_follows_reinsurance_commission() -> None:
+    """Aquisição retida = bruta - comissão de resseguro, tirada da identidade da margem retida."""
+    # Bruto: ganho 1000, sinistros 500, aquisição 200, outras 10 -> margem 290.
+    # Resseguro: despesa líquida 100 + comissão 30 (cessão 130), recuperação 80 -> margem retida 270.
+    kwargs: dict[str, float] = {
+        "gross_issued": 1100.0, "ceded_prem": 150.0, "retained_issued": 950.0,
+        "gross_earned": 1000.0, "ceded_earned_exp": 130.0, "net_earned": 870.0,
+        "gross_claims": 500.0, "ceded_claims_rec": 80.0, "net_claims": 420.0,
+        "commission": 200.0, "gross_other_cap_net": 10.0, "gross_cm": 290.0,
+        "reins_impact": -20.0, "net_cm": 270.0,
+    }
+    gross = _pure_basis_and_bridge(basis="gross", **kwargs)
+    net = _pure_basis_and_bridge(basis="net", **kwargs)
+    assert gross["commission_expense"] == pytest.approx(200.0)
+    assert net["commission_expense"] == pytest.approx(170.0)
+    assert net["reinsurance_bridge"]["reinsurance_commission_recovered"] == pytest.approx(30.0)
+    assert net["commercial_expense_ratio_pct"] == pytest.approx(170.0 / 870.0 * 100.0, abs=0.01)
+    assert net["combined_ratio_pct"] == pytest.approx((420.0 + 170.0 + 10.0) / 870.0 * 100.0, abs=0.01)
+    # Sem comissão (dados antigos), a aquisição retida continua igual à bruta.
+    no_comm = {**kwargs, "ceded_earned_exp": 100.0, "net_earned": 900.0}
+    assert _pure_basis_and_bridge(basis="net", **no_comm)["commission_expense"] == pytest.approx(200.0)
 
 
 def test_cli_serve_subcommand_defaults() -> None:

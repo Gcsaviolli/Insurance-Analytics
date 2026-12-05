@@ -456,6 +456,7 @@ def _compute_lob_financials(row_sums: dict[str, float]) -> dict[str, float | Non
     claims = _clean_number(row_sums["incurred_claims"]) or 0.0
     net_claims = _clean_number(row_sums.get("net_incurred_claims", claims)) or 0.0
     comm = _clean_number(row_sums["commercial_expenses"]) or 0.0
+    net_comm = _clean_number(row_sums.get("net_commercial_expenses", comm)) or 0.0
     other_exp = _clean_number(row_sums["other_expenses"]) or 0.0
     cap_net = _clean_number(row_sums.get("cap_net_claims", 0.0)) or 0.0
     total_exp = _clean_number(row_sums["total_expenses"]) or 0.0
@@ -465,11 +466,11 @@ def _compute_lob_financials(row_sums: dict[str, float]) -> dict[str, float | Non
     loss_ratio = _safe_pct(claims, earned, decimals=2)
     net_loss_ratio = _safe_pct(net_claims, net_earned, decimals=2)
     commercial_expense_ratio = _safe_pct(comm, earned, decimals=2)
-    net_commercial_expense_ratio = _safe_pct(comm, net_earned, decimals=2)
+    net_commercial_expense_ratio = _safe_pct(net_comm, net_earned, decimals=2)
     other_expense_ratio = _safe_pct(other_exp, earned, decimals=2)
     expense_ratio = commercial_expense_ratio
     combined_ratio = _safe_pct(claims + comm + other_exp, earned, decimals=2)
-    net_combined_ratio = _safe_pct(net_claims + comm + cap_net, net_earned, decimals=2)
+    net_combined_ratio = _safe_pct(net_claims + net_comm + cap_net, net_earned, decimals=2)
     technical_margin = _safe_pct(tech_res, earned, decimals=2)
     net_technical_margin = _safe_pct(tech_res, net_earned, decimals=2)
     return {
@@ -483,6 +484,7 @@ def _compute_lob_financials(row_sums: dict[str, float]) -> dict[str, float | Non
         "incurred_claims": claims,
         "net_incurred_claims": net_claims,
         "commercial_expenses": comm,
+        "net_commercial_expenses": net_comm,
         "other_expenses": other_exp,
         "total_expenses": total_exp,
         "technical_result": tech_res,
@@ -589,6 +591,7 @@ def _fetch_yearly_lob_rows(
     cap_recov_col = _pick_column(cols, ["claims_recovery_cap"])
     reins_exp_col = _pick_column(cols, ["reinsurance_expense"])
     reins_rev_col = _pick_column(cols, ["reinsurance_revenue"])
+    net_comm_col = _pick_column(cols, ["net_commission_expense"])
 
     if not issued_col:
         return None, [], []
@@ -652,7 +655,8 @@ def _fetch_yearly_lob_rows(
             {_sum_expr(cap_claims_col)} AS incurred_claims_cap,
             {_sum_expr(cap_recov_col)} AS claims_recovery_cap,
             {_sum_expr(reins_exp_col)} AS reinsurance_expense,
-            {_sum_expr(reins_rev_col)} AS reinsurance_revenue
+            {_sum_expr(reins_rev_col)} AS reinsurance_revenue,
+            {_sum_expr(net_comm_col)} AS net_commission_expense
         FROM {lob_table}
         WHERE {year_expr} IN ({placeholders})
         GROUP BY 1, 2, 3
@@ -687,6 +691,8 @@ def _fetch_yearly_lob_rows(
             float(r[17] or 0.0) if net_claims_col else (claims - reins_rev)
         )
         cap_net = float(r[18] or 0.0) - float(r[19] or 0.0)
+        # Aquisição retida: bruta menos a comissão de resseguro rateada no modelo gold.
+        net_comm = float(r[22] or 0.0) if net_comm_col else comm
 
         rows.append(
             {
@@ -705,6 +711,7 @@ def _fetch_yearly_lob_rows(
                 "incurred_claims": claims,
                 "net_incurred_claims": net_claims,
                 "commercial_expenses": comm,
+                "net_commercial_expenses": net_comm,
                 "other_expenses": other_exp,
                 "cap_net_claims": cap_net,
                 "total_expenses": total_exp,
@@ -726,6 +733,7 @@ def _empty_fin_bucket() -> dict[str, float]:
         "incurred_claims": 0.0,
         "net_incurred_claims": 0.0,
         "commercial_expenses": 0.0,
+        "net_commercial_expenses": 0.0,
         "other_expenses": 0.0,
         "cap_net_claims": 0.0,
         "total_expenses": 0.0,
@@ -744,6 +752,7 @@ def _add_fin(bucket: dict[str, float], row: dict[str, Any]) -> None:
         "incurred_claims",
         "net_incurred_claims",
         "commercial_expenses",
+        "net_commercial_expenses",
         "other_expenses",
         "cap_net_claims",
         "total_expenses",
