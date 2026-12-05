@@ -11,7 +11,7 @@ Para retomar:
 
 ## Pendências abertas
 
-**Status em 05/12/2026, 17h40 (Brasília).** PR #4 com merge na `main`; site público gerado (3.972 arquivos, 99,6 MB, nenhum recorte faltando) e publicado. **Próximo passo exato:** reiniciar o painel completo (`insurance-analytics serve`), porque o processo que estava aberto desde 11h40 roda o código antigo e não tem o botão Mercado Geral; depois, item 10 (checklist final: demonstrações financeiras e outliers).
+**Status em 05/12/2026, noite (Brasília).** Rodada 2 (validações finais e layout) concluída na branch `claude/project-thread-qn1pu1`, com merge na `main` e site republicado. **Próximo passo exato:** o Saviolli escolher quais outliers (lista enviada na conversa) podem ser citados no site; depois, item 6 (SUSEP sobre `tipotransf`) e item 9 (carrossel).
 
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
@@ -24,12 +24,28 @@ Para retomar:
 | 7 | Totais de Previdência, Resseguro e Síntese contra a SUSEP | IA | Feito em 05/12: Previdência 27 de 27 itens, Resseguro contra o Boletim de set/2026, Síntese 12 de 12 (2026-09) |
 | 8 | Testes de `tests/test_dashboard_api.py` com números reais | IA | Feito em 05/12 (49 testes passam) |
 | 9 | Conferir o carrossel completo (`linkedin`) | Saviolli | Aberto |
-| 10 | Checklist final: demonstrações financeiras, outliers (perguntar ao Saviolli antes de citar no site), todos os botões e filtros, PT/EN 100% com tooltips | IA | Em andamento. Botões e PT/EN das telas novas testados em 05/12 |
+| 10 | Checklist final: demonstrações financeiras, outliers (perguntar ao Saviolli antes de citar no site), todos os botões e filtros, PT/EN 100% com tooltips | IA | Feito em 05/12, menos a decisão dos outliers (aguarda o Saviolli). DFs: seguradoras, previdência e resseguradoras sem divergência |
 | 11 | Janela Mês, Acumulado no ano e Últimos 12 meses | IA | Feito em 05/12 (API e painel) |
 | 12 | Mercado Geral (Danos, Pessoas, VGBL, Previdência, Capitalização) | IA | Feito em 05/12 |
 | 13 | Regiões por UF (mapa, regiões, estados) | IA | Feito em 05/12, dentro de Mercado Geral, um segmento por vez |
 | 14 | Previdência e Resseguro com os blocos de Seguros; Entity com a DRE igual à do Overview | IA | Feito em 05/12 (`018ea33`) |
+| 16 | Outliers: decidir quais citar no site | Saviolli | Aberto (nada foi citado no site) |
 | 15 | Site público com as janelas novas | IA | Feito em 05/12 (`site` e `site-publish`; prévia clicada nas 3 janelas e 4 segmentos) |
+
+---
+
+## 05/12/2026 (noite), Claude (Dory), validações finais e layout
+
+**Branch:** `claude/project-thread-qn1pu1`, PR com merge na `main` (autorizado pelo Saviolli).
+
+**Feito:**
+- `audit/conciliar_dfs_susep.py --segmento seguros|previdencia|resseguro`: confere o FIP com as DFs de dez/2025 publicadas pela SUSEP. Seguradoras: 24 companhias, 230 itens batem, 10 explicados, 0 divergentes. Previdência: 12 companhias (98,4% das contribuições), 66 batem, 5 explicados, 1 não localizado, 0 divergentes. Resseguradoras: 11 conferidas (95,7% do prêmio; a DF da SCOR é só imagem), 106 batem, 2 explicados, 0 divergentes. Resseguradoras usam códigos próprios do Quadro 23 (`REINSURER_CODES`).
+- Aba Validations de Previdência e Resseguro mostra a seção "Demonstrações financeiras publicadas" (`/api/audit_dfs` com `pension_check` e `reinsurance_check`).
+- Varredura visual de todas as abas nas 3 janelas e 4 segmentos: todos os gráficos com dados. Corrigidos: botões do Top 15 saindo da caixa (agora quebram linha), título do Summary com a janela escolhida, gráficos de 3 colunas mais altos.
+- Impressão/PDF: página A4 deitada, cores mantidas, controles escondidos, cada seção do Summary começa em página nova, cartões e gráficos não são cortados no meio, cabeçalho de tabela repete.
+- Outliers de 2026-09 levantados e enviados ao Saviolli na conversa. Nenhum foi citado no site.
+
+**Fica aberto:** itens 6, 9 e 16.
 
 ---
 
