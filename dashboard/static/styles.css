@@ -2995,3 +2995,31 @@ html[data-theme='light'] .segment-btn.is-active {
 @media (max-width: 900px) { .echart-map { height: 380px; } }
 .mkt-note { font-size: 0.78rem; color: var(--ink-muted); margin: 0.3rem 0 0; }
 .analytical-table tr.is-total td { font-weight: 700; border-top: 1px solid var(--violet-border); }
+
+/* Análise final (05/12/2026): botões que não cabem quebram a linha, gráficos de Top 15 mais altos */
+.panel-head { flex-wrap: wrap; row-gap: 0.4rem; }
+.panel-head .segmented, .panel-card .segmented-xs { flex-wrap: wrap; max-width: 100%; }
+.charts-grid-3 .echart-tall { height: 380px; }
+
+/* Impressão e PDF: página A4 deitada, cartões e gráficos sem corte no meio da página */
+@media print {
+  @page { size: A4 landscape; margin: 9mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .filters-bar, .segment-switcher, .basis-switcher, .theme-toggle-btn, .lang-toggle-btn, .mobile-filters-btn,
+  .table-actions, [data-seg-print], [data-seg-csv], .mkt-region-switch, .report-nav button, #btn-mobile-filters {
+    display: none !important;
+  }
+  .kpi-card, .chart-card, .panel-card, .dre-bridge-panel, .report-header, .seg-bullets { break-inside: avoid; page-break-inside: avoid; }
+  .table-card, .report-section { break-inside: auto; page-break-inside: auto; }
+  .report-section { break-before: page; page-break-before: always; }
+  .report-section:first-of-type { break-before: auto; page-break-before: auto; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .table-scroll { overflow: visible !important; max-height: none !important; }
+  .analytical-table { font-size: 9.5px; }
+  .charts-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .charts-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .kpi-grid-8 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .echart-box { break-inside: avoid; }
+}

@@ -2001,6 +2001,13 @@
       attributeFilter: ['data-theme'],
     });
     window.addEventListener('resize', () => seg.charts.forEach((c) => c.resize()));
+    // Impressão e PDF: os gráficos se ajustam à largura da página e voltam depois
+    const fit = () => {
+      seg.charts.forEach((c) => c.resize());
+      if (IA() && IA().resizeAllCharts) IA().resizeAllCharts();
+    };
+    window.addEventListener('beforeprint', fit);
+    window.addEventListener('afterprint', () => setTimeout(fit, 50));
   }
 
   function exportCsv(id) {
