@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-12-04T19:30:41.835847+00:00",
+    "generated_at": "2026-12-05T14:29:10.443328+00:00",
     "country_code": "BR",
     "regulator": "SUSEP",
     "currency": "BRL",
@@ -23,13 +23,13 @@
         "retained_issued_premium": 17987817321.04,
         "ceded_reinsurance_premium": 81250235.35,
         "retention_ratio_pct": 99.55,
-        "net_earned_premium": 17106244244.41,
+        "net_earned_premium": 17090072488.87,
         "net_incurred_claims": 8736427222.68,
         "market_share_pct": 10.367,
         "net_market_share_pct": 11.828,
         "loss_ratio_pct": 51.12,
-        "net_loss_ratio_pct": 51.07,
-        "net_combined_ratio_pct": 75.38,
+        "net_loss_ratio_pct": 51.12,
+        "net_combined_ratio_pct": 75.45,
         "annual_total_revenues": 17259546644.26,
         "annual_total_expenses": 13047647088.35,
         "annual_technical_result": 4211899555.91
@@ -42,13 +42,13 @@
         "retained_issued_premium": 9852320797.2,
         "ceded_reinsurance_premium": 1208144523.53,
         "retention_ratio_pct": 89.08,
-        "net_earned_premium": 9531106322.02,
+        "net_earned_premium": 9390919808.41,
         "net_incurred_claims": 5312350748.16,
         "market_share_pct": 6.3459,
         "net_market_share_pct": 6.4785,
         "loss_ratio_pct": 52.25,
-        "net_loss_ratio_pct": 55.74,
-        "net_combined_ratio_pct": 81.14,
+        "net_loss_ratio_pct": 56.57,
+        "net_combined_ratio_pct": 82.35,
         "annual_total_revenues": 11261389571.94,
         "annual_total_expenses": 9463488803.0,
         "annual_technical_result": 1797900768.94
@@ -80,13 +80,13 @@
         "retained_issued_premium": 9667630105.37,
         "ceded_reinsurance_premium": 486666016.43,
         "retention_ratio_pct": 95.21,
-        "net_earned_premium": 10303832887.24,
+        "net_earned_premium": 10119891302.52,
         "net_incurred_claims": 2217404818.63,
         "market_share_pct": 5.826,
         "net_market_share_pct": 6.357,
         "loss_ratio_pct": 21.48,
-        "net_loss_ratio_pct": 21.52,
-        "net_combined_ratio_pct": 55.56,
+        "net_loss_ratio_pct": 21.91,
+        "net_combined_ratio_pct": 56.57,
         "annual_total_revenues": 11012338748.31,
         "annual_total_expenses": 6433653935.69,
         "annual_technical_result": 4578684812.62
@@ -99,13 +99,13 @@
         "retained_issued_premium": 6044091814.87,
         "ceded_reinsurance_premium": 3601205310.28,
         "retention_ratio_pct": 62.66,
-        "net_earned_premium": 6262602908.26,
+        "net_earned_premium": 4869483444.58,
         "net_incurred_claims": 3272406250.13,
         "market_share_pct": 5.5339,
         "net_market_share_pct": 3.9743,
         "loss_ratio_pct": 63.42,
-        "net_loss_ratio_pct": 52.25,
-        "net_combined_ratio_pct": 82.81,
+        "net_loss_ratio_pct": 67.2,
+        "net_combined_ratio_pct": 106.5,
         "annual_total_revenues": 11659929371.71,
         "annual_total_expenses": 10583281735.9,
         "annual_technical_result": 1076647635.81
@@ -118,13 +118,13 @@
         "retained_issued_premium": 5681636029.23,
         "ceded_reinsurance_premium": 2472803769.24,
         "retention_ratio_pct": 69.68,
-        "net_earned_premium": 5421950240.18,
+        "net_earned_premium": 5257562829.22,
         "net_incurred_claims": 2418204253.44,
         "market_share_pct": 4.6785,
         "net_market_share_pct": 3.736,
         "loss_ratio_pct": 45.47,
-        "net_loss_ratio_pct": 44.6,
-        "net_combined_ratio_pct": 80.37,
+        "net_loss_ratio_pct": 45.99,
+        "net_combined_ratio_pct": 82.88,
         "annual_total_revenues": 8716212310.19,
         "annual_total_expenses": 7651694122.83,
         "annual_technical_result": 1064518187.36
@@ -137,7 +137,7 @@
         "retained_issued_premium": 7729344986.21,
         "ceded_reinsurance_premium": 13057202.28,
         "retention_ratio_pct": 99.83,
-        "net_earned_premium": 7572500679.39,
+        "net_earned_premium": 7572523782.21,
         "net_incurred_claims": 3715066941.45,
         "market_share_pct": 4.4421,
         "net_market_share_pct": 5.0825,
@@ -156,13 +156,13 @@
         "retained_issued_premium": 7016775028.73,
         "ceded_reinsurance_premium": 57412186.35,
         "retention_ratio_pct": 99.19,
-        "net_earned_premium": 5610705071.69,
+        "net_earned_premium": 5582256273.74,
         "net_incurred_claims": 941170315.37,
         "market_share_pct": 4.0588,
         "net_market_share_pct": 4.6139,
         "loss_ratio_pct": 16.82,
-        "net_loss_ratio_pct": 16.77,
-        "net_combined_ratio_pct": 41.68,
+        "net_loss_ratio_pct": 16.86,
+        "net_combined_ratio_pct": 41.9,
         "annual_total_revenues": 5647819176.56,
         "annual_total_expenses": 2375855582.04,
         "annual_technical_result": 3271963594.52
@@ -175,13 +175,13 @@
         "retained_issued_premium": 5491500389.94,
         "ceded_reinsurance_premium": 971380600.5,
         "retention_ratio_pct": 84.97,
-        "net_earned_premium": 5108926344.22,
+        "net_earned_premium": 4838263573.06,
         "net_incurred_claims": 1384982680.95,
         "market_share_pct": 3.708,
         "net_market_share_pct": 3.611,
         "loss_ratio_pct": 28.67,
-        "net_loss_ratio_pct": 27.11,
-        "net_combined_ratio_pct": 76.84,
+        "net_loss_ratio_pct": 28.63,
+        "net_combined_ratio_pct": 81.14,
         "annual_total_revenues": 6293552954.45,
         "annual_total_expenses": 5110230951.75,
         "annual_technical_result": 1183322002.7
@@ -194,13 +194,13 @@
         "retained_issued_premium": 6336476714.83,
         "ceded_reinsurance_premium": 27835031.95,
         "retention_ratio_pct": 99.56,
-        "net_earned_premium": 989222992.55,
+        "net_earned_premium": 974560028.93,
         "net_incurred_claims": 486162792.0,
         "market_share_pct": 3.6515,
         "net_market_share_pct": 4.1666,
         "loss_ratio_pct": 51.45,
-        "net_loss_ratio_pct": 49.15,
-        "net_combined_ratio_pct": 227.95,
+        "net_loss_ratio_pct": 49.89,
+        "net_combined_ratio_pct": 231.38,
         "annual_total_revenues": 1186854411.05,
         "annual_total_expenses": 2452595737.07,
         "annual_technical_result": -1265741326.02
@@ -213,13 +213,13 @@
         "retained_issued_premium": 5576475662.87,
         "ceded_reinsurance_premium": 338982336.23,
         "retention_ratio_pct": 94.27,
-        "net_earned_premium": 5223464922.44,
+        "net_earned_premium": 5027847227.91,
         "net_incurred_claims": 2988165846.95,
         "market_share_pct": 3.394,
         "net_market_share_pct": 3.6668,
         "loss_ratio_pct": 56.59,
-        "net_loss_ratio_pct": 57.21,
-        "net_combined_ratio_pct": 80.62,
+        "net_loss_ratio_pct": 59.43,
+        "net_combined_ratio_pct": 83.75,
         "annual_total_revenues": 5631516231.31,
         "annual_total_expenses": 4619006908.86,
         "annual_technical_result": 1012509322.45
@@ -232,13 +232,13 @@
         "retained_issued_premium": 4203084691.98,
         "ceded_reinsurance_premium": 168598845.72,
         "retention_ratio_pct": 96.14,
-        "net_earned_premium": 4315442913.6,
+        "net_earned_premium": 4278563850.1,
         "net_incurred_claims": 2675812053.1,
         "market_share_pct": 2.5082,
         "net_market_share_pct": 2.7638,
         "loss_ratio_pct": 61.82,
-        "net_loss_ratio_pct": 62.01,
-        "net_combined_ratio_pct": 86.36,
+        "net_loss_ratio_pct": 62.54,
+        "net_combined_ratio_pct": 87.11,
         "annual_total_revenues": 4548389434.2,
         "annual_total_expenses": 3959826690.05,
         "annual_technical_result": 588562744.15
@@ -308,13 +308,13 @@
         "retained_issued_premium": 1758314162.05,
         "ceded_reinsurance_premium": 1126252708.66,
         "retention_ratio_pct": 60.96,
-        "net_earned_premium": 1813229353.45,
+        "net_earned_premium": 1613303266.42,
         "net_incurred_claims": 529444403.87,
         "market_share_pct": 1.655,
         "net_market_share_pct": 1.1562,
         "loss_ratio_pct": 39.1,
-        "net_loss_ratio_pct": 29.2,
-        "net_combined_ratio_pct": 63.78,
+        "net_loss_ratio_pct": 32.82,
+        "net_combined_ratio_pct": 71.68,
         "annual_total_revenues": 3474280611.45,
         "annual_total_expenses": 2817457182.7,
         "annual_technical_result": 656823428.75
@@ -365,13 +365,13 @@
         "retained_issued_premium": 2159831593.18,
         "ceded_reinsurance_premium": 125988295.08,
         "retention_ratio_pct": 94.49,
-        "net_earned_premium": 1154536916.16,
+        "net_earned_premium": 823722913.27,
         "net_incurred_claims": 341174884.31,
         "market_share_pct": 1.3115,
         "net_market_share_pct": 1.4202,
         "loss_ratio_pct": 36.4,
-        "net_loss_ratio_pct": 29.55,
-        "net_combined_ratio_pct": 74.01,
+        "net_loss_ratio_pct": 41.42,
+        "net_combined_ratio_pct": 103.73,
         "annual_total_revenues": 1429115672.78,
         "annual_total_expenses": 1129041687.02,
         "annual_technical_result": 300073985.76
@@ -384,13 +384,13 @@
         "retained_issued_premium": 2163963067.19,
         "ceded_reinsurance_premium": 40136014.74,
         "retention_ratio_pct": 98.18,
-        "net_earned_premium": 2062826291.97,
+        "net_earned_premium": 2062125941.48,
         "net_incurred_claims": 740432297.31,
         "market_share_pct": 1.2646,
         "net_market_share_pct": 1.4229,
         "loss_ratio_pct": 36.66,
-        "net_loss_ratio_pct": 35.89,
-        "net_combined_ratio_pct": 45.95,
+        "net_loss_ratio_pct": 35.91,
+        "net_combined_ratio_pct": 45.96,
         "annual_total_revenues": 2120688769.38,
         "annual_total_expenses": 1005690069.9,
         "annual_technical_result": 1114998699.48
@@ -403,13 +403,13 @@
         "retained_issued_premium": 1272497128.89,
         "ceded_reinsurance_premium": 588977396.49,
         "retention_ratio_pct": 68.36,
-        "net_earned_premium": 1295014931.04,
+        "net_earned_premium": 1231528763.8,
         "net_incurred_claims": 601974831.44,
         "market_share_pct": 1.068,
         "net_market_share_pct": 0.8367,
         "loss_ratio_pct": 44.83,
-        "net_loss_ratio_pct": 46.48,
-        "net_combined_ratio_pct": 75.38,
+        "net_loss_ratio_pct": 48.88,
+        "net_combined_ratio_pct": 79.26,
         "annual_total_revenues": 2203826814.82,
         "annual_total_expenses": 1884940073.99,
         "annual_technical_result": 318886740.83
@@ -422,13 +422,13 @@
         "retained_issued_premium": 1604930415.43,
         "ceded_reinsurance_premium": 189993171.5,
         "retention_ratio_pct": 89.41,
-        "net_earned_premium": 1427447906.79,
+        "net_earned_premium": 1425903605.4,
         "net_incurred_claims": 328702344.54,
         "market_share_pct": 1.0298,
         "net_market_share_pct": 1.0553,
         "loss_ratio_pct": 31.09,
-        "net_loss_ratio_pct": 23.03,
-        "net_combined_ratio_pct": 69.28,
+        "net_loss_ratio_pct": 23.05,
+        "net_combined_ratio_pct": 69.36,
         "annual_total_revenues": 1788725158.47,
         "annual_total_expenses": 1350251989.01,
         "annual_technical_result": 438473169.45
@@ -479,13 +479,13 @@
         "retained_issued_premium": 909385669.51,
         "ceded_reinsurance_premium": 695389374.31,
         "retention_ratio_pct": 56.67,
-        "net_earned_premium": 957947059.76,
+        "net_earned_premium": 882239791.81,
         "net_incurred_claims": 472254815.55,
         "market_share_pct": 0.9207,
         "net_market_share_pct": 0.598,
         "loss_ratio_pct": 54.26,
-        "net_loss_ratio_pct": 49.3,
-        "net_combined_ratio_pct": 85.64,
+        "net_loss_ratio_pct": 53.53,
+        "net_combined_ratio_pct": 92.99,
         "annual_total_revenues": 1953107653.27,
         "annual_total_expenses": 1815512260.04,
         "annual_technical_result": 137595393.23
@@ -498,13 +498,13 @@
         "retained_issued_premium": 1139799613.42,
         "ceded_reinsurance_premium": 446861358.91,
         "retention_ratio_pct": 71.84,
-        "net_earned_premium": 1046818861.37,
+        "net_earned_premium": 924557827.99,
         "net_incurred_claims": 343306191.17,
         "market_share_pct": 0.9103,
         "net_market_share_pct": 0.7495,
         "loss_ratio_pct": 45.31,
-        "net_loss_ratio_pct": 32.8,
-        "net_combined_ratio_pct": 83.25,
+        "net_loss_ratio_pct": 37.13,
+        "net_combined_ratio_pct": 94.26,
         "annual_total_revenues": 1772680810.96,
         "annual_total_expenses": 1597366438.39,
         "annual_technical_result": 175314372.57
@@ -517,13 +517,13 @@
         "retained_issued_premium": 1361397872.88,
         "ceded_reinsurance_premium": 70203437.48,
         "retention_ratio_pct": 95.1,
-        "net_earned_premium": 516793407.63,
+        "net_earned_premium": 482968441.84,
         "net_incurred_claims": 81818938.28,
         "market_share_pct": 0.8214,
         "net_market_share_pct": 0.8952,
         "loss_ratio_pct": 12.59,
-        "net_loss_ratio_pct": 15.83,
-        "net_combined_ratio_pct": 74.84,
+        "net_loss_ratio_pct": 16.94,
+        "net_combined_ratio_pct": 80.08,
         "annual_total_revenues": 605159486.78,
         "annual_total_expenses": 475122119.01,
         "annual_technical_result": 130037367.77
@@ -536,13 +536,13 @@
         "retained_issued_premium": 1117974470.07,
         "ceded_reinsurance_premium": 305223973.61,
         "retention_ratio_pct": 78.55,
-        "net_earned_premium": 764402845.02,
+        "net_earned_premium": 558486323.91,
         "net_incurred_claims": 198718132.56,
         "market_share_pct": 0.8165,
         "net_market_share_pct": 0.7351,
         "loss_ratio_pct": 24.95,
-        "net_loss_ratio_pct": 26.0,
-        "net_combined_ratio_pct": 58.22,
+        "net_loss_ratio_pct": 35.58,
+        "net_combined_ratio_pct": 79.69,
         "annual_total_revenues": 1051711191.84,
         "annual_total_expenses": 732370451.93,
         "annual_technical_result": 319340739.91
@@ -555,13 +555,13 @@
         "retained_issued_premium": 1253489952.03,
         "ceded_reinsurance_premium": 163753661.04,
         "retention_ratio_pct": 88.45,
-        "net_earned_premium": 1478223314.61,
+        "net_earned_premium": 1439689703.83,
         "net_incurred_claims": 244011102.94,
         "market_share_pct": 0.8131,
         "net_market_share_pct": 0.8242,
         "loss_ratio_pct": 16.01,
-        "net_loss_ratio_pct": 16.51,
-        "net_combined_ratio_pct": 51.8,
+        "net_loss_ratio_pct": 16.95,
+        "net_combined_ratio_pct": 53.19,
         "annual_total_revenues": 1646703048.85,
         "annual_total_expenses": 934203744.35,
         "annual_technical_result": 712499304.5
@@ -631,13 +631,13 @@
         "retained_issued_premium": 285091062.32,
         "ceded_reinsurance_premium": 1006959097.55,
         "retention_ratio_pct": 22.07,
-        "net_earned_premium": 232377452.92,
+        "net_earned_premium": 88109968.08,
         "net_incurred_claims": 80021089.69,
         "market_share_pct": 0.7413,
         "net_market_share_pct": 0.1875,
         "loss_ratio_pct": 37.12,
-        "net_loss_ratio_pct": 34.44,
-        "net_combined_ratio_pct": 71.52,
+        "net_loss_ratio_pct": 90.82,
+        "net_combined_ratio_pct": 188.62,
         "annual_total_revenues": 1484668449.55,
         "annual_total_expenses": 1418488347.91,
         "annual_technical_result": 66180101.64
@@ -650,13 +650,13 @@
         "retained_issued_premium": 431744574.73,
         "ceded_reinsurance_premium": 781742310.41,
         "retention_ratio_pct": 35.58,
-        "net_earned_premium": 406977797.52,
+        "net_earned_premium": 208525971.95,
         "net_incurred_claims": 123750015.02,
         "market_share_pct": 0.6962,
         "net_market_share_pct": 0.2839,
         "loss_ratio_pct": 87.64,
-        "net_loss_ratio_pct": 30.41,
-        "net_combined_ratio_pct": 63.12,
+        "net_loss_ratio_pct": 59.35,
+        "net_combined_ratio_pct": 123.18,
         "annual_total_revenues": 2022859674.19,
         "annual_total_expenses": 1872752009.13,
         "annual_technical_result": 150107665.06
@@ -669,13 +669,13 @@
         "retained_issued_premium": 365594914.54,
         "ceded_reinsurance_premium": 756896541.34,
         "retention_ratio_pct": 32.57,
-        "net_earned_premium": 344384138.67,
+        "net_earned_premium": 164431306.85,
         "net_incurred_claims": 131399797.96,
         "market_share_pct": 0.644,
         "net_market_share_pct": 0.2404,
         "loss_ratio_pct": 43.66,
-        "net_loss_ratio_pct": 38.16,
-        "net_combined_ratio_pct": 76.68,
+        "net_loss_ratio_pct": 79.91,
+        "net_combined_ratio_pct": 160.59,
         "annual_total_revenues": 1415282848.21,
         "annual_total_expenses": 1334959501.96,
         "annual_technical_result": 80323346.25
@@ -688,13 +688,13 @@
         "retained_issued_premium": 640345331.26,
         "ceded_reinsurance_premium": 454699061.31,
         "retention_ratio_pct": 58.48,
-        "net_earned_premium": 644318992.59,
+        "net_earned_premium": 542714902.14,
         "net_incurred_claims": 221317950.1,
         "market_share_pct": 0.6283,
         "net_market_share_pct": 0.4211,
         "loss_ratio_pct": 56.02,
-        "net_loss_ratio_pct": 34.35,
-        "net_combined_ratio_pct": 65.69,
+        "net_loss_ratio_pct": 40.78,
+        "net_combined_ratio_pct": 77.99,
         "annual_total_revenues": 1556031986.14,
         "annual_total_expenses": 1334973571.48,
         "annual_technical_result": 221058414.66
@@ -707,13 +707,13 @@
         "retained_issued_premium": 631834259.34,
         "ceded_reinsurance_premium": 415746861.18,
         "retention_ratio_pct": 60.31,
-        "net_earned_premium": 569074628.58,
+        "net_earned_premium": 514814245.22,
         "net_incurred_claims": 268733279.72,
         "market_share_pct": 0.601,
         "net_market_share_pct": 0.4155,
         "loss_ratio_pct": 63.13,
-        "net_loss_ratio_pct": 47.22,
-        "net_combined_ratio_pct": 93.49,
+        "net_loss_ratio_pct": 52.2,
+        "net_combined_ratio_pct": 103.34,
         "annual_total_revenues": 1585936445.68,
         "annual_total_expenses": 1548888887.63,
         "annual_technical_result": 37047558.05
@@ -726,13 +726,13 @@
         "retained_issued_premium": 826433755.94,
         "ceded_reinsurance_premium": 189827591.57,
         "retention_ratio_pct": 81.32,
-        "net_earned_premium": 1064967692.74,
+        "net_earned_premium": 1031598268.77,
         "net_incurred_claims": 205677193.58,
         "market_share_pct": 0.5831,
         "net_market_share_pct": 0.5434,
         "loss_ratio_pct": 24.21,
-        "net_loss_ratio_pct": 19.31,
-        "net_combined_ratio_pct": 80.79,
+        "net_loss_ratio_pct": 19.94,
+        "net_combined_ratio_pct": 83.4,
         "annual_total_revenues": 1356944319.53,
         "annual_total_expenses": 1152334170.13,
         "annual_technical_result": 204610149.4
@@ -745,13 +745,13 @@
         "retained_issued_premium": 502828668.01,
         "ceded_reinsurance_premium": 430022387.54,
         "retention_ratio_pct": 53.9,
-        "net_earned_premium": 555303601.07,
+        "net_earned_premium": 445777132.47,
         "net_incurred_claims": 241316387.13,
         "market_share_pct": 0.5352,
         "net_market_share_pct": 0.3306,
         "loss_ratio_pct": 46.57,
-        "net_loss_ratio_pct": 43.46,
-        "net_combined_ratio_pct": 84.8,
+        "net_loss_ratio_pct": 54.13,
+        "net_combined_ratio_pct": 105.64,
         "annual_total_revenues": 1148933697.27,
         "annual_total_expenses": 1064540743.62,
         "annual_technical_result": 84392953.65
@@ -764,13 +764,13 @@
         "retained_issued_premium": 839504125.26,
         "ceded_reinsurance_premium": 72706273.57,
         "retention_ratio_pct": 92.03,
-        "net_earned_premium": 688217129.23,
+        "net_earned_premium": 660374853.34,
         "net_incurred_claims": 232108761.87,
         "market_share_pct": 0.5234,
         "net_market_share_pct": 0.552,
         "loss_ratio_pct": 38.47,
-        "net_loss_ratio_pct": 33.73,
-        "net_combined_ratio_pct": 66.61,
+        "net_loss_ratio_pct": 35.15,
+        "net_combined_ratio_pct": 69.42,
         "annual_total_revenues": 793785899.82,
         "annual_total_expenses": 564011150.43,
         "annual_technical_result": 229774749.39
@@ -802,13 +802,13 @@
         "retained_issued_premium": 237487957.57,
         "ceded_reinsurance_premium": 543233202.09,
         "retention_ratio_pct": 30.42,
-        "net_earned_premium": 239274461.8,
+        "net_earned_premium": 167532495.94,
         "net_incurred_claims": 117310992.65,
         "market_share_pct": 0.4479,
         "net_market_share_pct": 0.1562,
         "loss_ratio_pct": 35.0,
-        "net_loss_ratio_pct": 49.03,
-        "net_combined_ratio_pct": 79.04,
+        "net_loss_ratio_pct": 70.02,
+        "net_combined_ratio_pct": 112.89,
         "annual_total_revenues": 1090094917.85,
         "annual_total_expenses": 1039954686.49,
         "annual_technical_result": 50140231.36
@@ -821,13 +821,13 @@
         "retained_issued_premium": 188937703.76,
         "ceded_reinsurance_premium": 585351075.35,
         "retention_ratio_pct": 24.4,
-        "net_earned_premium": 113816655.38,
+        "net_earned_premium": 23238154.33,
         "net_incurred_claims": 3661934.81,
         "market_share_pct": 0.4442,
         "net_market_share_pct": 0.1242,
         "loss_ratio_pct": -20.91,
-        "net_loss_ratio_pct": 3.22,
-        "net_combined_ratio_pct": 43.01,
+        "net_loss_ratio_pct": 15.76,
+        "net_combined_ratio_pct": 210.64,
         "annual_total_revenues": 591932442.06,
         "annual_total_expenses": 527064063.39,
         "annual_technical_result": 64868378.67
@@ -840,13 +840,13 @@
         "retained_issued_premium": 569875189.58,
         "ceded_reinsurance_premium": 166191473.73,
         "retention_ratio_pct": 77.42,
-        "net_earned_premium": 614193197.79,
+        "net_earned_premium": 585892033.63,
         "net_incurred_claims": 283385913.39,
         "market_share_pct": 0.4223,
         "net_market_share_pct": 0.3747,
         "loss_ratio_pct": 58.99,
-        "net_loss_ratio_pct": 46.14,
-        "net_combined_ratio_pct": 80.56,
+        "net_loss_ratio_pct": 48.37,
+        "net_combined_ratio_pct": 84.45,
         "annual_total_revenues": 981050349.21,
         "annual_total_expenses": 861661518.61,
         "annual_technical_result": 119388830.6
@@ -859,13 +859,13 @@
         "retained_issued_premium": 673626972.11,
         "ceded_reinsurance_premium": 37455244.74,
         "retention_ratio_pct": 94.73,
-        "net_earned_premium": 683188924.03,
+        "net_earned_premium": 676992118.66,
         "net_incurred_claims": 309037561.3,
         "market_share_pct": 0.408,
         "net_market_share_pct": 0.4429,
         "loss_ratio_pct": 46.19,
-        "net_loss_ratio_pct": 45.23,
-        "net_combined_ratio_pct": 65.14,
+        "net_loss_ratio_pct": 45.65,
+        "net_combined_ratio_pct": 65.73,
         "annual_total_revenues": 721916969.12,
         "annual_total_expenses": 483725791.32,
         "annual_technical_result": 238191177.8
@@ -878,13 +878,13 @@
         "retained_issued_premium": 295240014.08,
         "ceded_reinsurance_premium": 391175517.7,
         "retention_ratio_pct": 43.01,
-        "net_earned_premium": 208555412.47,
+        "net_earned_premium": 96171311.43,
         "net_incurred_claims": 47773297.82,
         "market_share_pct": 0.3938,
         "net_market_share_pct": 0.1941,
         "loss_ratio_pct": 28.16,
-        "net_loss_ratio_pct": 22.91,
-        "net_combined_ratio_pct": 65.33,
+        "net_loss_ratio_pct": 49.68,
+        "net_combined_ratio_pct": 141.68,
         "annual_total_revenues": 678213830.35,
         "annual_total_expenses": 605916932.73,
         "annual_technical_result": 72296897.62
@@ -897,13 +897,13 @@
         "retained_issued_premium": 391681012.51,
         "ceded_reinsurance_premium": 273267225.05,
         "retention_ratio_pct": 58.9,
-        "net_earned_premium": 338231392.66,
+        "net_earned_premium": 236302011.05,
         "net_incurred_claims": 170311917.14,
         "market_share_pct": 0.3815,
         "net_market_share_pct": 0.2576,
         "loss_ratio_pct": 70.46,
-        "net_loss_ratio_pct": 50.35,
-        "net_combined_ratio_pct": 80.16,
+        "net_loss_ratio_pct": 72.07,
+        "net_combined_ratio_pct": 114.73,
         "annual_total_revenues": 722691736.83,
         "annual_total_expenses": 655578620.47,
         "annual_technical_result": 67113116.36
@@ -916,13 +916,13 @@
         "retained_issued_premium": 334614110.19,
         "ceded_reinsurance_premium": 323318952.94,
         "retention_ratio_pct": 50.86,
-        "net_earned_premium": 266741500.66,
+        "net_earned_premium": 60935614.07,
         "net_incurred_claims": 6637368.25,
         "market_share_pct": 0.3775,
         "net_market_share_pct": 0.22,
         "loss_ratio_pct": -19.93,
-        "net_loss_ratio_pct": 2.49,
-        "net_combined_ratio_pct": 47.2,
+        "net_loss_ratio_pct": 10.89,
+        "net_combined_ratio_pct": 206.62,
         "annual_total_revenues": 410353232.45,
         "annual_total_expenses": 269515980.22,
         "annual_technical_result": 140837252.23
@@ -935,13 +935,13 @@
         "retained_issued_premium": 573824694.46,
         "ceded_reinsurance_premium": 33205456.42,
         "retention_ratio_pct": 94.53,
-        "net_earned_premium": 514757697.91,
+        "net_earned_premium": 514278024.23,
         "net_incurred_claims": 281253600.93,
         "market_share_pct": 0.3483,
         "net_market_share_pct": 0.3773,
         "loss_ratio_pct": 55.9,
-        "net_loss_ratio_pct": 54.64,
-        "net_combined_ratio_pct": 75.24,
+        "net_loss_ratio_pct": 54.69,
+        "net_combined_ratio_pct": 75.31,
         "annual_total_revenues": 571353222.8,
         "annual_total_expenses": 443913698.08,
         "annual_technical_result": 127439524.72
@@ -954,13 +954,13 @@
         "retained_issued_premium": 443095110.69,
         "ceded_reinsurance_premium": 133839540.42,
         "retention_ratio_pct": 76.8,
-        "net_earned_premium": 436606883.39,
+        "net_earned_premium": 428508791.1,
         "net_incurred_claims": 159169750.83,
         "market_share_pct": 0.331,
         "net_market_share_pct": 0.2914,
         "loss_ratio_pct": 46.79,
-        "net_loss_ratio_pct": 36.46,
-        "net_combined_ratio_pct": 76.93,
+        "net_loss_ratio_pct": 37.15,
+        "net_combined_ratio_pct": 78.38,
         "annual_total_revenues": 685633832.92,
         "annual_total_expenses": 584889786.05,
         "annual_technical_result": 100744046.87
@@ -976,8 +976,8 @@
         "ceded_reinsurance_premium": 81250235.35,
         "retention_ratio_pct": 99.55,
         "net_market_share_pct": 11.828,
-        "net_loss_ratio_pct": 51.07,
-        "net_combined_ratio_pct": 75.38,
+        "net_loss_ratio_pct": 51.12,
+        "net_combined_ratio_pct": 75.45,
         "annual_technical_result": 4211899555.91
       },
       {
@@ -1002,8 +1002,8 @@
         "ceded_reinsurance_premium": 1208144523.53,
         "retention_ratio_pct": 89.08,
         "net_market_share_pct": 6.4785,
-        "net_loss_ratio_pct": 55.74,
-        "net_combined_ratio_pct": 81.14,
+        "net_loss_ratio_pct": 56.57,
+        "net_combined_ratio_pct": 82.35,
         "annual_technical_result": 1797900768.94
       },
       {
@@ -1015,8 +1015,8 @@
         "ceded_reinsurance_premium": 486666016.43,
         "retention_ratio_pct": 95.21,
         "net_market_share_pct": 6.357,
-        "net_loss_ratio_pct": 21.52,
-        "net_combined_ratio_pct": 55.56,
+        "net_loss_ratio_pct": 21.91,
+        "net_combined_ratio_pct": 56.57,
         "annual_technical_result": 4578684812.62
       },
       {
@@ -1041,8 +1041,8 @@
         "ceded_reinsurance_premium": 57412186.35,
         "retention_ratio_pct": 99.19,
         "net_market_share_pct": 4.6139,
-        "net_loss_ratio_pct": 16.77,
-        "net_combined_ratio_pct": 41.68,
+        "net_loss_ratio_pct": 16.86,
+        "net_combined_ratio_pct": 41.9,
         "annual_technical_result": 3271963594.52
       },
       {
@@ -1054,8 +1054,8 @@
         "ceded_reinsurance_premium": 27835031.95,
         "retention_ratio_pct": 99.56,
         "net_market_share_pct": 4.1666,
-        "net_loss_ratio_pct": 49.15,
-        "net_combined_ratio_pct": 227.95,
+        "net_loss_ratio_pct": 49.89,
+        "net_combined_ratio_pct": 231.38,
         "annual_technical_result": -1265741326.02
       },
       {
@@ -1067,8 +1067,8 @@
         "ceded_reinsurance_premium": 3601205310.28,
         "retention_ratio_pct": 62.66,
         "net_market_share_pct": 3.9743,
-        "net_loss_ratio_pct": 52.25,
-        "net_combined_ratio_pct": 82.81,
+        "net_loss_ratio_pct": 67.2,
+        "net_combined_ratio_pct": 106.5,
         "annual_technical_result": 1076647635.81
       },
       {
@@ -1080,8 +1080,8 @@
         "ceded_reinsurance_premium": 2472803769.24,
         "retention_ratio_pct": 69.68,
         "net_market_share_pct": 3.736,
-        "net_loss_ratio_pct": 44.6,
-        "net_combined_ratio_pct": 80.37,
+        "net_loss_ratio_pct": 45.99,
+        "net_combined_ratio_pct": 82.88,
         "annual_technical_result": 1064518187.36
       },
       {
@@ -1093,8 +1093,8 @@
         "ceded_reinsurance_premium": 338982336.23,
         "retention_ratio_pct": 94.27,
         "net_market_share_pct": 3.6668,
-        "net_loss_ratio_pct": 57.21,
-        "net_combined_ratio_pct": 80.62,
+        "net_loss_ratio_pct": 59.43,
+        "net_combined_ratio_pct": 83.75,
         "annual_technical_result": 1012509322.45
       },
       {
@@ -1106,8 +1106,8 @@
         "ceded_reinsurance_premium": 971380600.5,
         "retention_ratio_pct": 84.97,
         "net_market_share_pct": 3.611,
-        "net_loss_ratio_pct": 27.11,
-        "net_combined_ratio_pct": 76.84,
+        "net_loss_ratio_pct": 28.63,
+        "net_combined_ratio_pct": 81.14,
         "annual_technical_result": 1183322002.7
       },
       {
@@ -1119,8 +1119,8 @@
         "ceded_reinsurance_premium": 168598845.72,
         "retention_ratio_pct": 96.14,
         "net_market_share_pct": 2.7638,
-        "net_loss_ratio_pct": 62.01,
-        "net_combined_ratio_pct": 86.36,
+        "net_loss_ratio_pct": 62.54,
+        "net_combined_ratio_pct": 87.11,
         "annual_technical_result": 588562744.15
       },
       {
@@ -1197,8 +1197,8 @@
         "ceded_reinsurance_premium": 40136014.74,
         "retention_ratio_pct": 98.18,
         "net_market_share_pct": 1.4229,
-        "net_loss_ratio_pct": 35.89,
-        "net_combined_ratio_pct": 45.95,
+        "net_loss_ratio_pct": 35.91,
+        "net_combined_ratio_pct": 45.96,
         "annual_technical_result": 1114998699.48
       },
       {
@@ -1210,8 +1210,8 @@
         "ceded_reinsurance_premium": 125988295.08,
         "retention_ratio_pct": 94.49,
         "net_market_share_pct": 1.4202,
-        "net_loss_ratio_pct": 29.55,
-        "net_combined_ratio_pct": 74.01,
+        "net_loss_ratio_pct": 41.42,
+        "net_combined_ratio_pct": 103.73,
         "annual_technical_result": 300073985.76
       },
       {
@@ -1223,8 +1223,8 @@
         "ceded_reinsurance_premium": 1126252708.66,
         "retention_ratio_pct": 60.96,
         "net_market_share_pct": 1.1562,
-        "net_loss_ratio_pct": 29.2,
-        "net_combined_ratio_pct": 63.78,
+        "net_loss_ratio_pct": 32.82,
+        "net_combined_ratio_pct": 71.68,
         "annual_technical_result": 656823428.75
       },
       {
@@ -1249,8 +1249,8 @@
         "ceded_reinsurance_premium": 189993171.5,
         "retention_ratio_pct": 89.41,
         "net_market_share_pct": 1.0553,
-        "net_loss_ratio_pct": 23.03,
-        "net_combined_ratio_pct": 69.28,
+        "net_loss_ratio_pct": 23.05,
+        "net_combined_ratio_pct": 69.36,
         "annual_technical_result": 438473169.45
       },
       {
@@ -1262,8 +1262,8 @@
         "ceded_reinsurance_premium": 70203437.48,
         "retention_ratio_pct": 95.1,
         "net_market_share_pct": 0.8952,
-        "net_loss_ratio_pct": 15.83,
-        "net_combined_ratio_pct": 74.84,
+        "net_loss_ratio_pct": 16.94,
+        "net_combined_ratio_pct": 80.08,
         "annual_technical_result": 130037367.77
       },
       {
@@ -1327,8 +1327,8 @@
         "ceded_reinsurance_premium": 588977396.49,
         "retention_ratio_pct": 68.36,
         "net_market_share_pct": 0.8367,
-        "net_loss_ratio_pct": 46.48,
-        "net_combined_ratio_pct": 75.38,
+        "net_loss_ratio_pct": 48.88,
+        "net_combined_ratio_pct": 79.26,
         "annual_technical_result": 318886740.83
       },
       {
@@ -1340,8 +1340,8 @@
         "ceded_reinsurance_premium": 163753661.04,
         "retention_ratio_pct": 88.45,
         "net_market_share_pct": 0.8242,
-        "net_loss_ratio_pct": 16.51,
-        "net_combined_ratio_pct": 51.8,
+        "net_loss_ratio_pct": 16.95,
+        "net_combined_ratio_pct": 53.19,
         "annual_technical_result": 712499304.5
       },
       {
@@ -1353,8 +1353,8 @@
         "ceded_reinsurance_premium": 446861358.91,
         "retention_ratio_pct": 71.84,
         "net_market_share_pct": 0.7495,
-        "net_loss_ratio_pct": 32.8,
-        "net_combined_ratio_pct": 83.25,
+        "net_loss_ratio_pct": 37.13,
+        "net_combined_ratio_pct": 94.26,
         "annual_technical_result": 175314372.57
       },
       {
@@ -1366,8 +1366,8 @@
         "ceded_reinsurance_premium": 305223973.61,
         "retention_ratio_pct": 78.55,
         "net_market_share_pct": 0.7351,
-        "net_loss_ratio_pct": 26.0,
-        "net_combined_ratio_pct": 58.22,
+        "net_loss_ratio_pct": 35.58,
+        "net_combined_ratio_pct": 79.69,
         "annual_technical_result": 319340739.91
       },
       {
@@ -1379,8 +1379,8 @@
         "ceded_reinsurance_premium": 695389374.31,
         "retention_ratio_pct": 56.67,
         "net_market_share_pct": 0.598,
-        "net_loss_ratio_pct": 49.3,
-        "net_combined_ratio_pct": 85.64,
+        "net_loss_ratio_pct": 53.53,
+        "net_combined_ratio_pct": 92.99,
         "annual_technical_result": 137595393.23
       },
       {
@@ -1392,8 +1392,8 @@
         "ceded_reinsurance_premium": 72706273.57,
         "retention_ratio_pct": 92.03,
         "net_market_share_pct": 0.552,
-        "net_loss_ratio_pct": 33.73,
-        "net_combined_ratio_pct": 66.61,
+        "net_loss_ratio_pct": 35.15,
+        "net_combined_ratio_pct": 69.42,
         "annual_technical_result": 229774749.39
       },
       {
@@ -1405,8 +1405,8 @@
         "ceded_reinsurance_premium": 189827591.57,
         "retention_ratio_pct": 81.32,
         "net_market_share_pct": 0.5434,
-        "net_loss_ratio_pct": 19.31,
-        "net_combined_ratio_pct": 80.79,
+        "net_loss_ratio_pct": 19.94,
+        "net_combined_ratio_pct": 83.4,
         "annual_technical_result": 204610149.4
       },
       {
@@ -1431,8 +1431,8 @@
         "ceded_reinsurance_premium": 37455244.74,
         "retention_ratio_pct": 94.73,
         "net_market_share_pct": 0.4429,
-        "net_loss_ratio_pct": 45.23,
-        "net_combined_ratio_pct": 65.14,
+        "net_loss_ratio_pct": 45.65,
+        "net_combined_ratio_pct": 65.73,
         "annual_technical_result": 238191177.8
       },
       {
@@ -1444,8 +1444,8 @@
         "ceded_reinsurance_premium": 454699061.31,
         "retention_ratio_pct": 58.48,
         "net_market_share_pct": 0.4211,
-        "net_loss_ratio_pct": 34.35,
-        "net_combined_ratio_pct": 65.69,
+        "net_loss_ratio_pct": 40.78,
+        "net_combined_ratio_pct": 77.99,
         "annual_technical_result": 221058414.66
       },
       {
@@ -1457,8 +1457,8 @@
         "ceded_reinsurance_premium": 415746861.18,
         "retention_ratio_pct": 60.31,
         "net_market_share_pct": 0.4155,
-        "net_loss_ratio_pct": 47.22,
-        "net_combined_ratio_pct": 93.49,
+        "net_loss_ratio_pct": 52.2,
+        "net_combined_ratio_pct": 103.34,
         "annual_technical_result": 37047558.05
       },
       {
@@ -1470,8 +1470,8 @@
         "ceded_reinsurance_premium": 33205456.42,
         "retention_ratio_pct": 94.53,
         "net_market_share_pct": 0.3773,
-        "net_loss_ratio_pct": 54.64,
-        "net_combined_ratio_pct": 75.24,
+        "net_loss_ratio_pct": 54.69,
+        "net_combined_ratio_pct": 75.31,
         "annual_technical_result": 127439524.72
       },
       {
@@ -1483,8 +1483,8 @@
         "ceded_reinsurance_premium": 166191473.73,
         "retention_ratio_pct": 77.42,
         "net_market_share_pct": 0.3747,
-        "net_loss_ratio_pct": 46.14,
-        "net_combined_ratio_pct": 80.56,
+        "net_loss_ratio_pct": 48.37,
+        "net_combined_ratio_pct": 84.45,
         "annual_technical_result": 119388830.6
       },
       {
@@ -1522,8 +1522,8 @@
         "ceded_reinsurance_premium": 430022387.54,
         "retention_ratio_pct": 53.9,
         "net_market_share_pct": 0.3306,
-        "net_loss_ratio_pct": 43.46,
-        "net_combined_ratio_pct": 84.8,
+        "net_loss_ratio_pct": 54.13,
+        "net_combined_ratio_pct": 105.64,
         "annual_technical_result": 84392953.65
       },
       {
@@ -1548,8 +1548,8 @@
         "ceded_reinsurance_premium": 133839540.42,
         "retention_ratio_pct": 76.8,
         "net_market_share_pct": 0.2914,
-        "net_loss_ratio_pct": 36.46,
-        "net_combined_ratio_pct": 76.93,
+        "net_loss_ratio_pct": 37.15,
+        "net_combined_ratio_pct": 78.38,
         "annual_technical_result": 100744046.87
       },
       {
@@ -1561,8 +1561,8 @@
         "ceded_reinsurance_premium": 781742310.41,
         "retention_ratio_pct": 35.58,
         "net_market_share_pct": 0.2839,
-        "net_loss_ratio_pct": 30.41,
-        "net_combined_ratio_pct": 63.12,
+        "net_loss_ratio_pct": 59.35,
+        "net_combined_ratio_pct": 123.18,
         "annual_technical_result": 150107665.06
       },
       {
@@ -1600,8 +1600,8 @@
         "ceded_reinsurance_premium": 273267225.05,
         "retention_ratio_pct": 58.9,
         "net_market_share_pct": 0.2576,
-        "net_loss_ratio_pct": 50.35,
-        "net_combined_ratio_pct": 80.16,
+        "net_loss_ratio_pct": 72.07,
+        "net_combined_ratio_pct": 114.73,
         "annual_technical_result": 67113116.36
       },
       {
@@ -1613,8 +1613,8 @@
         "ceded_reinsurance_premium": 117080809.11,
         "retention_ratio_pct": 75.93,
         "net_market_share_pct": 0.2428,
-        "net_loss_ratio_pct": 34.84,
-        "net_combined_ratio_pct": 77.46,
+        "net_loss_ratio_pct": 37.75,
+        "net_combined_ratio_pct": 83.92,
         "annual_technical_result": 76052021.07
       }
     ],
@@ -2447,81 +2447,81 @@
       },
       {
         "rank": 38,
+        "coenti": "37052",
+        "entity_name": "BTG PACTUAL RESSEGURADORA S.A.",
+        "equity": 795267211.88
+      },
+      {
+        "rank": 39,
         "coenti": "05908",
         "entity_name": "GENERALI BRASIL SEGUROS S.A.",
         "equity": 752644650.02
       },
       {
-        "rank": 39,
+        "rank": 40,
         "coenti": "05665",
         "entity_name": "MAPFRE VIDA S.A.",
         "equity": 697748008.63
       },
       {
-        "rank": 40,
+        "rank": 41,
         "coenti": "04669",
         "entity_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
         "equity": 686350230.3
       },
       {
-        "rank": 41,
+        "rank": 42,
         "coenti": "33294",
         "entity_name": "MAPFRE RE DO BRASIL COMPANHIA DE RESSEGUROS",
         "equity": 664289349.9
       },
       {
-        "rank": 42,
+        "rank": 43,
         "coenti": "23566",
         "entity_name": "BRADESCO CAPITALIZAÇÃO S.A.",
         "equity": 652520978.55
       },
       {
-        "rank": 43,
+        "rank": 44,
         "coenti": "02852",
         "entity_name": "AXA SEGUROS S.A.",
         "equity": 602177439.62
       },
       {
-        "rank": 44,
+        "rank": 45,
         "coenti": "03654",
         "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
         "equity": 584936466.36
       },
       {
-        "rank": 45,
+        "rank": 46,
         "coenti": "06564",
         "entity_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
         "equity": 558573782.27
       },
       {
-        "rank": 46,
+        "rank": 47,
         "coenti": "38270",
         "entity_name": "SWISS RE BRASIL RESSEGUROS S/A",
         "equity": 554741184.98
       },
       {
-        "rank": 47,
+        "rank": 48,
         "coenti": "34819",
         "entity_name": "AUSTRAL RESSEGURADORA S.A.",
         "equity": 538919863.25
       },
       {
-        "rank": 48,
+        "rank": 49,
         "coenti": "04251",
         "entity_name": "CAPEMISA SEGURADORA DE VIDA E PREVIDÊNCIA S/A",
         "equity": 518073217.0
       },
       {
-        "rank": 49,
+        "rank": 50,
         "coenti": "38873",
         "entity_name": "JUNTO RESSEGUROS S.A.",
         "equity": 492282700.26
-      },
-      {
-        "rank": 50,
-        "coenti": "03069",
-        "entity_name": "POTTENCIAL SEGURADORA S.A.",
-        "equity": 491719920.95
       }
     ],
     "net_income": [
@@ -2749,81 +2749,81 @@
       },
       {
         "rank": 38,
+        "coenti": "37052",
+        "entity_name": "BTG PACTUAL RESSEGURADORA S.A.",
+        "net_income": 136309348.61
+      },
+      {
+        "rank": 39,
         "coenti": "06548",
         "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
         "net_income": 121387833.47
       },
       {
-        "rank": 39,
+        "rank": 40,
         "coenti": "06211",
         "entity_name": "ALIANÇA DO BRASIL SEGUROS S.A",
         "net_income": 113120324.71
       },
       {
-        "rank": 40,
+        "rank": 41,
         "coenti": "08737",
         "entity_name": "AIG SEGUROS BRASIL S.A.",
         "net_income": 109456240.77
       },
       {
-        "rank": 41,
+        "rank": 42,
         "coenti": "38253",
         "entity_name": "CHUBB RESSEGURADORA BRASIL S.A.",
         "net_income": 104204972.06
       },
       {
-        "rank": 42,
+        "rank": 43,
         "coenti": "38873",
         "entity_name": "JUNTO RESSEGUROS S.A.",
         "net_income": 101448491.83
       },
       {
-        "rank": 43,
+        "rank": 44,
         "coenti": "04952",
         "entity_name": "SUHAI SEGURADORA S.A.",
         "net_income": 99121213.99
       },
       {
-        "rank": 44,
+        "rank": 45,
         "coenti": "02933",
         "entity_name": "CARDIF DO BRASIL SEGUROS E GARANTIAS S.A.",
         "net_income": 96166140.69
       },
       {
-        "rank": 45,
+        "rank": 46,
         "coenti": "06301",
         "entity_name": "RIO GRANDE SEGUROS E PREVIDÊNCIA S.A.",
         "net_income": 96135625.37
       },
       {
-        "rank": 46,
+        "rank": 47,
         "coenti": "01589",
         "entity_name": "SANTANDER AUTO S.A.",
         "net_income": 94425068.66
       },
       {
-        "rank": 47,
+        "rank": 48,
         "coenti": "06513",
         "entity_name": "CHUBB SEGUROS BRASIL S.A.",
         "net_income": 89928072.33
       },
       {
-        "rank": 48,
+        "rank": 49,
         "coenti": "05355",
         "entity_name": "AZUL COMPANHIA DE SEGUROS GERAIS",
         "net_income": 87183360.13
       },
       {
-        "rank": 49,
+        "rank": 50,
         "coenti": "25585",
         "entity_name": "CNP CAPITALIZAÇÃO S/A",
         "net_income": 70502225.46
-      },
-      {
-        "rank": 50,
-        "coenti": "03263",
-        "entity_name": "PIER SEGURADORA S.A.",
-        "net_income": 69537906.02
       }
     ],
     "solvency_pla": [
@@ -3061,6 +3061,14 @@
       },
       {
         "rank": 30,
+        "coenti": "37052",
+        "entity_name": "BTG PACTUAL RESSEGURADORA S.A.",
+        "pla": 817695461.53,
+        "cmr": 122206610.35,
+        "solvency_ratio": 6.6911
+      },
+      {
+        "rank": 31,
         "coenti": "17400",
         "entity_name": "EVIDENCE PREVIDÊNCIA S.A.",
         "pla": 773398572.15,
@@ -3068,7 +3076,7 @@
         "solvency_ratio": 4.2082
       },
       {
-        "rank": 31,
+        "rank": 32,
         "coenti": "03654",
         "entity_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
         "pla": 742617674.03,
@@ -3076,7 +3084,7 @@
         "solvency_ratio": 2.0461
       },
       {
-        "rank": 32,
+        "rank": 33,
         "coenti": "08737",
         "entity_name": "AIG SEGUROS BRASIL S.A.",
         "pla": 732005786.2,
@@ -3084,7 +3092,7 @@
         "solvency_ratio": 5.0633
       },
       {
-        "rank": 33,
+        "rank": 34,
         "coenti": "33294",
         "entity_name": "MAPFRE RE DO BRASIL COMPANHIA DE RESSEGUROS",
         "pla": 714005662.23,
@@ -3092,7 +3100,7 @@
         "solvency_ratio": 3.2154
       },
       {
-        "rank": 34,
+        "rank": 35,
         "coenti": "20141",
         "entity_name": "BRASILCAP CAPITALIZAÇÃO S.A.",
         "pla": 699036125.34,
@@ -3100,7 +3108,7 @@
         "solvency_ratio": 3.3499
       },
       {
-        "rank": 35,
+        "rank": 36,
         "coenti": "06548",
         "entity_name": "CARDIF DO BRASIL VIDA E PREVIDÊNCIA S/A",
         "pla": 690640588.09,
@@ -3108,7 +3116,7 @@
         "solvency_ratio": 1.3687
       },
       {
-        "rank": 36,
+        "rank": 37,
         "coenti": "06653",
         "entity_name": "TOO SEGUROS S.A.",
         "pla": 678580660.28,
@@ -3116,7 +3124,7 @@
         "solvency_ratio": 2.5921
       },
       {
-        "rank": 37,
+        "rank": 38,
         "coenti": "05991",
         "entity_name": "SWISS RE CORPORATE SOLUTIONS BRASIL SEGUROS S.A.",
         "pla": 609474905.82,
@@ -3124,7 +3132,7 @@
         "solvency_ratio": 4.6944
       },
       {
-        "rank": 38,
+        "rank": 39,
         "coenti": "06564",
         "entity_name": "ZURICH SANTANDER BRASIL SEGUROS S.A.",
         "pla": 600670353.29,
@@ -3132,7 +3140,7 @@
         "solvency_ratio": 3.084
       },
       {
-        "rank": 39,
+        "rank": 40,
         "coenti": "38270",
         "entity_name": "SWISS RE BRASIL RESSEGUROS S/A",
         "pla": 581533843.38,
@@ -3140,7 +3148,7 @@
         "solvency_ratio": 4.0494
       },
       {
-        "rank": 40,
+        "rank": 41,
         "coenti": "04669",
         "entity_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
         "pla": 573907553.81,
@@ -3148,7 +3156,7 @@
         "solvency_ratio": 1.6479
       },
       {
-        "rank": 41,
+        "rank": 42,
         "coenti": "34819",
         "entity_name": "AUSTRAL RESSEGURADORA S.A.",
         "pla": 548808274.88,
@@ -3156,7 +3164,7 @@
         "solvency_ratio": 1.5721
       },
       {
-        "rank": 42,
+        "rank": 43,
         "coenti": "05908",
         "entity_name": "GENERALI BRASIL SEGUROS S.A.",
         "pla": 541856023.8,
@@ -3164,7 +3172,7 @@
         "solvency_ratio": 2.4574
       },
       {
-        "rank": 43,
+        "rank": 44,
         "coenti": "05665",
         "entity_name": "MAPFRE VIDA S.A.",
         "pla": 531786561.53,
@@ -3172,7 +3180,7 @@
         "solvency_ratio": 3.1188
       },
       {
-        "rank": 44,
+        "rank": 45,
         "coenti": "04952",
         "entity_name": "SUHAI SEGURADORA S.A.",
         "pla": 521257542.45,
@@ -3180,7 +3188,7 @@
         "solvency_ratio": 1.4704
       },
       {
-        "rank": 45,
+        "rank": 46,
         "coenti": "38873",
         "entity_name": "JUNTO RESSEGUROS S.A.",
         "pla": 492115064.78,
@@ -3188,7 +3196,7 @@
         "solvency_ratio": 8.2019
       },
       {
-        "rank": 46,
+        "rank": 47,
         "coenti": "03069",
         "entity_name": "POTTENCIAL SEGURADORA S.A.",
         "pla": 490305485.37,
@@ -3196,7 +3204,7 @@
         "solvency_ratio": 1.7115
       },
       {
-        "rank": 47,
+        "rank": 48,
         "coenti": "04251",
         "entity_name": "CAPEMISA SEGURADORA DE VIDA E PREVIDÊNCIA S/A",
         "pla": 478746246.25,
@@ -3204,7 +3212,7 @@
         "solvency_ratio": 4.7464
       },
       {
-        "rank": 48,
+        "rank": 49,
         "coenti": "06947",
         "entity_name": "UNIMED SEGURADORA S.A.",
         "pla": 472381167.71,
@@ -3212,20 +3220,12 @@
         "solvency_ratio": 2.1719
       },
       {
-        "rank": 49,
+        "rank": 50,
         "coenti": "02933",
         "entity_name": "CARDIF DO BRASIL SEGUROS E GARANTIAS S.A.",
         "pla": 461905154.17,
         "cmr": 282816648.54,
         "solvency_ratio": 1.6332
-      },
-      {
-        "rank": 50,
-        "coenti": "09938",
-        "entity_name": "SAFRA VIDA E PREVIDÊNCIA S.A.",
-        "pla": 447820054.43,
-        "cmr": 168117967.11,
-        "solvency_ratio": 2.6637
       }
     ]
   },
@@ -3236,20 +3236,20 @@
         "group_id": "SUSEP_01225",
         "group_name": "INDEPENDENTE",
         "entity_count": 47,
-        "annual_issued_premium": 33406327309.1,
-        "retained_issued_premium": 26566157383.03,
+        "annual_issued_premium": 33406333362.37,
+        "retained_issued_premium": 26566163436.3,
         "ceded_reinsurance_premium": 6840058049.72,
         "retention_ratio_pct": 79.52,
-        "net_earned_premium": 18412878183.04,
-        "net_incurred_claims": 7294094209.11,
+        "net_earned_premium": 16131396612.36,
+        "net_incurred_claims": 7294114917.48,
         "market_share_pct": 19.1666,
-        "net_market_share_pct": 17.4688,
+        "net_market_share_pct": 17.4687,
         "loss_ratio_pct": 49.55,
-        "net_loss_ratio_pct": 39.61,
-        "net_combined_ratio_pct": 86.56,
-        "annual_total_revenues": 29617386192.95,
-        "annual_total_expenses": 27141967523.32,
-        "annual_technical_result": 2475418669.62
+        "net_loss_ratio_pct": 45.22,
+        "net_combined_ratio_pct": 98.8,
+        "annual_total_revenues": 29617371537.85,
+        "annual_total_expenses": 27141921813.96,
+        "annual_technical_result": 2475449723.88
       },
       {
         "rank": 2,
@@ -3257,19 +3257,19 @@
         "group_name": "OUTROS GRUPOS",
         "entity_count": 88,
         "annual_issued_premium": 26690682743.06,
-        "retained_issued_premium": 20813569300.84,
-        "ceded_reinsurance_premium": 5877345020.18,
+        "retained_issued_premium": 20813759006.87,
+        "ceded_reinsurance_premium": 5877155314.15,
         "retention_ratio_pct": 77.98,
-        "net_earned_premium": 19441968456.9,
-        "net_incurred_claims": 4865754036.85,
+        "net_earned_premium": 17883632597.9,
+        "net_incurred_claims": 4865767764.64,
         "market_share_pct": 15.3136,
-        "net_market_share_pct": 13.6861,
+        "net_market_share_pct": 13.6862,
         "loss_ratio_pct": 32.18,
-        "net_loss_ratio_pct": 25.03,
-        "net_combined_ratio_pct": 66.91,
+        "net_loss_ratio_pct": 27.21,
+        "net_combined_ratio_pct": 72.74,
         "annual_total_revenues": 28144657030.68,
-        "annual_total_expenses": 21711053172.01,
-        "annual_technical_result": 6433603858.67
+        "annual_total_expenses": 21710877193.77,
+        "annual_technical_result": 6433779836.91
       },
       {
         "rank": 3,
@@ -3280,13 +3280,13 @@
         "retained_issued_premium": 18146829208.18,
         "ceded_reinsurance_premium": 84113757.24,
         "retention_ratio_pct": 99.54,
-        "net_earned_premium": 17279587773.96,
+        "net_earned_premium": 17263416018.42,
         "net_incurred_claims": 8791310347.52,
         "market_share_pct": 10.4599,
         "net_market_share_pct": 11.9326,
         "loss_ratio_pct": 50.92,
-        "net_loss_ratio_pct": 50.88,
-        "net_combined_ratio_pct": 75.23,
+        "net_loss_ratio_pct": 50.92,
+        "net_combined_ratio_pct": 75.3,
         "annual_total_revenues": 17435809922.56,
         "annual_total_expenses": 13155362451.5,
         "annual_technical_result": 4280447471.06
@@ -3300,7 +3300,7 @@
         "retained_issued_premium": 18115828515.0,
         "ceded_reinsurance_premium": 32315065.79,
         "retention_ratio_pct": 99.82,
-        "net_earned_premium": 11152582077.42,
+        "net_earned_premium": 11152605180.24,
         "net_incurred_claims": 5090441133.1,
         "market_share_pct": 10.4124,
         "net_market_share_pct": 11.9122,
@@ -3320,13 +3320,13 @@
         "retained_issued_premium": 10140122537.69,
         "ceded_reinsurance_premium": 1524354473.33,
         "retention_ratio_pct": 86.93,
-        "net_earned_premium": 9869000560.88,
+        "net_earned_premium": 9488930308.98,
         "net_incurred_claims": 5794328872.94,
         "market_share_pct": 6.6924,
         "net_market_share_pct": 6.6677,
         "loss_ratio_pct": 56.67,
-        "net_loss_ratio_pct": 58.71,
-        "net_combined_ratio_pct": 83.07,
+        "net_loss_ratio_pct": 61.06,
+        "net_combined_ratio_pct": 86.4,
         "annual_total_revenues": 11787231408.93,
         "annual_total_expenses": 10116887727.89,
         "annual_technical_result": 1670343681.04
@@ -3340,13 +3340,13 @@
         "retained_issued_premium": 10507134230.63,
         "ceded_reinsurance_premium": 559372290.0,
         "retention_ratio_pct": 94.95,
-        "net_earned_premium": 10992050016.47,
+        "net_earned_premium": 10780266155.86,
         "net_incurred_claims": 2449513580.5,
         "market_share_pct": 6.3493,
         "net_market_share_pct": 6.909,
         "loss_ratio_pct": 22.56,
-        "net_loss_ratio_pct": 22.28,
-        "net_combined_ratio_pct": 56.26,
+        "net_loss_ratio_pct": 22.72,
+        "net_combined_ratio_pct": 57.36,
         "annual_total_revenues": 11806124648.13,
         "annual_total_expenses": 6997665086.12,
         "annual_technical_result": 4808459562.01
@@ -3360,13 +3360,13 @@
         "retained_issued_premium": 9852320797.2,
         "ceded_reinsurance_premium": 1208144523.53,
         "retention_ratio_pct": 89.08,
-        "net_earned_premium": 9531106322.02,
+        "net_earned_premium": 9390919808.41,
         "net_incurred_claims": 5312350748.16,
         "market_share_pct": 6.3459,
         "net_market_share_pct": 6.4785,
         "loss_ratio_pct": 52.25,
-        "net_loss_ratio_pct": 55.74,
-        "net_combined_ratio_pct": 81.14,
+        "net_loss_ratio_pct": 56.57,
+        "net_combined_ratio_pct": 82.35,
         "annual_total_revenues": 11261389571.94,
         "annual_total_expenses": 9463488803.0,
         "annual_technical_result": 1797900768.94
@@ -3380,13 +3380,13 @@
         "retained_issued_premium": 6302647170.39,
         "ceded_reinsurance_premium": 2506253750.28,
         "retention_ratio_pct": 71.55,
-        "net_earned_premium": 5936463413.47,
+        "net_earned_premium": 5771596253.23,
         "net_incurred_claims": 2699457854.37,
         "market_share_pct": 5.054,
         "net_market_share_pct": 4.1443,
         "loss_ratio_pct": 46.16,
-        "net_loss_ratio_pct": 45.47,
-        "net_combined_ratio_pct": 80.15,
+        "net_loss_ratio_pct": 46.77,
+        "net_combined_ratio_pct": 82.44,
         "annual_total_revenues": 9291116816.76,
         "annual_total_expenses": 8112626491.68,
         "annual_technical_result": 1178490325.08
@@ -3400,13 +3400,13 @@
         "retained_issued_premium": 7430733486.96,
         "ceded_reinsurance_premium": 69860321.76,
         "retention_ratio_pct": 99.07,
-        "net_earned_premium": 6017306420.43,
+        "net_earned_premium": 5988857622.48,
         "net_incurred_claims": 1088544942.44,
         "market_share_pct": 4.3034,
         "net_market_share_pct": 4.8861,
         "loss_ratio_pct": 18.25,
-        "net_loss_ratio_pct": 18.09,
-        "net_combined_ratio_pct": 42.48,
+        "net_loss_ratio_pct": 18.18,
+        "net_combined_ratio_pct": 42.68,
         "annual_total_revenues": 6076755530.8,
         "annual_total_expenses": 2615409806.14,
         "annual_technical_result": 3461345724.66
@@ -3420,13 +3420,13 @@
         "retained_issued_premium": 5491500389.94,
         "ceded_reinsurance_premium": 971380600.5,
         "retention_ratio_pct": 84.97,
-        "net_earned_premium": 5108926344.22,
+        "net_earned_premium": 4838263573.06,
         "net_incurred_claims": 1384982680.95,
         "market_share_pct": 3.708,
         "net_market_share_pct": 3.611,
         "loss_ratio_pct": 28.67,
-        "net_loss_ratio_pct": 27.11,
-        "net_combined_ratio_pct": 76.88,
+        "net_loss_ratio_pct": 28.63,
+        "net_combined_ratio_pct": 81.18,
         "annual_total_revenues": 6293552954.45,
         "annual_total_expenses": 5112397681.3,
         "annual_technical_result": 1181155273.15
@@ -3460,7 +3460,7 @@
         "retained_issued_premium": 4677711037.29,
         "ceded_reinsurance_premium": 40136014.74,
         "retention_ratio_pct": 99.15,
-        "net_earned_premium": 5127085958.38,
+        "net_earned_premium": 5126385607.89,
         "net_incurred_claims": 1325225847.0,
         "market_share_pct": 2.7068,
         "net_market_share_pct": 3.0759,
@@ -3500,13 +3500,13 @@
         "retained_issued_premium": 909385669.51,
         "ceded_reinsurance_premium": 695389374.31,
         "retention_ratio_pct": 56.67,
-        "net_earned_premium": 957947059.76,
+        "net_earned_premium": 882239791.81,
         "net_incurred_claims": 472254815.55,
         "market_share_pct": 0.9207,
         "net_market_share_pct": 0.598,
         "loss_ratio_pct": 54.26,
-        "net_loss_ratio_pct": 49.3,
-        "net_combined_ratio_pct": 85.64,
+        "net_loss_ratio_pct": 53.53,
+        "net_combined_ratio_pct": 92.99,
         "annual_total_revenues": 1953107653.27,
         "annual_total_expenses": 1815512260.04,
         "annual_technical_result": 137595393.23
@@ -3520,13 +3520,13 @@
         "retained_issued_premium": 365594914.54,
         "ceded_reinsurance_premium": 756896541.34,
         "retention_ratio_pct": 32.57,
-        "net_earned_premium": 344384138.67,
+        "net_earned_premium": 164431306.85,
         "net_incurred_claims": 131399797.96,
         "market_share_pct": 0.644,
         "net_market_share_pct": 0.2404,
         "loss_ratio_pct": 43.66,
-        "net_loss_ratio_pct": 38.16,
-        "net_combined_ratio_pct": 76.68,
+        "net_loss_ratio_pct": 79.91,
+        "net_combined_ratio_pct": 160.59,
         "annual_total_revenues": 1415282848.21,
         "annual_total_expenses": 1334959501.96,
         "annual_technical_result": 80323346.25
@@ -3540,13 +3540,13 @@
         "retained_issued_premium": 826433755.94,
         "ceded_reinsurance_premium": 189827591.57,
         "retention_ratio_pct": 81.32,
-        "net_earned_premium": 1064967692.74,
+        "net_earned_premium": 1031598268.77,
         "net_incurred_claims": 205677193.58,
         "market_share_pct": 0.5831,
         "net_market_share_pct": 0.5434,
         "loss_ratio_pct": 24.21,
-        "net_loss_ratio_pct": 19.31,
-        "net_combined_ratio_pct": 80.79,
+        "net_loss_ratio_pct": 19.94,
+        "net_combined_ratio_pct": 83.4,
         "annual_total_revenues": 1356944319.53,
         "annual_total_expenses": 1152334170.13,
         "annual_technical_result": 204610149.4
@@ -3560,13 +3560,13 @@
         "retained_issued_premium": 753756102.58,
         "ceded_reinsurance_premium": 59301707.81,
         "retention_ratio_pct": 92.71,
-        "net_earned_premium": 751924397.97,
+        "net_earned_premium": 732883690.79,
         "net_incurred_claims": 333883245.55,
         "market_share_pct": 0.4665,
         "net_market_share_pct": 0.4956,
         "loss_ratio_pct": 45.44,
-        "net_loss_ratio_pct": 44.4,
-        "net_combined_ratio_pct": 65.15,
+        "net_loss_ratio_pct": 45.56,
+        "net_combined_ratio_pct": 66.84,
         "annual_total_revenues": 821404111.08,
         "annual_total_expenses": 559357110.24,
         "annual_technical_result": 262047000.84
@@ -3600,13 +3600,13 @@
         "retained_issued_premium": 720838128.18,
         "ceded_reinsurance_premium": 3881329.95,
         "retention_ratio_pct": 99.46,
-        "net_earned_premium": 588399096.05,
+        "net_earned_premium": 587277516.44,
         "net_incurred_claims": 37846059.83,
         "market_share_pct": 0.4158,
         "net_market_share_pct": 0.474,
         "loss_ratio_pct": 6.33,
-        "net_loss_ratio_pct": 6.43,
-        "net_combined_ratio_pct": 32.46,
+        "net_loss_ratio_pct": 6.44,
+        "net_combined_ratio_pct": 32.52,
         "annual_total_revenues": 595785367.45,
         "annual_total_expenses": 198353272.0,
         "annual_technical_result": 397432095.45
@@ -3620,13 +3620,13 @@
         "retained_issued_premium": 334614110.19,
         "ceded_reinsurance_premium": 323318952.94,
         "retention_ratio_pct": 50.86,
-        "net_earned_premium": 266741500.66,
+        "net_earned_premium": 60935614.07,
         "net_incurred_claims": 6637368.25,
         "market_share_pct": 0.3775,
         "net_market_share_pct": 0.22,
         "loss_ratio_pct": -19.93,
-        "net_loss_ratio_pct": 2.49,
-        "net_combined_ratio_pct": 47.2,
+        "net_loss_ratio_pct": 10.89,
+        "net_combined_ratio_pct": 206.62,
         "annual_total_revenues": 410353232.45,
         "annual_total_expenses": 269515980.22,
         "annual_technical_result": 140837252.23
@@ -3640,13 +3640,13 @@
         "retained_issued_premium": 443095110.69,
         "ceded_reinsurance_premium": 133839540.42,
         "retention_ratio_pct": 76.8,
-        "net_earned_premium": 436606883.39,
+        "net_earned_premium": 428508791.1,
         "net_incurred_claims": 159169750.83,
         "market_share_pct": 0.331,
         "net_market_share_pct": 0.2914,
         "loss_ratio_pct": 46.79,
-        "net_loss_ratio_pct": 36.46,
-        "net_combined_ratio_pct": 76.93,
+        "net_loss_ratio_pct": 37.15,
+        "net_combined_ratio_pct": 78.38,
         "annual_total_revenues": 685633832.92,
         "annual_total_expenses": 584889786.05,
         "annual_technical_result": 100744046.87
@@ -3700,13 +3700,13 @@
         "retained_issued_premium": 121180312.83,
         "ceded_reinsurance_premium": 126855172.43,
         "retention_ratio_pct": 48.86,
-        "net_earned_premium": 109552197.18,
+        "net_earned_premium": 59934515.0,
         "net_incurred_claims": 49456592.71,
         "market_share_pct": 0.1423,
         "net_market_share_pct": 0.0797,
         "loss_ratio_pct": 159.97,
-        "net_loss_ratio_pct": 45.14,
-        "net_combined_ratio_pct": 72.06,
+        "net_loss_ratio_pct": 82.52,
+        "net_combined_ratio_pct": 131.71,
         "annual_total_revenues": 513663555.39,
         "annual_total_expenses": 483049243.4,
         "annual_technical_result": 30614311.99
@@ -3720,13 +3720,13 @@
         "retained_issued_premium": 167182062.61,
         "ceded_reinsurance_premium": 284703.63,
         "retention_ratio_pct": 99.83,
-        "net_earned_premium": 341668363.97,
+        "net_earned_premium": 341626806.83,
         "net_incurred_claims": 175838974.13,
         "market_share_pct": 0.0961,
         "net_market_share_pct": 0.1099,
         "loss_ratio_pct": 51.13,
-        "net_loss_ratio_pct": 51.46,
-        "net_combined_ratio_pct": 85.98,
+        "net_loss_ratio_pct": 51.47,
+        "net_combined_ratio_pct": 85.99,
         "annual_total_revenues": 352982752.57,
         "annual_total_expenses": 305078033.63,
         "annual_technical_result": 47904718.94
@@ -3760,13 +3760,13 @@
         "retained_issued_premium": 35808015.85,
         "ceded_reinsurance_premium": 60692240.52,
         "retention_ratio_pct": 37.11,
-        "net_earned_premium": 39552920.79,
+        "net_earned_premium": 7209278.46,
         "net_incurred_claims": 8895267.34,
         "market_share_pct": 0.0554,
         "net_market_share_pct": 0.0235,
         "loss_ratio_pct": 121.8,
-        "net_loss_ratio_pct": 22.49,
-        "net_combined_ratio_pct": 55.06,
+        "net_loss_ratio_pct": 123.39,
+        "net_combined_ratio_pct": 302.09,
         "annual_total_revenues": 235340640.76,
         "annual_total_expenses": 217565952.48,
         "annual_technical_result": 17774688.28
@@ -3775,18 +3775,18 @@
         "rank": 28,
         "group_id": "SUSEP_01201",
         "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
+        "entity_count": 4,
         "annual_issued_premium": 65384571.93,
         "retained_issued_premium": 9692375.11,
         "ceded_reinsurance_premium": 55692196.82,
         "retention_ratio_pct": 14.82,
-        "net_earned_premium": 16198913.1,
+        "net_earned_premium": 12027896.63,
         "net_incurred_claims": -290.95,
         "market_share_pct": 0.0375,
         "net_market_share_pct": 0.0064,
         "loss_ratio_pct": -3.18,
         "net_loss_ratio_pct": -0.0,
-        "net_combined_ratio_pct": 86.24,
+        "net_combined_ratio_pct": 116.14,
         "annual_total_revenues": 75393814.59,
         "annual_total_expenses": 73164463.53,
         "annual_technical_result": 2229351.06
@@ -3820,13 +3820,13 @@
         "retained_issued_premium": 41873210.49,
         "ceded_reinsurance_premium": 3504096.46,
         "retention_ratio_pct": 92.28,
-        "net_earned_premium": 37007715.61,
+        "net_earned_premium": 36771513.35,
         "net_incurred_claims": 11832934.7,
         "market_share_pct": 0.026,
         "net_market_share_pct": 0.0275,
         "loss_ratio_pct": 34.29,
-        "net_loss_ratio_pct": 31.97,
-        "net_combined_ratio_pct": 66.52,
+        "net_loss_ratio_pct": 32.18,
+        "net_combined_ratio_pct": 66.95,
         "annual_total_revenues": 42629387.48,
         "annual_total_expenses": 30238731.96,
         "annual_technical_result": 12390655.52
@@ -3858,28 +3858,28 @@
         "group_id": "SUSEP_01225",
         "group_name": "INDEPENDENTE",
         "entity_count": 47,
-        "retained_issued_premium": 26566157383.03,
-        "annual_issued_premium": 33406327309.1,
+        "retained_issued_premium": 26566163436.3,
+        "annual_issued_premium": 33406333362.37,
         "ceded_reinsurance_premium": 6840058049.72,
         "retention_ratio_pct": 79.52,
-        "net_market_share_pct": 17.4688,
-        "net_loss_ratio_pct": 39.61,
-        "net_combined_ratio_pct": 86.56,
-        "annual_technical_result": 2475418669.62
+        "net_market_share_pct": 17.4687,
+        "net_loss_ratio_pct": 45.22,
+        "net_combined_ratio_pct": 98.8,
+        "annual_technical_result": 2475449723.88
       },
       {
         "rank": 2,
         "group_id": "SUSEP_99999",
         "group_name": "OUTROS GRUPOS",
         "entity_count": 88,
-        "retained_issued_premium": 20813569300.84,
+        "retained_issued_premium": 20813759006.87,
         "annual_issued_premium": 26690682743.06,
-        "ceded_reinsurance_premium": 5877345020.18,
+        "ceded_reinsurance_premium": 5877155314.15,
         "retention_ratio_pct": 77.98,
-        "net_market_share_pct": 13.6861,
-        "net_loss_ratio_pct": 25.03,
-        "net_combined_ratio_pct": 66.91,
-        "annual_technical_result": 6433603858.67
+        "net_market_share_pct": 13.6862,
+        "net_loss_ratio_pct": 27.21,
+        "net_combined_ratio_pct": 72.74,
+        "annual_technical_result": 6433779836.91
       },
       {
         "rank": 3,
@@ -3891,8 +3891,8 @@
         "ceded_reinsurance_premium": 84113757.24,
         "retention_ratio_pct": 99.54,
         "net_market_share_pct": 11.9326,
-        "net_loss_ratio_pct": 50.88,
-        "net_combined_ratio_pct": 75.23,
+        "net_loss_ratio_pct": 50.92,
+        "net_combined_ratio_pct": 75.3,
         "annual_technical_result": 4280447471.06
       },
       {
@@ -3919,8 +3919,8 @@
         "ceded_reinsurance_premium": 559372290.0,
         "retention_ratio_pct": 94.95,
         "net_market_share_pct": 6.909,
-        "net_loss_ratio_pct": 22.28,
-        "net_combined_ratio_pct": 56.26,
+        "net_loss_ratio_pct": 22.72,
+        "net_combined_ratio_pct": 57.36,
         "annual_technical_result": 4808459562.01
       },
       {
@@ -3933,8 +3933,8 @@
         "ceded_reinsurance_premium": 1524354473.33,
         "retention_ratio_pct": 86.93,
         "net_market_share_pct": 6.6677,
-        "net_loss_ratio_pct": 58.71,
-        "net_combined_ratio_pct": 83.07,
+        "net_loss_ratio_pct": 61.06,
+        "net_combined_ratio_pct": 86.4,
         "annual_technical_result": 1670343681.04
       },
       {
@@ -3947,8 +3947,8 @@
         "ceded_reinsurance_premium": 1208144523.53,
         "retention_ratio_pct": 89.08,
         "net_market_share_pct": 6.4785,
-        "net_loss_ratio_pct": 55.74,
-        "net_combined_ratio_pct": 81.14,
+        "net_loss_ratio_pct": 56.57,
+        "net_combined_ratio_pct": 82.35,
         "annual_technical_result": 1797900768.94
       },
       {
@@ -3961,8 +3961,8 @@
         "ceded_reinsurance_premium": 69860321.76,
         "retention_ratio_pct": 99.07,
         "net_market_share_pct": 4.8861,
-        "net_loss_ratio_pct": 18.09,
-        "net_combined_ratio_pct": 42.48,
+        "net_loss_ratio_pct": 18.18,
+        "net_combined_ratio_pct": 42.68,
         "annual_technical_result": 3461345724.66
       },
       {
@@ -3975,8 +3975,8 @@
         "ceded_reinsurance_premium": 2506253750.28,
         "retention_ratio_pct": 71.55,
         "net_market_share_pct": 4.1443,
-        "net_loss_ratio_pct": 45.47,
-        "net_combined_ratio_pct": 80.15,
+        "net_loss_ratio_pct": 46.77,
+        "net_combined_ratio_pct": 82.44,
         "annual_technical_result": 1178490325.08
       },
       {
@@ -3989,8 +3989,8 @@
         "ceded_reinsurance_premium": 971380600.5,
         "retention_ratio_pct": 84.97,
         "net_market_share_pct": 3.611,
-        "net_loss_ratio_pct": 27.11,
-        "net_combined_ratio_pct": 76.88,
+        "net_loss_ratio_pct": 28.63,
+        "net_combined_ratio_pct": 81.18,
         "annual_technical_result": 1181155273.15
       },
       {
@@ -4045,8 +4045,8 @@
         "ceded_reinsurance_premium": 695389374.31,
         "retention_ratio_pct": 56.67,
         "net_market_share_pct": 0.598,
-        "net_loss_ratio_pct": 49.3,
-        "net_combined_ratio_pct": 85.64,
+        "net_loss_ratio_pct": 53.53,
+        "net_combined_ratio_pct": 92.99,
         "annual_technical_result": 137595393.23
       },
       {
@@ -4059,8 +4059,8 @@
         "ceded_reinsurance_premium": 189827591.57,
         "retention_ratio_pct": 81.32,
         "net_market_share_pct": 0.5434,
-        "net_loss_ratio_pct": 19.31,
-        "net_combined_ratio_pct": 80.79,
+        "net_loss_ratio_pct": 19.94,
+        "net_combined_ratio_pct": 83.4,
         "annual_technical_result": 204610149.4
       },
       {
@@ -4087,8 +4087,8 @@
         "ceded_reinsurance_premium": 59301707.81,
         "retention_ratio_pct": 92.71,
         "net_market_share_pct": 0.4956,
-        "net_loss_ratio_pct": 44.4,
-        "net_combined_ratio_pct": 65.15,
+        "net_loss_ratio_pct": 45.56,
+        "net_combined_ratio_pct": 66.84,
         "annual_technical_result": 262047000.84
       },
       {
@@ -4101,8 +4101,8 @@
         "ceded_reinsurance_premium": 3881329.95,
         "retention_ratio_pct": 99.46,
         "net_market_share_pct": 0.474,
-        "net_loss_ratio_pct": 6.43,
-        "net_combined_ratio_pct": 32.46,
+        "net_loss_ratio_pct": 6.44,
+        "net_combined_ratio_pct": 32.52,
         "annual_technical_result": 397432095.45
       },
       {
@@ -4115,8 +4115,8 @@
         "ceded_reinsurance_premium": 133839540.42,
         "retention_ratio_pct": 76.8,
         "net_market_share_pct": 0.2914,
-        "net_loss_ratio_pct": 36.46,
-        "net_combined_ratio_pct": 76.93,
+        "net_loss_ratio_pct": 37.15,
+        "net_combined_ratio_pct": 78.38,
         "annual_technical_result": 100744046.87
       },
       {
@@ -4129,8 +4129,8 @@
         "ceded_reinsurance_premium": 756896541.34,
         "retention_ratio_pct": 32.57,
         "net_market_share_pct": 0.2404,
-        "net_loss_ratio_pct": 38.16,
-        "net_combined_ratio_pct": 76.68,
+        "net_loss_ratio_pct": 79.91,
+        "net_combined_ratio_pct": 160.59,
         "annual_technical_result": 80323346.25
       },
       {
@@ -4143,8 +4143,8 @@
         "ceded_reinsurance_premium": 323318952.94,
         "retention_ratio_pct": 50.86,
         "net_market_share_pct": 0.22,
-        "net_loss_ratio_pct": 2.49,
-        "net_combined_ratio_pct": 47.2,
+        "net_loss_ratio_pct": 10.89,
+        "net_combined_ratio_pct": 206.62,
         "annual_technical_result": 140837252.23
       },
       {
@@ -4185,8 +4185,8 @@
         "ceded_reinsurance_premium": 284703.63,
         "retention_ratio_pct": 99.83,
         "net_market_share_pct": 0.1099,
-        "net_loss_ratio_pct": 51.46,
-        "net_combined_ratio_pct": 85.98,
+        "net_loss_ratio_pct": 51.47,
+        "net_combined_ratio_pct": 85.99,
         "annual_technical_result": 47904718.94
       },
       {
@@ -4213,8 +4213,8 @@
         "ceded_reinsurance_premium": 126855172.43,
         "retention_ratio_pct": 48.86,
         "net_market_share_pct": 0.0797,
-        "net_loss_ratio_pct": 45.14,
-        "net_combined_ratio_pct": 72.06,
+        "net_loss_ratio_pct": 82.52,
+        "net_combined_ratio_pct": 131.71,
         "annual_technical_result": 30614311.99
       },
       {
@@ -4241,8 +4241,8 @@
         "ceded_reinsurance_premium": 3504096.46,
         "retention_ratio_pct": 92.28,
         "net_market_share_pct": 0.0275,
-        "net_loss_ratio_pct": 31.97,
-        "net_combined_ratio_pct": 66.52,
+        "net_loss_ratio_pct": 32.18,
+        "net_combined_ratio_pct": 66.95,
         "annual_technical_result": 12390655.52
       },
       {
@@ -4255,22 +4255,22 @@
         "ceded_reinsurance_premium": 60692240.52,
         "retention_ratio_pct": 37.11,
         "net_market_share_pct": 0.0235,
-        "net_loss_ratio_pct": 22.49,
-        "net_combined_ratio_pct": 55.06,
+        "net_loss_ratio_pct": 123.39,
+        "net_combined_ratio_pct": 302.09,
         "annual_technical_result": 17774688.28
       },
       {
         "rank": 30,
         "group_id": "SUSEP_01201",
         "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
+        "entity_count": 4,
         "retained_issued_premium": 9692375.11,
         "annual_issued_premium": 65384571.93,
         "ceded_reinsurance_premium": 55692196.82,
         "retention_ratio_pct": 14.82,
         "net_market_share_pct": 0.0064,
         "net_loss_ratio_pct": -0.0,
-        "net_combined_ratio_pct": 86.24,
+        "net_combined_ratio_pct": 116.14,
         "annual_technical_result": 2229351.06
       },
       {
@@ -4294,7 +4294,7 @@
         "group_id": "SUSEP_01225",
         "group_name": "INDEPENDENTE",
         "entity_count": 47,
-        "premiums": 4098579820.43
+        "premiums": 4098585873.7
       },
       {
         "rank": 2,
@@ -4496,7 +4496,7 @@
         "rank": 30,
         "group_id": "SUSEP_01201",
         "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
+        "entity_count": 4,
         "premiums": 4469167.98
       },
       {
@@ -4548,7 +4548,7 @@
         "group_id": "SUSEP_01225",
         "group_name": "INDEPENDENTE",
         "entity_count": 47,
-        "assets": 123116001305.0
+        "assets": 123116277756.43
       },
       {
         "rank": 7,
@@ -4561,8 +4561,8 @@
         "rank": 8,
         "group_id": "SUSEP_01201",
         "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
-        "assets": 53719373241.09
+        "entity_count": 4,
+        "assets": 55607106824.06
       },
       {
         "rank": 9,
@@ -4760,7 +4760,7 @@
         "group_id": "SUSEP_01225",
         "group_name": "INDEPENDENTE",
         "entity_count": 47,
-        "equity": 26578984796.44
+        "equity": 26578168122.04
       },
       {
         "rank": 2,
@@ -4774,7 +4774,7 @@
         "group_id": "SUSEP_99999",
         "group_name": "OUTROS GRUPOS",
         "entity_count": 88,
-        "equity": 19152910724.9
+        "equity": 19153100430.93
       },
       {
         "rank": 4,
@@ -4883,66 +4883,66 @@
       },
       {
         "rank": 19,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 4,
+        "equity": 967255336.17
+      },
+      {
+        "rank": 20,
         "group_id": "SUSEP_00965",
         "group_name": "J. MALUCELLI",
         "entity_count": 2,
         "equity": 837079835.59
       },
       {
-        "rank": 20,
+        "rank": 21,
         "group_id": "SUSEP_01195",
         "group_name": "AXA",
         "entity_count": 2,
         "equity": 770360809.74
       },
       {
-        "rank": 21,
+        "rank": 22,
         "group_id": "SUSEP_00213",
         "group_name": "GENERALLI",
         "entity_count": 1,
         "equity": 752644650.02
       },
       {
-        "rank": 22,
+        "rank": 23,
         "group_id": "SUSEP_00345",
         "group_name": "SAFRA",
         "entity_count": 2,
         "equity": 586527374.63
       },
       {
-        "rank": 23,
+        "rank": 24,
         "group_id": "SUSEP_01188",
         "group_name": "CAPEMI",
         "entity_count": 1,
         "equity": 518073217.0
       },
       {
-        "rank": 24,
+        "rank": 25,
         "group_id": "SUSEP_01192",
         "group_name": "ALFA",
         "entity_count": 2,
         "equity": 323864755.5
       },
       {
-        "rank": 25,
+        "rank": 26,
         "group_id": "SUSEP_00655",
         "group_name": "BANESTES",
         "entity_count": 1,
         "equity": 266467285.67
       },
       {
-        "rank": 26,
+        "rank": 27,
         "group_id": "SUSEP_01211",
         "group_name": "GRUPO SILVIO SANTOS",
         "entity_count": 1,
         "equity": 199710209.02
-      },
-      {
-        "rank": 27,
-        "group_id": "SUSEP_01201",
-        "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
-        "equity": 171988124.29
       },
       {
         "rank": 28,
@@ -5014,7 +5014,7 @@
         "group_id": "SUSEP_99999",
         "group_name": "OUTROS GRUPOS",
         "entity_count": 88,
-        "net_income": 3933844289.22
+        "net_income": 3934033995.25
       },
       {
         "rank": 3,
@@ -5042,7 +5042,7 @@
         "group_id": "SUSEP_01225",
         "group_name": "INDEPENDENTE",
         "entity_count": 47,
-        "net_income": 2620711509.57
+        "net_income": 2619894835.17
       },
       {
         "rank": 7,
@@ -5130,45 +5130,45 @@
       },
       {
         "rank": 19,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 4,
+        "net_income": 174046106.91
+      },
+      {
+        "rank": 20,
         "group_id": "SUSEP_00965",
         "group_name": "J. MALUCELLI",
         "entity_count": 2,
         "net_income": 157557917.68
       },
       {
-        "rank": 20,
+        "rank": 21,
         "group_id": "SUSEP_00221",
         "group_name": "CHUBB",
         "entity_count": 1,
         "net_income": 104204972.06
       },
       {
-        "rank": 21,
+        "rank": 22,
         "group_id": "SUSEP_00213",
         "group_name": "GENERALLI",
         "entity_count": 1,
         "net_income": 57887610.86
       },
       {
-        "rank": 22,
+        "rank": 23,
         "group_id": "SUSEP_01188",
         "group_name": "CAPEMI",
         "entity_count": 1,
         "net_income": 53217548.53
       },
       {
-        "rank": 23,
+        "rank": 24,
         "group_id": "SUSEP_00540",
         "group_name": "GBOEX-CONFIANCA",
         "entity_count": 1,
         "net_income": 38672578.07
-      },
-      {
-        "rank": 24,
-        "group_id": "SUSEP_01201",
-        "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
-        "net_income": 37736758.3
       },
       {
         "rank": 25,
@@ -5254,17 +5254,17 @@
         "group_id": "SUSEP_01225",
         "group_name": "INDEPENDENTE",
         "entity_count": 47,
-        "pla": 16763141446.95,
+        "pla": 16762324772.55,
         "cmr": 7232204885.16,
-        "solvency_ratio": 2.3178
+        "solvency_ratio": 2.3177
       },
       {
         "rank": 2,
         "group_id": "SUSEP_99999",
         "group_name": "OUTROS GRUPOS",
         "entity_count": 88,
-        "pla": 15858310338.04,
-        "cmr": 7065955030.87,
+        "pla": 15858549733.57,
+        "cmr": 7066140352.7,
         "solvency_ratio": 2.2443
       },
       {
@@ -5362,9 +5362,9 @@
         "group_id": "SUSEP_00825",
         "group_name": "ICATU",
         "entity_count": 7,
-        "pla": 1917200114.39,
-        "cmr": 1310084256.99,
-        "solvency_ratio": 1.4634
+        "pla": 1917189452.97,
+        "cmr": 1310013180.81,
+        "solvency_ratio": 1.4635
       },
       {
         "rank": 14,
@@ -5386,6 +5386,15 @@
       },
       {
         "rank": 16,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 4,
+        "pla": 1012818971.95,
+        "cmr": 201928362.55,
+        "solvency_ratio": 5.0157
+      },
+      {
+        "rank": 17,
         "group_id": "SUSEP_01200",
         "group_name": "SANTANDER",
         "entity_count": 2,
@@ -5394,7 +5403,7 @@
         "solvency_ratio": 3.6534
       },
       {
-        "rank": 17,
+        "rank": 18,
         "group_id": "SUSEP_00965",
         "group_name": "J. MALUCELLI",
         "entity_count": 2,
@@ -5403,7 +5412,7 @@
         "solvency_ratio": 5.1187
       },
       {
-        "rank": 18,
+        "rank": 19,
         "group_id": "SUSEP_00795",
         "group_name": "UNIMED",
         "entity_count": 2,
@@ -5412,7 +5421,7 @@
         "solvency_ratio": 2.6439
       },
       {
-        "rank": 19,
+        "rank": 20,
         "group_id": "SUSEP_00345",
         "group_name": "SAFRA",
         "entity_count": 2,
@@ -5421,7 +5430,7 @@
         "solvency_ratio": 3.2364
       },
       {
-        "rank": 20,
+        "rank": 21,
         "group_id": "SUSEP_01229",
         "group_name": "UBF",
         "entity_count": 1,
@@ -5430,7 +5439,7 @@
         "solvency_ratio": 4.6944
       },
       {
-        "rank": 21,
+        "rank": 22,
         "group_id": "SUSEP_01195",
         "group_name": "AXA",
         "entity_count": 2,
@@ -5439,7 +5448,7 @@
         "solvency_ratio": 1.7217
       },
       {
-        "rank": 22,
+        "rank": 23,
         "group_id": "SUSEP_00213",
         "group_name": "GENERALLI",
         "entity_count": 1,
@@ -5448,7 +5457,7 @@
         "solvency_ratio": 2.4574
       },
       {
-        "rank": 23,
+        "rank": 24,
         "group_id": "SUSEP_01188",
         "group_name": "CAPEMI",
         "entity_count": 1,
@@ -5457,7 +5466,7 @@
         "solvency_ratio": 4.7464
       },
       {
-        "rank": 24,
+        "rank": 25,
         "group_id": "SUSEP_00540",
         "group_name": "GBOEX-CONFIANCA",
         "entity_count": 1,
@@ -5466,7 +5475,7 @@
         "solvency_ratio": 5.2999
       },
       {
-        "rank": 25,
+        "rank": 26,
         "group_id": "SUSEP_01192",
         "group_name": "ALFA",
         "entity_count": 2,
@@ -5475,22 +5484,13 @@
         "solvency_ratio": 3.7731
       },
       {
-        "rank": 26,
+        "rank": 27,
         "group_id": "SUSEP_00655",
         "group_name": "BANESTES",
         "entity_count": 1,
         "pla": 250529187.37,
         "cmr": 69999914.94,
         "solvency_ratio": 3.579
-      },
-      {
-        "rank": 27,
-        "group_id": "SUSEP_01201",
-        "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
-        "pla": 195123510.42,
-        "cmr": 79721752.2,
-        "solvency_ratio": 2.4476
       },
       {
         "rank": 28,
@@ -5577,13 +5577,13 @@
         "retained_issued_premium": 18146829208.18,
         "ceded_reinsurance_premium": 84113757.24,
         "retention_ratio_pct": 99.54,
-        "net_earned_premium": 17279587773.96,
+        "net_earned_premium": 17263416018.42,
         "net_incurred_claims": 8791310347.52,
         "market_share_pct": 10.4599,
         "net_market_share_pct": 11.9326,
         "loss_ratio_pct": 50.92,
-        "net_loss_ratio_pct": 50.88,
-        "net_combined_ratio_pct": 75.23,
+        "net_loss_ratio_pct": 50.92,
+        "net_combined_ratio_pct": 75.3,
         "annual_total_revenues": 17435809922.56,
         "annual_total_expenses": 13155362451.5,
         "annual_technical_result": 4280447471.06
@@ -5597,7 +5597,7 @@
         "retained_issued_premium": 18115828515.0,
         "ceded_reinsurance_premium": 32315065.79,
         "retention_ratio_pct": 99.82,
-        "net_earned_premium": 11152582077.42,
+        "net_earned_premium": 11152605180.24,
         "net_incurred_claims": 5090441133.1,
         "market_share_pct": 10.4124,
         "net_market_share_pct": 11.9122,
@@ -5617,13 +5617,13 @@
         "retained_issued_premium": 10456332429.68,
         "ceded_reinsurance_premium": 1787807504.55,
         "retention_ratio_pct": 85.4,
-        "net_earned_premium": 10109516681.62,
+        "net_earned_premium": 9630823057.14,
         "net_incurred_claims": 5914310906.88,
         "market_share_pct": 7.025,
         "net_market_share_pct": 6.8756,
         "loss_ratio_pct": 57.31,
-        "net_loss_ratio_pct": 58.5,
-        "net_combined_ratio_pct": 82.84,
+        "net_loss_ratio_pct": 61.41,
+        "net_combined_ratio_pct": 86.96,
         "annual_total_revenues": 12387265851.89,
         "annual_total_expenses": 10652900567.29,
         "annual_technical_result": 1734365284.6
@@ -5637,13 +5637,13 @@
         "retained_issued_premium": 10652447088.18,
         "ceded_reinsurance_premium": 1036550835.59,
         "retention_ratio_pct": 91.13,
-        "net_earned_premium": 10516139377.04,
+        "net_earned_premium": 10245476605.88,
         "net_incurred_claims": 2322682061.26,
         "market_share_pct": 6.7065,
         "net_market_share_pct": 7.0046,
         "loss_ratio_pct": 23.54,
-        "net_loss_ratio_pct": 22.09,
-        "net_combined_ratio_pct": 71.94,
+        "net_loss_ratio_pct": 22.67,
+        "net_combined_ratio_pct": 73.84,
         "annual_total_revenues": 11806807244.44,
         "annual_total_expenses": 8856025508.3,
         "annual_technical_result": 2950781736.14
@@ -5657,13 +5657,13 @@
         "retained_issued_premium": 10507134230.63,
         "ceded_reinsurance_premium": 559372290.0,
         "retention_ratio_pct": 94.95,
-        "net_earned_premium": 10992050016.47,
+        "net_earned_premium": 10780266155.86,
         "net_incurred_claims": 2449513580.5,
         "market_share_pct": 6.3493,
         "net_market_share_pct": 6.909,
         "loss_ratio_pct": 22.56,
-        "net_loss_ratio_pct": 22.28,
-        "net_combined_ratio_pct": 56.26,
+        "net_loss_ratio_pct": 22.72,
+        "net_combined_ratio_pct": 57.36,
         "annual_total_revenues": 11806124648.13,
         "annual_total_expenses": 6997665086.12,
         "annual_technical_result": 4808459562.01
@@ -5677,13 +5677,13 @@
         "retained_issued_premium": 9852320797.2,
         "ceded_reinsurance_premium": 1208144523.53,
         "retention_ratio_pct": 89.08,
-        "net_earned_premium": 9531106322.02,
+        "net_earned_premium": 9390919808.41,
         "net_incurred_claims": 5312350748.16,
         "market_share_pct": 6.3459,
         "net_market_share_pct": 6.4785,
         "loss_ratio_pct": 52.25,
-        "net_loss_ratio_pct": 55.74,
-        "net_combined_ratio_pct": 81.14,
+        "net_loss_ratio_pct": 56.57,
+        "net_combined_ratio_pct": 82.35,
         "annual_total_revenues": 11261389571.94,
         "annual_total_expenses": 9463488803.0,
         "annual_technical_result": 1797900768.94
@@ -5697,13 +5697,13 @@
         "retained_issued_premium": 6044091814.87,
         "ceded_reinsurance_premium": 3601205310.28,
         "retention_ratio_pct": 62.66,
-        "net_earned_premium": 6262602908.26,
+        "net_earned_premium": 4869483444.58,
         "net_incurred_claims": 3272406250.13,
         "market_share_pct": 5.5339,
         "net_market_share_pct": 3.9743,
         "loss_ratio_pct": 63.42,
-        "net_loss_ratio_pct": 52.25,
-        "net_combined_ratio_pct": 82.81,
+        "net_loss_ratio_pct": 67.2,
+        "net_combined_ratio_pct": 106.5,
         "annual_total_revenues": 11659929371.71,
         "annual_total_expenses": 10583281735.9,
         "annual_technical_result": 1076647635.81
@@ -5717,13 +5717,13 @@
         "retained_issued_premium": 6302647170.39,
         "ceded_reinsurance_premium": 2506253750.28,
         "retention_ratio_pct": 71.55,
-        "net_earned_premium": 5936463413.47,
+        "net_earned_premium": 5771596253.23,
         "net_incurred_claims": 2699457854.37,
         "market_share_pct": 5.054,
         "net_market_share_pct": 4.1443,
         "loss_ratio_pct": 46.16,
-        "net_loss_ratio_pct": 45.47,
-        "net_combined_ratio_pct": 80.15,
+        "net_loss_ratio_pct": 46.77,
+        "net_combined_ratio_pct": 82.44,
         "annual_total_revenues": 9291116816.76,
         "annual_total_expenses": 8112626491.68,
         "annual_technical_result": 1178490325.08
@@ -5737,13 +5737,13 @@
         "retained_issued_premium": 7430733486.96,
         "ceded_reinsurance_premium": 69860321.76,
         "retention_ratio_pct": 99.07,
-        "net_earned_premium": 6017306420.43,
+        "net_earned_premium": 5988857622.48,
         "net_incurred_claims": 1088544942.44,
         "market_share_pct": 4.3034,
         "net_market_share_pct": 4.8861,
         "loss_ratio_pct": 18.25,
-        "net_loss_ratio_pct": 18.09,
-        "net_combined_ratio_pct": 42.48,
+        "net_loss_ratio_pct": 18.18,
+        "net_combined_ratio_pct": 42.68,
         "annual_total_revenues": 6076755530.8,
         "annual_total_expenses": 2615409806.14,
         "annual_technical_result": 3461345724.66
@@ -5757,7 +5757,7 @@
         "retained_issued_premium": 7220608581.7,
         "ceded_reinsurance_premium": 54701125.84,
         "retention_ratio_pct": 99.25,
-        "net_earned_premium": 7631280755.9,
+        "net_earned_premium": 7630580405.41,
         "net_incurred_claims": 1799997005.99,
         "market_share_pct": 4.1742,
         "net_market_share_pct": 4.748,
@@ -5777,13 +5777,13 @@
         "retained_issued_premium": 6336476714.83,
         "ceded_reinsurance_premium": 27835031.95,
         "retention_ratio_pct": 99.56,
-        "net_earned_premium": 989222992.55,
+        "net_earned_premium": 974560028.93,
         "net_incurred_claims": 486162792.0,
         "market_share_pct": 3.6515,
         "net_market_share_pct": 4.1666,
         "loss_ratio_pct": 51.45,
-        "net_loss_ratio_pct": 49.15,
-        "net_combined_ratio_pct": 227.95,
+        "net_loss_ratio_pct": 49.89,
+        "net_combined_ratio_pct": 231.38,
         "annual_total_revenues": 1186854411.05,
         "annual_total_expenses": 2452595737.07,
         "annual_technical_result": -1265741326.02
@@ -5857,13 +5857,13 @@
         "retained_issued_premium": 1758314162.05,
         "ceded_reinsurance_premium": 1126252708.66,
         "retention_ratio_pct": 60.96,
-        "net_earned_premium": 1813229353.45,
+        "net_earned_premium": 1613303266.42,
         "net_incurred_claims": 529444403.87,
         "market_share_pct": 1.655,
         "net_market_share_pct": 1.1562,
         "loss_ratio_pct": 39.1,
-        "net_loss_ratio_pct": 29.2,
-        "net_combined_ratio_pct": 63.78,
+        "net_loss_ratio_pct": 32.82,
+        "net_combined_ratio_pct": 71.68,
         "annual_total_revenues": 3474280611.45,
         "annual_total_expenses": 2817457182.7,
         "annual_technical_result": 656823428.75
@@ -5877,13 +5877,13 @@
         "retained_issued_premium": 2159831593.18,
         "ceded_reinsurance_premium": 125988295.08,
         "retention_ratio_pct": 94.49,
-        "net_earned_premium": 1154536916.16,
+        "net_earned_premium": 823722913.27,
         "net_incurred_claims": 341174884.31,
         "market_share_pct": 1.3115,
         "net_market_share_pct": 1.4202,
         "loss_ratio_pct": 36.4,
-        "net_loss_ratio_pct": 29.55,
-        "net_combined_ratio_pct": 74.01,
+        "net_loss_ratio_pct": 41.42,
+        "net_combined_ratio_pct": 103.73,
         "annual_total_revenues": 1429115672.78,
         "annual_total_expenses": 1129041687.02,
         "annual_technical_result": 300073985.76
@@ -5897,13 +5897,13 @@
         "retained_issued_premium": 1272497128.89,
         "ceded_reinsurance_premium": 588977396.49,
         "retention_ratio_pct": 68.36,
-        "net_earned_premium": 1295014931.04,
+        "net_earned_premium": 1231528763.8,
         "net_incurred_claims": 601974831.44,
         "market_share_pct": 1.068,
         "net_market_share_pct": 0.8367,
         "loss_ratio_pct": 44.83,
-        "net_loss_ratio_pct": 46.48,
-        "net_combined_ratio_pct": 75.38,
+        "net_loss_ratio_pct": 48.88,
+        "net_combined_ratio_pct": 79.26,
         "annual_total_revenues": 2203826814.82,
         "annual_total_expenses": 1884940073.99,
         "annual_technical_result": 318886740.83
@@ -5917,13 +5917,13 @@
         "retained_issued_premium": 1604930415.43,
         "ceded_reinsurance_premium": 189993171.5,
         "retention_ratio_pct": 89.41,
-        "net_earned_premium": 1427447906.79,
+        "net_earned_premium": 1425903605.4,
         "net_incurred_claims": 328702344.54,
         "market_share_pct": 1.0298,
         "net_market_share_pct": 1.0553,
         "loss_ratio_pct": 31.09,
-        "net_loss_ratio_pct": 23.03,
-        "net_combined_ratio_pct": 69.28,
+        "net_loss_ratio_pct": 23.05,
+        "net_combined_ratio_pct": 69.36,
         "annual_total_revenues": 1788725158.47,
         "annual_total_expenses": 1350251989.01,
         "annual_technical_result": 438473169.45
@@ -5957,13 +5957,13 @@
         "retained_issued_premium": 909385669.51,
         "ceded_reinsurance_premium": 695389374.31,
         "retention_ratio_pct": 56.67,
-        "net_earned_premium": 957947059.76,
+        "net_earned_premium": 882239791.81,
         "net_incurred_claims": 472254815.55,
         "market_share_pct": 0.9207,
         "net_market_share_pct": 0.598,
         "loss_ratio_pct": 54.26,
-        "net_loss_ratio_pct": 49.3,
-        "net_combined_ratio_pct": 85.64,
+        "net_loss_ratio_pct": 53.53,
+        "net_combined_ratio_pct": 92.99,
         "annual_total_revenues": 1953107653.27,
         "annual_total_expenses": 1815512260.04,
         "annual_technical_result": 137595393.23
@@ -5977,13 +5977,13 @@
         "retained_issued_premium": 1139799613.42,
         "ceded_reinsurance_premium": 446861358.91,
         "retention_ratio_pct": 71.84,
-        "net_earned_premium": 1046818861.37,
+        "net_earned_premium": 924557827.99,
         "net_incurred_claims": 343306191.17,
         "market_share_pct": 0.9103,
         "net_market_share_pct": 0.7495,
         "loss_ratio_pct": 45.31,
-        "net_loss_ratio_pct": 32.8,
-        "net_combined_ratio_pct": 83.25,
+        "net_loss_ratio_pct": 37.13,
+        "net_combined_ratio_pct": 94.26,
         "annual_total_revenues": 1772680810.96,
         "annual_total_expenses": 1597366438.39,
         "annual_technical_result": 175314372.57
@@ -5997,13 +5997,13 @@
         "retained_issued_premium": 1361397872.88,
         "ceded_reinsurance_premium": 70203437.48,
         "retention_ratio_pct": 95.1,
-        "net_earned_premium": 516793407.63,
+        "net_earned_premium": 482968441.84,
         "net_incurred_claims": 81818938.28,
         "market_share_pct": 0.8214,
         "net_market_share_pct": 0.8952,
         "loss_ratio_pct": 12.59,
-        "net_loss_ratio_pct": 15.83,
-        "net_combined_ratio_pct": 74.84,
+        "net_loss_ratio_pct": 16.94,
+        "net_combined_ratio_pct": 80.08,
         "annual_total_revenues": 605159486.78,
         "annual_total_expenses": 475122119.01,
         "annual_technical_result": 130037367.77
@@ -6017,13 +6017,13 @@
         "retained_issued_premium": 1117974470.07,
         "ceded_reinsurance_premium": 305223973.61,
         "retention_ratio_pct": 78.55,
-        "net_earned_premium": 764402845.02,
+        "net_earned_premium": 558486323.91,
         "net_incurred_claims": 198718132.56,
         "market_share_pct": 0.8165,
         "net_market_share_pct": 0.7351,
         "loss_ratio_pct": 24.95,
-        "net_loss_ratio_pct": 26.0,
-        "net_combined_ratio_pct": 58.22,
+        "net_loss_ratio_pct": 35.58,
+        "net_combined_ratio_pct": 79.69,
         "annual_total_revenues": 1051711191.84,
         "annual_total_expenses": 732370451.93,
         "annual_technical_result": 319340739.91
@@ -6037,13 +6037,13 @@
         "retained_issued_premium": 1253489952.03,
         "ceded_reinsurance_premium": 163753661.04,
         "retention_ratio_pct": 88.45,
-        "net_earned_premium": 1478223314.61,
+        "net_earned_premium": 1439689703.83,
         "net_incurred_claims": 244011102.94,
         "market_share_pct": 0.8131,
         "net_market_share_pct": 0.8242,
         "loss_ratio_pct": 16.01,
-        "net_loss_ratio_pct": 16.51,
-        "net_combined_ratio_pct": 51.8,
+        "net_loss_ratio_pct": 16.95,
+        "net_combined_ratio_pct": 53.19,
         "annual_total_revenues": 1646703048.85,
         "annual_total_expenses": 934203744.35,
         "annual_technical_result": 712499304.5
@@ -6077,13 +6077,13 @@
         "retained_issued_premium": 431744574.73,
         "ceded_reinsurance_premium": 781742310.41,
         "retention_ratio_pct": 35.58,
-        "net_earned_premium": 406977797.52,
+        "net_earned_premium": 208525971.95,
         "net_incurred_claims": 123750015.02,
         "market_share_pct": 0.6962,
         "net_market_share_pct": 0.2839,
         "loss_ratio_pct": 87.64,
-        "net_loss_ratio_pct": 30.41,
-        "net_combined_ratio_pct": 63.12,
+        "net_loss_ratio_pct": 59.35,
+        "net_combined_ratio_pct": 123.18,
         "annual_total_revenues": 2022859674.19,
         "annual_total_expenses": 1872752009.13,
         "annual_technical_result": 150107665.06
@@ -6097,13 +6097,13 @@
         "retained_issued_premium": 365594914.54,
         "ceded_reinsurance_premium": 756896541.34,
         "retention_ratio_pct": 32.57,
-        "net_earned_premium": 344384138.67,
+        "net_earned_premium": 164431306.85,
         "net_incurred_claims": 131399797.96,
         "market_share_pct": 0.644,
         "net_market_share_pct": 0.2404,
         "loss_ratio_pct": 43.66,
-        "net_loss_ratio_pct": 38.16,
-        "net_combined_ratio_pct": 76.68,
+        "net_loss_ratio_pct": 79.91,
+        "net_combined_ratio_pct": 160.59,
         "annual_total_revenues": 1415282848.21,
         "annual_total_expenses": 1334959501.96,
         "annual_technical_result": 80323346.25
@@ -6117,13 +6117,13 @@
         "retained_issued_premium": 640345331.26,
         "ceded_reinsurance_premium": 454699061.31,
         "retention_ratio_pct": 58.48,
-        "net_earned_premium": 644318992.59,
+        "net_earned_premium": 542714902.14,
         "net_incurred_claims": 221317950.1,
         "market_share_pct": 0.6283,
         "net_market_share_pct": 0.4211,
         "loss_ratio_pct": 56.02,
-        "net_loss_ratio_pct": 34.35,
-        "net_combined_ratio_pct": 65.69,
+        "net_loss_ratio_pct": 40.78,
+        "net_combined_ratio_pct": 77.99,
         "annual_total_revenues": 1556031986.14,
         "annual_total_expenses": 1334973571.48,
         "annual_technical_result": 221058414.66
@@ -6137,13 +6137,13 @@
         "retained_issued_premium": 631834259.34,
         "ceded_reinsurance_premium": 415746861.18,
         "retention_ratio_pct": 60.31,
-        "net_earned_premium": 569074628.58,
+        "net_earned_premium": 514814245.22,
         "net_incurred_claims": 268733279.72,
         "market_share_pct": 0.601,
         "net_market_share_pct": 0.4155,
         "loss_ratio_pct": 63.13,
-        "net_loss_ratio_pct": 47.22,
-        "net_combined_ratio_pct": 93.49,
+        "net_loss_ratio_pct": 52.2,
+        "net_combined_ratio_pct": 103.34,
         "annual_total_revenues": 1585936445.68,
         "annual_total_expenses": 1548888887.63,
         "annual_technical_result": 37047558.05
@@ -6157,13 +6157,13 @@
         "retained_issued_premium": 826433755.94,
         "ceded_reinsurance_premium": 189827591.57,
         "retention_ratio_pct": 81.32,
-        "net_earned_premium": 1064967692.74,
+        "net_earned_premium": 1031598268.77,
         "net_incurred_claims": 205677193.58,
         "market_share_pct": 0.5831,
         "net_market_share_pct": 0.5434,
         "loss_ratio_pct": 24.21,
-        "net_loss_ratio_pct": 19.31,
-        "net_combined_ratio_pct": 80.79,
+        "net_loss_ratio_pct": 19.94,
+        "net_combined_ratio_pct": 83.4,
         "annual_total_revenues": 1356944319.53,
         "annual_total_expenses": 1152334170.13,
         "annual_technical_result": 204610149.4
@@ -6177,13 +6177,13 @@
         "retained_issued_premium": 502828668.01,
         "ceded_reinsurance_premium": 430022387.54,
         "retention_ratio_pct": 53.9,
-        "net_earned_premium": 555303601.07,
+        "net_earned_premium": 445777132.47,
         "net_incurred_claims": 241316387.13,
         "market_share_pct": 0.5352,
         "net_market_share_pct": 0.3306,
         "loss_ratio_pct": 46.57,
-        "net_loss_ratio_pct": 43.46,
-        "net_combined_ratio_pct": 84.8,
+        "net_loss_ratio_pct": 54.13,
+        "net_combined_ratio_pct": 105.64,
         "annual_total_revenues": 1148933697.27,
         "annual_total_expenses": 1064540743.62,
         "annual_technical_result": 84392953.65
@@ -6197,13 +6197,13 @@
         "retained_issued_premium": 753756102.58,
         "ceded_reinsurance_premium": 59301707.81,
         "retention_ratio_pct": 92.71,
-        "net_earned_premium": 751924397.97,
+        "net_earned_premium": 732883690.79,
         "net_incurred_claims": 333883245.55,
         "market_share_pct": 0.4665,
         "net_market_share_pct": 0.4956,
         "loss_ratio_pct": 45.44,
-        "net_loss_ratio_pct": 44.4,
-        "net_combined_ratio_pct": 65.15,
+        "net_loss_ratio_pct": 45.56,
+        "net_combined_ratio_pct": 66.84,
         "annual_total_revenues": 821404111.08,
         "annual_total_expenses": 559357110.24,
         "annual_technical_result": 262047000.84
@@ -6237,13 +6237,13 @@
         "retained_issued_premium": 237487957.57,
         "ceded_reinsurance_premium": 543233202.09,
         "retention_ratio_pct": 30.42,
-        "net_earned_premium": 239274461.8,
+        "net_earned_premium": 167532495.94,
         "net_incurred_claims": 117310992.65,
         "market_share_pct": 0.4479,
         "net_market_share_pct": 0.1562,
         "loss_ratio_pct": 35.0,
-        "net_loss_ratio_pct": 49.03,
-        "net_combined_ratio_pct": 79.04,
+        "net_loss_ratio_pct": 70.02,
+        "net_combined_ratio_pct": 112.89,
         "annual_total_revenues": 1090094917.85,
         "annual_total_expenses": 1039954686.49,
         "annual_technical_result": 50140231.36
@@ -6257,13 +6257,13 @@
         "retained_issued_premium": 188937703.76,
         "ceded_reinsurance_premium": 585351075.35,
         "retention_ratio_pct": 24.4,
-        "net_earned_premium": 113816655.38,
+        "net_earned_premium": 23238154.33,
         "net_incurred_claims": 3661934.81,
         "market_share_pct": 0.4442,
         "net_market_share_pct": 0.1242,
         "loss_ratio_pct": -20.91,
-        "net_loss_ratio_pct": 3.22,
-        "net_combined_ratio_pct": 43.01,
+        "net_loss_ratio_pct": 15.76,
+        "net_combined_ratio_pct": 210.64,
         "annual_total_revenues": 591932442.06,
         "annual_total_expenses": 527064063.39,
         "annual_technical_result": 64868378.67
@@ -6277,13 +6277,13 @@
         "retained_issued_premium": 569875189.58,
         "ceded_reinsurance_premium": 166191473.73,
         "retention_ratio_pct": 77.42,
-        "net_earned_premium": 614193197.79,
+        "net_earned_premium": 585892033.63,
         "net_incurred_claims": 283385913.39,
         "market_share_pct": 0.4223,
         "net_market_share_pct": 0.3747,
         "loss_ratio_pct": 58.99,
-        "net_loss_ratio_pct": 46.14,
-        "net_combined_ratio_pct": 80.56,
+        "net_loss_ratio_pct": 48.37,
+        "net_combined_ratio_pct": 84.45,
         "annual_total_revenues": 981050349.21,
         "annual_total_expenses": 861661518.61,
         "annual_technical_result": 119388830.6
@@ -6297,13 +6297,13 @@
         "retained_issued_premium": 720838128.18,
         "ceded_reinsurance_premium": 3881329.95,
         "retention_ratio_pct": 99.46,
-        "net_earned_premium": 588399096.05,
+        "net_earned_premium": 587277516.44,
         "net_incurred_claims": 37846059.83,
         "market_share_pct": 0.4158,
         "net_market_share_pct": 0.474,
         "loss_ratio_pct": 6.33,
-        "net_loss_ratio_pct": 6.43,
-        "net_combined_ratio_pct": 32.46,
+        "net_loss_ratio_pct": 6.44,
+        "net_combined_ratio_pct": 32.52,
         "annual_total_revenues": 595785367.45,
         "annual_total_expenses": 198353272.0,
         "annual_technical_result": 397432095.45
@@ -6317,13 +6317,13 @@
         "retained_issued_premium": 295240014.08,
         "ceded_reinsurance_premium": 391175517.7,
         "retention_ratio_pct": 43.01,
-        "net_earned_premium": 208555412.47,
+        "net_earned_premium": 96171311.43,
         "net_incurred_claims": 47773297.82,
         "market_share_pct": 0.3938,
         "net_market_share_pct": 0.1941,
         "loss_ratio_pct": 28.16,
-        "net_loss_ratio_pct": 22.91,
-        "net_combined_ratio_pct": 65.33,
+        "net_loss_ratio_pct": 49.68,
+        "net_combined_ratio_pct": 141.68,
         "annual_total_revenues": 678213830.35,
         "annual_total_expenses": 605916932.73,
         "annual_technical_result": 72296897.62
@@ -6337,13 +6337,13 @@
         "retained_issued_premium": 334614110.19,
         "ceded_reinsurance_premium": 323318952.94,
         "retention_ratio_pct": 50.86,
-        "net_earned_premium": 266741500.66,
+        "net_earned_premium": 60935614.07,
         "net_incurred_claims": 6637368.25,
         "market_share_pct": 0.3775,
         "net_market_share_pct": 0.22,
         "loss_ratio_pct": -19.93,
-        "net_loss_ratio_pct": 2.49,
-        "net_combined_ratio_pct": 47.2,
+        "net_loss_ratio_pct": 10.89,
+        "net_combined_ratio_pct": 206.62,
         "annual_total_revenues": 410353232.45,
         "annual_total_expenses": 269515980.22,
         "annual_technical_result": 140837252.23
@@ -6357,13 +6357,13 @@
         "retained_issued_premium": 443095110.69,
         "ceded_reinsurance_premium": 133839540.42,
         "retention_ratio_pct": 76.8,
-        "net_earned_premium": 436606883.39,
+        "net_earned_premium": 428508791.1,
         "net_incurred_claims": 159169750.83,
         "market_share_pct": 0.331,
         "net_market_share_pct": 0.2914,
         "loss_ratio_pct": 46.79,
-        "net_loss_ratio_pct": 36.46,
-        "net_combined_ratio_pct": 76.93,
+        "net_loss_ratio_pct": 37.15,
+        "net_combined_ratio_pct": 78.38,
         "annual_total_revenues": 685633832.92,
         "annual_total_expenses": 584889786.05,
         "annual_technical_result": 100744046.87
@@ -6397,13 +6397,13 @@
         "retained_issued_premium": 369252120.21,
         "ceded_reinsurance_premium": 117080809.11,
         "retention_ratio_pct": 75.93,
-        "net_earned_premium": 337347744.6,
+        "net_earned_premium": 311367785.84,
         "net_incurred_claims": 117533007.95,
         "market_share_pct": 0.279,
         "net_market_share_pct": 0.2428,
         "loss_ratio_pct": 31.22,
-        "net_loss_ratio_pct": 34.84,
-        "net_combined_ratio_pct": 77.46,
+        "net_loss_ratio_pct": 37.75,
+        "net_combined_ratio_pct": 83.92,
         "annual_total_revenues": 455967026.79,
         "annual_total_expenses": 379915005.72,
         "annual_technical_result": 76052021.07
@@ -6417,13 +6417,13 @@
         "retained_issued_premium": 227025095.97,
         "ceded_reinsurance_premium": 231215351.39,
         "retention_ratio_pct": 49.54,
-        "net_earned_premium": 166383794.24,
+        "net_earned_premium": 56423837.2,
         "net_incurred_claims": 41734149.24,
         "market_share_pct": 0.2629,
         "net_market_share_pct": 0.1493,
         "loss_ratio_pct": 58.24,
-        "net_loss_ratio_pct": 25.08,
-        "net_combined_ratio_pct": 68.05,
+        "net_loss_ratio_pct": 73.97,
+        "net_combined_ratio_pct": 200.66,
         "annual_total_revenues": 508763566.06,
         "annual_total_expenses": 455602617.58,
         "annual_technical_result": 53160948.48
@@ -6437,13 +6437,13 @@
         "retained_issued_premium": 346302405.93,
         "ceded_reinsurance_premium": 84505259.38,
         "retention_ratio_pct": 80.38,
-        "net_earned_premium": 300534902.96,
+        "net_earned_premium": 261581345.55,
         "net_incurred_claims": 115756851.89,
         "market_share_pct": 0.2472,
         "net_market_share_pct": 0.2277,
         "loss_ratio_pct": 39.58,
-        "net_loss_ratio_pct": 38.52,
-        "net_combined_ratio_pct": 69.2,
+        "net_loss_ratio_pct": 44.25,
+        "net_combined_ratio_pct": 79.5,
         "annual_total_revenues": 405983656.44,
         "annual_total_expenses": 313408957.05,
         "annual_technical_result": 92574699.39
@@ -6477,13 +6477,13 @@
         "retained_issued_premium": 223988644.52,
         "ceded_reinsurance_premium": 172606897.38,
         "retention_ratio_pct": 56.48,
-        "net_earned_premium": 221766252.05,
+        "net_earned_premium": 183840025.0,
         "net_incurred_claims": 112141207.17,
         "market_share_pct": 0.2275,
         "net_market_share_pct": 0.1473,
         "loss_ratio_pct": 62.62,
-        "net_loss_ratio_pct": 50.57,
-        "net_combined_ratio_pct": 85.93,
+        "net_loss_ratio_pct": 61.0,
+        "net_combined_ratio_pct": 103.65,
         "annual_total_revenues": 585304568.4,
         "annual_total_expenses": 554095823.13,
         "annual_technical_result": 31208745.27
@@ -6517,13 +6517,13 @@
         "retained_issued_premium": 203140392.54,
         "ceded_reinsurance_premium": 122947070.31,
         "retention_ratio_pct": 62.3,
-        "net_earned_premium": 132837766.07,
+        "net_earned_premium": 54118021.82,
         "net_incurred_claims": 23512770.66,
         "market_share_pct": 0.1871,
         "net_market_share_pct": 0.1336,
         "loss_ratio_pct": 16.85,
-        "net_loss_ratio_pct": 17.7,
-        "net_combined_ratio_pct": 57.83,
+        "net_loss_ratio_pct": 43.45,
+        "net_combined_ratio_pct": 141.95,
         "annual_total_revenues": 237422254.88,
         "annual_total_expenses": 181403746.73,
         "annual_technical_result": 56018508.15
@@ -6557,13 +6557,13 @@
         "retained_issued_premium": 256325684.29,
         "ceded_reinsurance_premium": 33492556.53,
         "retention_ratio_pct": 88.44,
-        "net_earned_premium": 241655966.25,
+        "net_earned_premium": 230820123.98,
         "net_incurred_claims": 145073742.67,
         "market_share_pct": 0.1663,
         "net_market_share_pct": 0.1685,
         "loss_ratio_pct": 62.65,
-        "net_loss_ratio_pct": 60.03,
-        "net_combined_ratio_pct": 74.99,
+        "net_loss_ratio_pct": 62.85,
+        "net_combined_ratio_pct": 78.51,
         "annual_total_revenues": 297466575.9,
         "annual_total_expenses": 237018104.23,
         "annual_technical_result": 60448471.67
@@ -6580,8 +6580,8 @@
         "ceded_reinsurance_premium": 84113757.24,
         "retention_ratio_pct": 99.54,
         "net_market_share_pct": 11.9326,
-        "net_loss_ratio_pct": 50.88,
-        "net_combined_ratio_pct": 75.23,
+        "net_loss_ratio_pct": 50.92,
+        "net_combined_ratio_pct": 75.3,
         "annual_technical_result": 4280447471.06
       },
       {
@@ -6608,8 +6608,8 @@
         "ceded_reinsurance_premium": 1036550835.59,
         "retention_ratio_pct": 91.13,
         "net_market_share_pct": 7.0046,
-        "net_loss_ratio_pct": 22.09,
-        "net_combined_ratio_pct": 71.94,
+        "net_loss_ratio_pct": 22.67,
+        "net_combined_ratio_pct": 73.84,
         "annual_technical_result": 2950781736.14
       },
       {
@@ -6622,8 +6622,8 @@
         "ceded_reinsurance_premium": 559372290.0,
         "retention_ratio_pct": 94.95,
         "net_market_share_pct": 6.909,
-        "net_loss_ratio_pct": 22.28,
-        "net_combined_ratio_pct": 56.26,
+        "net_loss_ratio_pct": 22.72,
+        "net_combined_ratio_pct": 57.36,
         "annual_technical_result": 4808459562.01
       },
       {
@@ -6636,8 +6636,8 @@
         "ceded_reinsurance_premium": 1787807504.55,
         "retention_ratio_pct": 85.4,
         "net_market_share_pct": 6.8756,
-        "net_loss_ratio_pct": 58.5,
-        "net_combined_ratio_pct": 82.84,
+        "net_loss_ratio_pct": 61.41,
+        "net_combined_ratio_pct": 86.96,
         "annual_technical_result": 1734365284.6
       },
       {
@@ -6650,8 +6650,8 @@
         "ceded_reinsurance_premium": 1208144523.53,
         "retention_ratio_pct": 89.08,
         "net_market_share_pct": 6.4785,
-        "net_loss_ratio_pct": 55.74,
-        "net_combined_ratio_pct": 81.14,
+        "net_loss_ratio_pct": 56.57,
+        "net_combined_ratio_pct": 82.35,
         "annual_technical_result": 1797900768.94
       },
       {
@@ -6664,8 +6664,8 @@
         "ceded_reinsurance_premium": 69860321.76,
         "retention_ratio_pct": 99.07,
         "net_market_share_pct": 4.8861,
-        "net_loss_ratio_pct": 18.09,
-        "net_combined_ratio_pct": 42.48,
+        "net_loss_ratio_pct": 18.18,
+        "net_combined_ratio_pct": 42.68,
         "annual_technical_result": 3461345724.66
       },
       {
@@ -6692,8 +6692,8 @@
         "ceded_reinsurance_premium": 27835031.95,
         "retention_ratio_pct": 99.56,
         "net_market_share_pct": 4.1666,
-        "net_loss_ratio_pct": 49.15,
-        "net_combined_ratio_pct": 227.95,
+        "net_loss_ratio_pct": 49.89,
+        "net_combined_ratio_pct": 231.38,
         "annual_technical_result": -1265741326.02
       },
       {
@@ -6706,8 +6706,8 @@
         "ceded_reinsurance_premium": 2506253750.28,
         "retention_ratio_pct": 71.55,
         "net_market_share_pct": 4.1443,
-        "net_loss_ratio_pct": 45.47,
-        "net_combined_ratio_pct": 80.15,
+        "net_loss_ratio_pct": 46.77,
+        "net_combined_ratio_pct": 82.44,
         "annual_technical_result": 1178490325.08
       },
       {
@@ -6720,8 +6720,8 @@
         "ceded_reinsurance_premium": 3601205310.28,
         "retention_ratio_pct": 62.66,
         "net_market_share_pct": 3.9743,
-        "net_loss_ratio_pct": 52.25,
-        "net_combined_ratio_pct": 82.81,
+        "net_loss_ratio_pct": 67.2,
+        "net_combined_ratio_pct": 106.5,
         "annual_technical_result": 1076647635.81
       },
       {
@@ -6776,8 +6776,8 @@
         "ceded_reinsurance_premium": 125988295.08,
         "retention_ratio_pct": 94.49,
         "net_market_share_pct": 1.4202,
-        "net_loss_ratio_pct": 29.55,
-        "net_combined_ratio_pct": 74.01,
+        "net_loss_ratio_pct": 41.42,
+        "net_combined_ratio_pct": 103.73,
         "annual_technical_result": 300073985.76
       },
       {
@@ -6790,8 +6790,8 @@
         "ceded_reinsurance_premium": 1126252708.66,
         "retention_ratio_pct": 60.96,
         "net_market_share_pct": 1.1562,
-        "net_loss_ratio_pct": 29.2,
-        "net_combined_ratio_pct": 63.78,
+        "net_loss_ratio_pct": 32.82,
+        "net_combined_ratio_pct": 71.68,
         "annual_technical_result": 656823428.75
       },
       {
@@ -6804,8 +6804,8 @@
         "ceded_reinsurance_premium": 189993171.5,
         "retention_ratio_pct": 89.41,
         "net_market_share_pct": 1.0553,
-        "net_loss_ratio_pct": 23.03,
-        "net_combined_ratio_pct": 69.28,
+        "net_loss_ratio_pct": 23.05,
+        "net_combined_ratio_pct": 69.36,
         "annual_technical_result": 438473169.45
       },
       {
@@ -6818,8 +6818,8 @@
         "ceded_reinsurance_premium": 70203437.48,
         "retention_ratio_pct": 95.1,
         "net_market_share_pct": 0.8952,
-        "net_loss_ratio_pct": 15.83,
-        "net_combined_ratio_pct": 74.84,
+        "net_loss_ratio_pct": 16.94,
+        "net_combined_ratio_pct": 80.08,
         "annual_technical_result": 130037367.77
       },
       {
@@ -6860,8 +6860,8 @@
         "ceded_reinsurance_premium": 588977396.49,
         "retention_ratio_pct": 68.36,
         "net_market_share_pct": 0.8367,
-        "net_loss_ratio_pct": 46.48,
-        "net_combined_ratio_pct": 75.38,
+        "net_loss_ratio_pct": 48.88,
+        "net_combined_ratio_pct": 79.26,
         "annual_technical_result": 318886740.83
       },
       {
@@ -6874,8 +6874,8 @@
         "ceded_reinsurance_premium": 163753661.04,
         "retention_ratio_pct": 88.45,
         "net_market_share_pct": 0.8242,
-        "net_loss_ratio_pct": 16.51,
-        "net_combined_ratio_pct": 51.8,
+        "net_loss_ratio_pct": 16.95,
+        "net_combined_ratio_pct": 53.19,
         "annual_technical_result": 712499304.5
       },
       {
@@ -6888,8 +6888,8 @@
         "ceded_reinsurance_premium": 446861358.91,
         "retention_ratio_pct": 71.84,
         "net_market_share_pct": 0.7495,
-        "net_loss_ratio_pct": 32.8,
-        "net_combined_ratio_pct": 83.25,
+        "net_loss_ratio_pct": 37.13,
+        "net_combined_ratio_pct": 94.26,
         "annual_technical_result": 175314372.57
       },
       {
@@ -6902,8 +6902,8 @@
         "ceded_reinsurance_premium": 305223973.61,
         "retention_ratio_pct": 78.55,
         "net_market_share_pct": 0.7351,
-        "net_loss_ratio_pct": 26.0,
-        "net_combined_ratio_pct": 58.22,
+        "net_loss_ratio_pct": 35.58,
+        "net_combined_ratio_pct": 79.69,
         "annual_technical_result": 319340739.91
       },
       {
@@ -6916,8 +6916,8 @@
         "ceded_reinsurance_premium": 695389374.31,
         "retention_ratio_pct": 56.67,
         "net_market_share_pct": 0.598,
-        "net_loss_ratio_pct": 49.3,
-        "net_combined_ratio_pct": 85.64,
+        "net_loss_ratio_pct": 53.53,
+        "net_combined_ratio_pct": 92.99,
         "annual_technical_result": 137595393.23
       },
       {
@@ -6930,8 +6930,8 @@
         "ceded_reinsurance_premium": 189827591.57,
         "retention_ratio_pct": 81.32,
         "net_market_share_pct": 0.5434,
-        "net_loss_ratio_pct": 19.31,
-        "net_combined_ratio_pct": 80.79,
+        "net_loss_ratio_pct": 19.94,
+        "net_combined_ratio_pct": 83.4,
         "annual_technical_result": 204610149.4
       },
       {
@@ -6958,8 +6958,8 @@
         "ceded_reinsurance_premium": 59301707.81,
         "retention_ratio_pct": 92.71,
         "net_market_share_pct": 0.4956,
-        "net_loss_ratio_pct": 44.4,
-        "net_combined_ratio_pct": 65.15,
+        "net_loss_ratio_pct": 45.56,
+        "net_combined_ratio_pct": 66.84,
         "annual_technical_result": 262047000.84
       },
       {
@@ -6972,8 +6972,8 @@
         "ceded_reinsurance_premium": 3881329.95,
         "retention_ratio_pct": 99.46,
         "net_market_share_pct": 0.474,
-        "net_loss_ratio_pct": 6.43,
-        "net_combined_ratio_pct": 32.46,
+        "net_loss_ratio_pct": 6.44,
+        "net_combined_ratio_pct": 32.52,
         "annual_technical_result": 397432095.45
       },
       {
@@ -6986,8 +6986,8 @@
         "ceded_reinsurance_premium": 454699061.31,
         "retention_ratio_pct": 58.48,
         "net_market_share_pct": 0.4211,
-        "net_loss_ratio_pct": 34.35,
-        "net_combined_ratio_pct": 65.69,
+        "net_loss_ratio_pct": 40.78,
+        "net_combined_ratio_pct": 77.99,
         "annual_technical_result": 221058414.66
       },
       {
@@ -7000,8 +7000,8 @@
         "ceded_reinsurance_premium": 415746861.18,
         "retention_ratio_pct": 60.31,
         "net_market_share_pct": 0.4155,
-        "net_loss_ratio_pct": 47.22,
-        "net_combined_ratio_pct": 93.49,
+        "net_loss_ratio_pct": 52.2,
+        "net_combined_ratio_pct": 103.34,
         "annual_technical_result": 37047558.05
       },
       {
@@ -7014,8 +7014,8 @@
         "ceded_reinsurance_premium": 166191473.73,
         "retention_ratio_pct": 77.42,
         "net_market_share_pct": 0.3747,
-        "net_loss_ratio_pct": 46.14,
-        "net_combined_ratio_pct": 80.56,
+        "net_loss_ratio_pct": 48.37,
+        "net_combined_ratio_pct": 84.45,
         "annual_technical_result": 119388830.6
       },
       {
@@ -7028,8 +7028,8 @@
         "ceded_reinsurance_premium": 430022387.54,
         "retention_ratio_pct": 53.9,
         "net_market_share_pct": 0.3306,
-        "net_loss_ratio_pct": 43.46,
-        "net_combined_ratio_pct": 84.8,
+        "net_loss_ratio_pct": 54.13,
+        "net_combined_ratio_pct": 105.64,
         "annual_technical_result": 84392953.65
       },
       {
@@ -7056,8 +7056,8 @@
         "ceded_reinsurance_premium": 133839540.42,
         "retention_ratio_pct": 76.8,
         "net_market_share_pct": 0.2914,
-        "net_loss_ratio_pct": 36.46,
-        "net_combined_ratio_pct": 76.93,
+        "net_loss_ratio_pct": 37.15,
+        "net_combined_ratio_pct": 78.38,
         "annual_technical_result": 100744046.87
       },
       {
@@ -7070,8 +7070,8 @@
         "ceded_reinsurance_premium": 781742310.41,
         "retention_ratio_pct": 35.58,
         "net_market_share_pct": 0.2839,
-        "net_loss_ratio_pct": 30.41,
-        "net_combined_ratio_pct": 63.12,
+        "net_loss_ratio_pct": 59.35,
+        "net_combined_ratio_pct": 123.18,
         "annual_technical_result": 150107665.06
       },
       {
@@ -7098,8 +7098,8 @@
         "ceded_reinsurance_premium": 117080809.11,
         "retention_ratio_pct": 75.93,
         "net_market_share_pct": 0.2428,
-        "net_loss_ratio_pct": 34.84,
-        "net_combined_ratio_pct": 77.46,
+        "net_loss_ratio_pct": 37.75,
+        "net_combined_ratio_pct": 83.92,
         "annual_technical_result": 76052021.07
       },
       {
@@ -7112,8 +7112,8 @@
         "ceded_reinsurance_premium": 756896541.34,
         "retention_ratio_pct": 32.57,
         "net_market_share_pct": 0.2404,
-        "net_loss_ratio_pct": 38.16,
-        "net_combined_ratio_pct": 76.68,
+        "net_loss_ratio_pct": 79.91,
+        "net_combined_ratio_pct": 160.59,
         "annual_technical_result": 80323346.25
       },
       {
@@ -7140,8 +7140,8 @@
         "ceded_reinsurance_premium": 84505259.38,
         "retention_ratio_pct": 80.38,
         "net_market_share_pct": 0.2277,
-        "net_loss_ratio_pct": 38.52,
-        "net_combined_ratio_pct": 69.2,
+        "net_loss_ratio_pct": 44.25,
+        "net_combined_ratio_pct": 79.5,
         "annual_technical_result": 92574699.39
       },
       {
@@ -7154,8 +7154,8 @@
         "ceded_reinsurance_premium": 323318952.94,
         "retention_ratio_pct": 50.86,
         "net_market_share_pct": 0.22,
-        "net_loss_ratio_pct": 2.49,
-        "net_combined_ratio_pct": 47.2,
+        "net_loss_ratio_pct": 10.89,
+        "net_combined_ratio_pct": 206.62,
         "annual_technical_result": 140837252.23
       },
       {
@@ -7182,8 +7182,8 @@
         "ceded_reinsurance_premium": 391175517.7,
         "retention_ratio_pct": 43.01,
         "net_market_share_pct": 0.1941,
-        "net_loss_ratio_pct": 22.91,
-        "net_combined_ratio_pct": 65.33,
+        "net_loss_ratio_pct": 49.68,
+        "net_combined_ratio_pct": 141.68,
         "annual_technical_result": 72296897.62
       },
       {
@@ -7210,8 +7210,8 @@
         "ceded_reinsurance_premium": 33492556.53,
         "retention_ratio_pct": 88.44,
         "net_market_share_pct": 0.1685,
-        "net_loss_ratio_pct": 60.03,
-        "net_combined_ratio_pct": 74.99,
+        "net_loss_ratio_pct": 62.85,
+        "net_combined_ratio_pct": 78.51,
         "annual_technical_result": 60448471.67
       },
       {
@@ -7238,8 +7238,8 @@
         "ceded_reinsurance_premium": 543233202.09,
         "retention_ratio_pct": 30.42,
         "net_market_share_pct": 0.1562,
-        "net_loss_ratio_pct": 49.03,
-        "net_combined_ratio_pct": 79.04,
+        "net_loss_ratio_pct": 70.02,
+        "net_combined_ratio_pct": 112.89,
         "annual_technical_result": 50140231.36
       },
       {
@@ -7266,8 +7266,8 @@
         "ceded_reinsurance_premium": 231215351.39,
         "retention_ratio_pct": 49.54,
         "net_market_share_pct": 0.1493,
-        "net_loss_ratio_pct": 25.08,
-        "net_combined_ratio_pct": 68.05,
+        "net_loss_ratio_pct": 73.97,
+        "net_combined_ratio_pct": 200.66,
         "annual_technical_result": 53160948.48
       }
     ],
@@ -7677,8 +7677,8 @@
         "rank": 8,
         "group_id": "SUSEP_01201",
         "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
-        "assets": 53719373241.09
+        "entity_count": 4,
+        "assets": 55607106824.06
       },
       {
         "rank": 9,
@@ -8153,178 +8153,178 @@
       },
       {
         "rank": 26,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 4,
+        "equity": 967255336.17
+      },
+      {
+        "rank": 27,
         "group_id": "GRP_AIG",
         "group_name": "AIG",
         "entity_count": 1,
         "equity": 923286850.56
       },
       {
-        "rank": 27,
+        "rank": 28,
         "group_id": "IND_06653",
         "group_name": "TOO SEGUROS S.A.",
         "entity_count": 1,
         "equity": 889571708.23
       },
       {
-        "rank": 28,
+        "rank": 29,
         "group_id": "SUSEP_00965",
         "group_name": "J. MALUCELLI",
         "entity_count": 2,
         "equity": 837079835.59
       },
       {
-        "rank": 29,
+        "rank": 30,
         "group_id": "SUSEP_01195",
         "group_name": "AXA",
         "entity_count": 2,
         "equity": 770360809.74
       },
       {
-        "rank": 30,
+        "rank": 31,
         "group_id": "GRP_GENERALI",
         "group_name": "GENERALI",
         "entity_count": 1,
         "equity": 752644650.02
       },
       {
-        "rank": 31,
+        "rank": 32,
         "group_id": "IND_04669",
         "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
         "entity_count": 1,
         "equity": 686350230.3
       },
       {
-        "rank": 32,
+        "rank": 33,
         "group_id": "SUSEP_00345",
         "group_name": "SAFRA",
         "entity_count": 2,
         "equity": 586527374.63
       },
       {
-        "rank": 33,
+        "rank": 34,
         "group_id": "IND_03654",
         "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
         "entity_count": 1,
         "equity": 584936466.36
       },
       {
-        "rank": 34,
+        "rank": 35,
         "group_id": "IND_34819",
         "group_name": "AUSTRAL RESSEGURADORA S.A.",
         "entity_count": 1,
         "equity": 538919863.25
       },
       {
-        "rank": 35,
+        "rank": 36,
         "group_id": "SUSEP_01188",
         "group_name": "CAPEMI",
         "entity_count": 1,
         "equity": 518073217.0
       },
       {
-        "rank": 36,
+        "rank": 37,
         "group_id": "IND_03069",
         "group_name": "POTTENCIAL SEGURADORA S.A.",
         "entity_count": 1,
         "equity": 491719920.95
       },
       {
-        "rank": 37,
+        "rank": 38,
         "group_id": "IND_04952",
         "group_name": "SUHAI SEGURADORA S.A.",
         "entity_count": 1,
         "equity": 451294183.41
       },
       {
-        "rank": 38,
+        "rank": 39,
         "group_id": "IND_02143",
         "group_name": "ASSURANT SEGURADORA SA",
         "entity_count": 1,
         "equity": 434109680.12
       },
       {
-        "rank": 39,
+        "rank": 40,
         "group_id": "IND_25585",
         "group_name": "CNP CAPITALIZAÇÃO S/A",
         "entity_count": 1,
         "equity": 426479893.7
       },
       {
-        "rank": 40,
+        "rank": 41,
         "group_id": "IND_04031",
         "group_name": "XP VIDA E PREVIDÊNCIA S.A.",
         "entity_count": 1,
         "equity": 420353131.33
       },
       {
-        "rank": 41,
+        "rank": 42,
         "group_id": "IND_01619",
         "group_name": "DAYPREV VIDA E PREVIDÊNCIA S.A.",
         "entity_count": 1,
         "equity": 406434407.53
       },
       {
-        "rank": 42,
+        "rank": 43,
         "group_id": "GRP_SURA",
         "group_name": "SURA",
         "entity_count": 1,
         "equity": 365914043.01
       },
       {
-        "rank": 43,
+        "rank": 44,
         "group_id": "IND_01741",
         "group_name": "DAYCOVAL SEGUROS S.A.",
         "entity_count": 1,
         "equity": 351465641.41
       },
       {
-        "rank": 44,
+        "rank": 45,
         "group_id": "SUSEP_01230",
         "group_name": "TALANX AG",
         "entity_count": 1,
         "equity": 350605765.34
       },
       {
-        "rank": 45,
+        "rank": 46,
         "group_id": "SUSEP_01192",
         "group_name": "ALFA",
         "entity_count": 2,
         "equity": 323864755.5
       },
       {
-        "rank": 46,
+        "rank": 47,
         "group_id": "IND_02798",
         "group_name": "AKAD SEGUROS S.A.",
         "entity_count": 1,
         "equity": 301069046.01
       },
       {
-        "rank": 47,
+        "rank": 48,
         "group_id": "IND_02461",
         "group_name": "AUSTRAL SEGURADORA S.A.",
         "entity_count": 1,
         "equity": 295559381.43
       },
       {
-        "rank": 48,
+        "rank": 49,
         "group_id": "SUSEP_00655",
         "group_name": "BANESTES",
         "entity_count": 1,
         "equity": 266467285.67
       },
       {
-        "rank": 49,
+        "rank": 50,
         "group_id": "IND_06602",
         "group_name": "MITSUI SUMITOMO SEGUROS S.A.",
         "entity_count": 1,
         "equity": 259281436.36
-      },
-      {
-        "rank": 50,
-        "group_id": "IND_05045",
-        "group_name": "COMPANHIA DE SEGUROS ALIANÇA DA BAHIA",
-        "entity_count": 1,
-        "equity": 259157541.29
       }
     ],
     "net_income": [
@@ -8491,143 +8491,143 @@
       },
       {
         "rank": 24,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 4,
+        "net_income": 174046106.91
+      },
+      {
+        "rank": 25,
         "group_id": "IND_03069",
         "group_name": "POTTENCIAL SEGURADORA S.A.",
         "entity_count": 1,
         "net_income": 164351311.0
       },
       {
-        "rank": 25,
+        "rank": 26,
         "group_id": "SUSEP_00965",
         "group_name": "J. MALUCELLI",
         "entity_count": 2,
         "net_income": 157557917.68
       },
       {
-        "rank": 26,
+        "rank": 27,
         "group_id": "IND_04031",
         "group_name": "XP VIDA E PREVIDÊNCIA S.A.",
         "entity_count": 1,
         "net_income": 149812597.84
       },
       {
-        "rank": 27,
+        "rank": 28,
         "group_id": "GRP_METLIFE",
         "group_name": "METLIFE",
         "entity_count": 1,
         "net_income": 142579280.24
       },
       {
-        "rank": 28,
+        "rank": 29,
         "group_id": "GRP_AIG",
         "group_name": "AIG",
         "entity_count": 1,
         "net_income": 109456240.77
       },
       {
-        "rank": 29,
+        "rank": 30,
         "group_id": "IND_04952",
         "group_name": "SUHAI SEGURADORA S.A.",
         "entity_count": 1,
         "net_income": 99121213.99
       },
       {
-        "rank": 30,
+        "rank": 31,
         "group_id": "IND_01589",
         "group_name": "SANTANDER AUTO S.A.",
         "entity_count": 1,
         "net_income": 94425068.66
       },
       {
-        "rank": 31,
+        "rank": 32,
         "group_id": "IND_25585",
         "group_name": "CNP CAPITALIZAÇÃO S/A",
         "entity_count": 1,
         "net_income": 70502225.46
       },
       {
-        "rank": 32,
+        "rank": 33,
         "group_id": "IND_03263",
         "group_name": "PIER SEGURADORA S.A.",
         "entity_count": 1,
         "net_income": 69537906.02
       },
       {
-        "rank": 33,
+        "rank": 34,
         "group_id": "GRP_SOMPO",
         "group_name": "SOMPO",
         "entity_count": 1,
         "net_income": 65301099.12
       },
       {
-        "rank": 34,
+        "rank": 35,
         "group_id": "IND_02143",
         "group_name": "ASSURANT SEGURADORA SA",
         "entity_count": 1,
         "net_income": 63034760.97
       },
       {
-        "rank": 35,
+        "rank": 36,
         "group_id": "GRP_GENERALI",
         "group_name": "GENERALI",
         "entity_count": 1,
         "net_income": 57887610.86
       },
       {
-        "rank": 36,
+        "rank": 37,
         "group_id": "IND_34819",
         "group_name": "AUSTRAL RESSEGURADORA S.A.",
         "entity_count": 1,
         "net_income": 54067606.19
       },
       {
-        "rank": 37,
+        "rank": 38,
         "group_id": "SUSEP_01188",
         "group_name": "CAPEMI",
         "entity_count": 1,
         "net_income": 53217548.53
       },
       {
-        "rank": 38,
+        "rank": 39,
         "group_id": "IND_37729",
         "group_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
         "entity_count": 1,
         "net_income": 52059221.81
       },
       {
-        "rank": 39,
+        "rank": 40,
         "group_id": "IND_04669",
         "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
         "entity_count": 1,
         "net_income": 45195768.23
       },
       {
-        "rank": 40,
+        "rank": 41,
         "group_id": "GRP_SWISS_RE",
         "group_name": "SWISS RE",
         "entity_count": 2,
         "net_income": 44453506.15
       },
       {
-        "rank": 41,
+        "rank": 42,
         "group_id": "IND_03417",
         "group_name": "BMG SEGURADORA S.A.",
         "entity_count": 1,
         "net_income": 43081547.77
       },
       {
-        "rank": 42,
+        "rank": 43,
         "group_id": "SUSEP_00540",
         "group_name": "GBOEX-CONFIANCA",
         "entity_count": 1,
         "net_income": 38672578.07
-      },
-      {
-        "rank": 43,
-        "group_id": "SUSEP_01201",
-        "group_name": "BANCO PACTUAL",
-        "entity_count": 3,
-        "net_income": 37736758.3
       },
       {
         "rank": 44,
@@ -8811,9 +8811,9 @@
         "group_id": "SUSEP_00825",
         "group_name": "ICATU",
         "entity_count": 7,
-        "pla": 1917200114.39,
-        "cmr": 1310084256.99,
-        "solvency_ratio": 1.4634
+        "pla": 1917189452.97,
+        "cmr": 1310013180.81,
+        "solvency_ratio": 1.4635
       },
       {
         "rank": 16,
@@ -8862,6 +8862,15 @@
       },
       {
         "rank": 21,
+        "group_id": "SUSEP_01201",
+        "group_name": "BANCO PACTUAL",
+        "entity_count": 4,
+        "pla": 1012818971.95,
+        "cmr": 201928362.55,
+        "solvency_ratio": 5.0157
+      },
+      {
+        "rank": 22,
         "group_id": "IND_37729",
         "group_name": "MUNICH RE DO BRASIL RESSEGURADORA S.A.",
         "entity_count": 1,
@@ -8870,7 +8879,7 @@
         "solvency_ratio": 2.2817
       },
       {
-        "rank": 22,
+        "rank": 23,
         "group_id": "SUSEP_01200",
         "group_name": "SANTANDER",
         "entity_count": 2,
@@ -8879,7 +8888,7 @@
         "solvency_ratio": 3.6534
       },
       {
-        "rank": 23,
+        "rank": 24,
         "group_id": "GRP_MAG_AEGON",
         "group_name": "MAG / MONGERAL AEGON",
         "entity_count": 1,
@@ -8888,7 +8897,7 @@
         "solvency_ratio": 1.7561
       },
       {
-        "rank": 24,
+        "rank": 25,
         "group_id": "GRP_METLIFE",
         "group_name": "METLIFE",
         "entity_count": 1,
@@ -8897,7 +8906,7 @@
         "solvency_ratio": 1.5477
       },
       {
-        "rank": 25,
+        "rank": 26,
         "group_id": "SUSEP_00965",
         "group_name": "J. MALUCELLI",
         "entity_count": 2,
@@ -8906,7 +8915,7 @@
         "solvency_ratio": 5.1187
       },
       {
-        "rank": 26,
+        "rank": 27,
         "group_id": "IND_03654",
         "group_name": "SICOOB SEGURADORA DE VIDA E PREVIDÊNCIA S.A.",
         "entity_count": 1,
@@ -8915,7 +8924,7 @@
         "solvency_ratio": 2.0461
       },
       {
-        "rank": 27,
+        "rank": 28,
         "group_id": "GRP_AIG",
         "group_name": "AIG",
         "entity_count": 1,
@@ -8924,7 +8933,7 @@
         "solvency_ratio": 5.0633
       },
       {
-        "rank": 28,
+        "rank": 29,
         "group_id": "IND_06653",
         "group_name": "TOO SEGUROS S.A.",
         "entity_count": 1,
@@ -8933,7 +8942,7 @@
         "solvency_ratio": 2.5921
       },
       {
-        "rank": 29,
+        "rank": 30,
         "group_id": "SUSEP_00795",
         "group_name": "UNIMED",
         "entity_count": 2,
@@ -8942,7 +8951,7 @@
         "solvency_ratio": 2.6439
       },
       {
-        "rank": 30,
+        "rank": 31,
         "group_id": "SUSEP_00345",
         "group_name": "SAFRA",
         "entity_count": 2,
@@ -8951,7 +8960,7 @@
         "solvency_ratio": 3.2364
       },
       {
-        "rank": 31,
+        "rank": 32,
         "group_id": "SUSEP_01195",
         "group_name": "AXA",
         "entity_count": 2,
@@ -8960,7 +8969,7 @@
         "solvency_ratio": 1.7217
       },
       {
-        "rank": 32,
+        "rank": 33,
         "group_id": "IND_04669",
         "group_name": "FAIRFAX BRASIL SEGUROS CORPORATIVOS S.A",
         "entity_count": 1,
@@ -8969,7 +8978,7 @@
         "solvency_ratio": 1.6479
       },
       {
-        "rank": 33,
+        "rank": 34,
         "group_id": "IND_34819",
         "group_name": "AUSTRAL RESSEGURADORA S.A.",
         "entity_count": 1,
@@ -8978,7 +8987,7 @@
         "solvency_ratio": 1.5721
       },
       {
-        "rank": 34,
+        "rank": 35,
         "group_id": "GRP_GENERALI",
         "group_name": "GENERALI",
         "entity_count": 1,
@@ -8987,7 +8996,7 @@
         "solvency_ratio": 2.4574
       },
       {
-        "rank": 35,
+        "rank": 36,
         "group_id": "IND_04952",
         "group_name": "SUHAI SEGURADORA S.A.",
         "entity_count": 1,
@@ -8996,7 +9005,7 @@
         "solvency_ratio": 1.4704
       },
       {
-        "rank": 36,
+        "rank": 37,
         "group_id": "IND_03069",
         "group_name": "POTTENCIAL SEGURADORA S.A.",
         "entity_count": 1,
@@ -9005,7 +9014,7 @@
         "solvency_ratio": 1.7115
       },
       {
-        "rank": 37,
+        "rank": 38,
         "group_id": "SUSEP_01188",
         "group_name": "CAPEMI",
         "entity_count": 1,
@@ -9014,7 +9023,7 @@
         "solvency_ratio": 4.7464
       },
       {
-        "rank": 38,
+        "rank": 39,
         "group_id": "IND_02143",
         "group_name": "ASSURANT SEGURADORA SA",
         "entity_count": 1,
@@ -9023,7 +9032,7 @@
         "solvency_ratio": 1.3613
       },
       {
-        "rank": 39,
+        "rank": 40,
         "group_id": "IND_04031",
         "group_name": "XP VIDA E PREVIDÊNCIA S.A.",
         "entity_count": 1,
@@ -9032,7 +9041,7 @@
         "solvency_ratio": 4.9253
       },
       {
-        "rank": 40,
+        "rank": 41,
         "group_id": "SUSEP_00540",
         "group_name": "GBOEX-CONFIANCA",
         "entity_count": 1,
@@ -9041,7 +9050,7 @@
         "solvency_ratio": 5.2999
       },
       {
-        "rank": 41,
+        "rank": 42,
         "group_id": "IND_02798",
         "group_name": "AKAD SEGUROS S.A.",
         "entity_count": 1,
@@ -9050,7 +9059,7 @@
         "solvency_ratio": 1.2655
       },
       {
-        "rank": 42,
+        "rank": 43,
         "group_id": "IND_01741",
         "group_name": "DAYCOVAL SEGUROS S.A.",
         "entity_count": 1,
@@ -9059,7 +9068,7 @@
         "solvency_ratio": 5.081
       },
       {
-        "rank": 43,
+        "rank": 44,
         "group_id": "IND_01261",
         "group_name": "FACTA SEGURADORA S.A.",
         "entity_count": 1,
@@ -9068,7 +9077,7 @@
         "solvency_ratio": 2.4255
       },
       {
-        "rank": 44,
+        "rank": 45,
         "group_id": "IND_25585",
         "group_name": "CNP CAPITALIZAÇÃO S/A",
         "entity_count": 1,
@@ -9077,7 +9086,7 @@
         "solvency_ratio": 8.9606
       },
       {
-        "rank": 45,
+        "rank": 46,
         "group_id": "SUSEP_01230",
         "group_name": "TALANX AG",
         "entity_count": 1,
@@ -9086,7 +9095,7 @@
         "solvency_ratio": 9.9397
       },
       {
-        "rank": 46,
+        "rank": 47,
         "group_id": "IND_02461",
         "group_name": "AUSTRAL SEGURADORA S.A.",
         "entity_count": 1,
@@ -9095,7 +9104,7 @@
         "solvency_ratio": 3.7692
       },
       {
-        "rank": 47,
+        "rank": 48,
         "group_id": "SUSEP_01192",
         "group_name": "ALFA",
         "entity_count": 2,
@@ -9104,7 +9113,7 @@
         "solvency_ratio": 3.7731
       },
       {
-        "rank": 48,
+        "rank": 49,
         "group_id": "IND_06602",
         "group_name": "MITSUI SUMITOMO SEGUROS S.A.",
         "entity_count": 1,
@@ -9113,22 +9122,13 @@
         "solvency_ratio": 3.484
       },
       {
-        "rank": 49,
+        "rank": 50,
         "group_id": "IND_01414",
         "group_name": "BERKLEY INTERNATIONAL DO BRASIL SEGUROS S/A",
         "entity_count": 1,
         "pla": 253490487.18,
         "cmr": 109777983.81,
         "solvency_ratio": 2.3091
-      },
-      {
-        "rank": 50,
-        "group_id": "SUSEP_00655",
-        "group_name": "BANESTES",
-        "entity_count": 1,
-        "pla": 250529187.37,
-        "cmr": 69999914.94,
-        "solvency_ratio": 3.579
       }
     ]
   }

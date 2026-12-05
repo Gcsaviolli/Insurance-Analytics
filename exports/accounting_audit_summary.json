@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-04T19:30:41.835847+00:00",
+  "generated_at": "2026-12-05T14:29:10.443328+00:00",
   "country_code": "BR",
   "regulator": "SUSEP",
   "currency": "BRL",
   "balance_sheet_equation_check": {
     "source_table": "gold.audit_accounting_balance",
-    "total_entity_months_checked": 55663,
-    "balanced_count": 55096,
-    "mismatch_count": 567,
-    "pass_rate_pct": 98.98,
+    "total_entity_months_checked": 55664,
+    "balanced_count": 55100,
+    "mismatch_count": 564,
+    "pass_rate_pct": 98.99,
     "max_abs_diff": 637687214.73,
     "tolerance": 1.0,
     "top_mismatches": [
@@ -116,16 +116,16 @@
   },
   "solvency_completeness": {
     "source_table": "gold.gold_solvency",
-    "total_records": 58192,
+    "total_records": 58193,
     "missing_pla_count": 0,
     "missing_cmr_count": 0,
-    "below_100pct_solvency_count": 340
+    "below_100pct_solvency_count": 341
   },
   "economic_groups_resolution": {
-    "total_entities": 771,
-    "missing_cnpj_count": 539,
+    "total_entities": 772,
+    "missing_cnpj_count": 540,
     "counts_by_source_rule": {
-      "independent_split": 575,
+      "independent_split": 576,
       "manual_override": 35,
       "susep_official": 161
     }
@@ -134,13 +134,13 @@
     {
       "code": "BALANCE_SHEET_MISMATCH",
       "severity": "warning",
-      "count": 567,
-      "message": "567 registros apresentaram diferenca superior a R$ 1,00 em Ativo = Passivo + PL."
+      "count": 564,
+      "message": "564 registros apresentaram diferenca superior a R$ 1,00 em Ativo = Passivo + PL."
     },
     {
       "code": "SOLVENCY_BELOW_100_PCT",
       "severity": "info",
-      "count": 340,
+      "count": 341,
       "message": "Registros historicos com PLA inferior ao CMR (indice < 100%)."
     }
   ]

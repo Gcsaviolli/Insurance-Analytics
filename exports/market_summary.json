@@ -1,26 +1,26 @@
 {
   "metadata": {
-    "generated_at": "2026-12-04T19:30:41.835847+00:00",
+    "generated_at": "2026-12-05T14:29:10.443328+00:00",
     "country_code": "BR",
     "regulator": "SUSEP",
     "currency": "BRL",
     "reporting_standard": "BR_SUSEP",
     "latest_reference_month": "202609",
     "months_included": 120,
-    "total_registered_entities": 771,
+    "total_registered_entities": 772,
     "economic_groups_as_reported": 68,
-    "economic_groups_curated": 653
+    "economic_groups_curated": 654
   },
   "latest_month_snapshot": {
     "reference_month": "202609",
-    "entity_count": 208,
-    "total_assets": 2569067471831.75,
-    "total_liabilities": 2401374511556.1,
-    "total_equity": 167695312260.86,
-    "net_income": 3968510786.58,
-    "direct_premiums": 19635068825.88,
-    "pla": 102653986165.74,
-    "cmr": 49630446006.6
+    "entity_count": 209,
+    "total_assets": 2570955481866.15,
+    "total_liabilities": 2402467881346.99,
+    "total_equity": 168489952504.37,
+    "net_income": 3981319887.76,
+    "direct_premiums": 19635074879.15,
+    "pla": 103471093686.98,
+    "cmr": 49752766862.6
   },
   "monthly_totals": [
     {
@@ -1236,8 +1236,8 @@
     {
       "reference_month": "202512",
       "entity_count": 197,
-      "total_assets": 2361814636039.69,
-      "total_liabilities": 2209100614207.56,
+      "total_assets": 2361784291240.17,
+      "total_liabilities": 2209070269408.05,
       "total_equity": 152714022465.2,
       "net_income": 5122332857.35,
       "direct_premiums": 21174360081.4,
@@ -1247,8 +1247,8 @@
     {
       "reference_month": "202601",
       "entity_count": 197,
-      "total_assets": 2388308504107.07,
-      "total_liabilities": 2232424176688.21,
+      "total_assets": 2388278159307.56,
+      "total_liabilities": 2232393831888.7,
       "total_equity": 155861244545.62,
       "net_income": 3902955533.35,
       "direct_premiums": 18541539233.91,
@@ -1258,12 +1258,12 @@
     {
       "reference_month": "202602",
       "entity_count": 200,
-      "total_assets": 2410209262510.19,
-      "total_liabilities": 2253048148041.0,
-      "total_equity": 157180117341.67,
-      "net_income": 3652415855.03,
+      "total_assets": 2410201600215.99,
+      "total_liabilities": 2253048012571.9,
+      "total_equity": 157172590516.57,
+      "net_income": 3651784921.46,
       "direct_premiums": 17607176969.31,
-      "pla": 95512134029.81,
+      "pla": 95488888459.55,
       "cmr": 48552533312.54
     },
     {
@@ -1272,7 +1272,7 @@
       "total_assets": 2423758597334.61,
       "total_liabilities": 2267906111155.55,
       "total_equity": 155855366450.79,
-      "net_income": 4186294553.77,
+      "net_income": 4186925487.34,
       "direct_premiums": 19924135282.32,
       "pla": 93207715884.76,
       "cmr": 48555437413.37
@@ -1280,8 +1280,8 @@
     {
       "reference_month": "202604",
       "entity_count": 202,
-      "total_assets": 2446916288942.9,
-      "total_liabilities": 2288199273479.57,
+      "total_assets": 2446885944143.39,
+      "total_liabilities": 2288168928680.06,
       "total_equity": 158726943398.17,
       "net_income": 4255642951.74,
       "direct_premiums": 18978117411.21,
@@ -1291,8 +1291,8 @@
     {
       "reference_month": "202605",
       "entity_count": 202,
-      "total_assets": 2466665431213.51,
-      "total_liabilities": 2306215877807.69,
+      "total_assets": 2466635087856.69,
+      "total_liabilities": 2306185533008.18,
       "total_equity": 160461097662.39,
       "net_income": 3698706728.15,
       "direct_premiums": 18957593432.13,
@@ -1302,46 +1302,46 @@
     {
       "reference_month": "202606",
       "entity_count": 203,
-      "total_assets": 2485971418743.82,
-      "total_liabilities": 2325186477160.39,
+      "total_assets": 2485941073778.44,
+      "total_liabilities": 2325156132360.88,
       "total_equity": 160785154720.36,
       "net_income": 4089028265.89,
       "direct_premiums": 20385206980.79,
-      "pla": 95046311500.86,
-      "cmr": 48975374176.36
+      "pla": 95045535443.0,
+      "cmr": 48974917676.25
     },
     {
       "reference_month": "202607",
       "entity_count": 203,
-      "total_assets": 2514448427660.62,
-      "total_liabilities": 2350999785820.19,
+      "total_assets": 2514418083035.68,
+      "total_liabilities": 2350969441020.67,
       "total_equity": 163444928191.98,
       "net_income": 3455028179.0,
       "direct_premiums": 20275788107.43,
       "pla": 97103164544.35,
-      "cmr": 49128076391.08
+      "cmr": 49127492647.76
     },
     {
       "reference_month": "202608",
       "entity_count": 204,
-      "total_assets": 2544317849880.85,
-      "total_liabilities": 2378302282074.01,
+      "total_assets": 2544287505081.36,
+      "total_liabilities": 2378271937274.5,
       "total_equity": 166016448400.71,
       "net_income": 3724357222.71,
       "direct_premiums": 19989567375.94,
-      "pla": 99714554146.84,
-      "cmr": 49396392026.93
+      "pla": 99714547239.52,
+      "cmr": 49396424289.18
     },
     {
       "reference_month": "202609",
-      "entity_count": 208,
-      "total_assets": 2569067471831.75,
-      "total_liabilities": 2401374511556.1,
-      "total_equity": 167695312260.86,
-      "net_income": 3968510786.58,
-      "direct_premiums": 19635068825.88,
-      "pla": 102653986165.74,
-      "cmr": 49630446006.6
+      "entity_count": 209,
+      "total_assets": 2570955481866.15,
+      "total_liabilities": 2402467881346.99,
+      "total_equity": 168489952504.37,
+      "net_income": 3981319887.76,
+      "direct_premiums": 19635074879.15,
+      "pla": 103471093686.98,
+      "cmr": 49752766862.6
     }
   ]
 }
