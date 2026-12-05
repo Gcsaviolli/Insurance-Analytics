@@ -199,6 +199,13 @@ button {
   letter-spacing: -0.01em;
 }
 
+.brand-author {
+  margin: 0.05rem 0 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+}
+
 .brand-subtitle {
   margin: 0.08rem 0 0;
   font-size: 0.75rem;
@@ -715,14 +722,33 @@ button {
 /* Overview DRE Bridge Layout */
 .dre-overview-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
-  align-items: center;
 }
 
+/* Bridge do Overview: abertura do resultado técnico em cima, escada até o lucro embaixo,
+   e o gráfico em largura total. */
 .dre-steps-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.dre-steps-group {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.dre-steps-group-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.dre-steps-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.55rem;
 }
 
@@ -1861,7 +1887,7 @@ button {
   .kpi-grid-8,
   .vitrine-kpi-grid-5,
   .cross-val-grid,
-  .dre-steps-strip {
+  .dre-steps-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -1890,7 +1916,7 @@ button {
   .kpi-grid-6,
   .roi-solo-grid,
   .vitrine-kpi-grid-5,
-  .dre-steps-strip,
+  .dre-steps-row,
   .cross-val-grid,
   .accounting-kpi-grid,
   .governance-grid {
@@ -2349,8 +2375,8 @@ html[data-theme='light'] .tab-btn {
 }
 
 .echart-dre-compact {
-  height: 290px;
-  min-height: 290px;
+  height: 380px;
+  min-height: 380px;
 }
 
 .dre-step-box {
@@ -2726,7 +2752,7 @@ html[data-theme="light"] select option:checked { background-color: #ede9fe !impo
   .analytical-tabs-bar > * { flex-wrap: nowrap !important; }
   .tab-btn { white-space: nowrap; flex: 0 0 auto; padding: 8px 12px !important; }
 
-  .kpi-grid-8, .kpi-grid-6, .kpi-grid-5, .dre-steps-strip, .accounting-kpi-grid {
+  .kpi-grid-8, .kpi-grid-6, .kpi-grid-5, .dre-steps-row, .accounting-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important;
   }
   .kpi-card { padding: 10px 11px !important; min-width: 0; }
@@ -2781,18 +2807,6 @@ html[data-theme="light"] select option:checked { background-color: #ede9fe !impo
 .lang-toggle-btn .lang-opt.is-active { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; }
 html[data-theme="light"] .lang-toggle-btn .lang-opt { color: #5b21b6; }
 html[data-theme="light"] .lang-toggle-btn .lang-opt.is-active { color: #fff; }
-
-/* Custos de aquisição: bloco destacado e separado na ponte de resseguro e no Summary */
-.bridge-acq-block {
-  margin: 0.35rem 0;
-  padding: 0.3rem 0.5rem;
-  border-left: 3px solid var(--violet-bright);
-  background: var(--violet-bg);
-  border-radius: 6px;
-}
-.bridge-acq-block .bridge-line-lbl { color: var(--violet-bright); font-weight: 600; }
-.analytical-table tr.row-acq td { background: var(--violet-bg); }
-.analytical-table tr.row-acq td:first-child { border-left: 3px solid var(--violet-bright); color: var(--violet-bright); font-weight: 600; }
 
 /* "?" dos indicadores: balão com o cálculo e a fonte (mouse, toque e teclado) */
 .info-tip { position: relative; border-radius: 50%; }

@@ -411,6 +411,79 @@ def test_capitalization_premium_enters_issued_premium_except_vgbl(tmp_path: Path
     assert audit.gross_reinsurance_reconciled_periods == 4
 
 
+def test_ramo_0234_goes_to_petroleo_macro(tmp_path: Path) -> None:
+    """0234 (Riscos de Petróleo, run-off) fica no macro-ramo 17 - Petróleo, junto do 1734."""
+    extract_dir = tmp_path / "extracted"
+    _create_synthetic_susep_csvs(extract_dir)
+    with (extract_dir / "Ses_ramos.csv").open("a", encoding="cp1252") as fh:
+        fh.write("0234      ;0234 - RISCOS DE PETRÓLEO(RUN OFF)\n")
+        fh.write("0272      ;0272 - RISCOS NUCLEARES(RUN OFF)\n")
+        fh.write("1734      ;1734 - Riscos de Petróleo\n")
+    with (extract_dir / "ses_gruposramos.csv").open("a", encoding="cp1252") as fh:
+        fh.write("2;Riscos Especiais;02\n")
+        fh.write("17;Petróleo;17\n")
+
+    db_path = tmp_path / "warehouse" / "test.duckdb"
+    parquet_dir = tmp_path / "warehouse" / "parquet"
+    ingest_bronze_layer(extract_dir=extract_dir, db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
+    build_gold_models(db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
+
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        rows = dict(con.execute(
+            "SELECT coramo, lob_group_code FROM gold.dim_lines_of_business WHERE coramo IN ('0234', '0272', '1734')"
+        ).fetchall())
+    assert rows == {"0234": "17", "0272": "02", "1734": "17"}
+
+
+def test_reinsurance_commission_moves_from_acquisition_to_ceded(tmp_path: Path) -> None:
+    """Comissão de resseguro (Q23, cmpid 11324): rateada por ramo, reduz a aquisição retida e o
+    prêmio ganho retido. A margem retida não muda e o total rateado fecha com o Quadro 23."""
+    extract_dir = tmp_path / "extracted"
+    _create_synthetic_susep_csvs(extract_dir)
+    zeros = ";".join(["0"] * 3)
+    with (extract_dir / "Ses_seguros.csv").open("a", encoding="cp1252") as fh:
+        # 00001, segundo ramo em fev/2026 com despesa de resseguro 3x maior que o 0531
+        fh.write(f"202602;00001;01001;0532;0;0;0;600,00;0;0;90,00;0;0;300,00;0;0;0;0;{zeros}\n")
+    with (extract_dir / "SES_Balanco.csv").open("a", encoding="cp1252") as fh:
+        # Quadro 23 é acumulado no ano: 10 em jan e 25 em fev (15 no mês de fevereiro)
+        fh.write("00001;202601;11324;10,00;5;23\n")
+        fh.write("00001;202602;11324;25,00;5;23\n")
+
+    db_path = tmp_path / "warehouse" / "test.duckdb"
+    parquet_dir = tmp_path / "warehouse" / "parquet"
+    ingest_bronze_layer(extract_dir=extract_dir, db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
+    build_gold_models(db_path=db_path, parquet_dir=parquet_dir, export_parquet=False)
+
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        monthly = con.execute(
+            "SELECT reference_month, coramo, reinsurance_commission_recovered, net_commission_expense, "
+            "ceded_earned_reinsurance_expense, net_earned_premium, net_contribution_margin, "
+            "gross_earned_premium - net_incurred_claims - net_commission_expense - gross_other_cap_net "
+            "- (reinsurance_expense + reinsurance_commission_recovered) "
+            "FROM gold.gold_lob_monthly WHERE coenti = '00001' AND reference_month >= '202601' "
+            "ORDER BY reference_month, coramo"
+        ).fetchall()
+        ytd = con.execute(
+            "SELECT SUM(reinsurance_commission_recovered), SUM(net_commission_expense), "
+            "SUM(gross_commission_expense) FROM gold.gold_lob_reference_periods "
+            "WHERE coenti = '00001' AND period_id = '2026-02'"
+        ).fetchone()
+
+    jan, feb_0531, feb_0532 = monthly
+    assert jan[2] == pytest.approx(10.0)
+    assert feb_0531[2] == pytest.approx(3.75)
+    assert feb_0532[2] == pytest.approx(11.25)
+    assert feb_0531[3] == pytest.approx(160.0 - 3.75)
+    assert feb_0531[4] == pytest.approx(103.75)
+    assert feb_0531[5] == pytest.approx(800.0 - 103.75)
+    # A margem retida fecha pelo caminho novo (comissão fora da aquisição e dentro da cessão).
+    for row in monthly:
+        assert row[7] == pytest.approx(row[6])
+    # O rateio do ano fecha com o acumulado do Quadro 23.
+    assert ytd[0] == pytest.approx(25.0)
+    assert ytd[1] == pytest.approx(ytd[2] - 25.0)
+
+
 def test_normalize_table_name_and_cli_subcommands() -> None:
     assert normalize_table_name("SES_Balanco.csv") == "ses_balanco"
     assert normalize_table_name("LimiteRetProxVig.csv") == "limiteretproxvig"

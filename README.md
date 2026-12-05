@@ -112,6 +112,7 @@ Subcomandos disponíveis:
 - `export`: gera os arquivos analíticos leves em JSON e CSV em `exports/`.
 - `serve`: inicia a API somente leitura e a aplicação web em `http://127.0.0.1:8795`.
 - `all`: executa o pipeline ETL completo de ponta a ponta (`download` até `export`).
+- Retomar o trabalho: veja [docs/LOG_DE_TRABALHO.md](docs/LOG_DE_TRABALHO.md), atualizado a cada rodada de alterações.
 - `linkedin`: gera o kit mensal de publicação (texto do post, cards PNG e carrossel PDF) para uma competência. Veja [docs/GUIA_PUBLICACAO_MENSAL.md](docs/GUIA_PUBLICACAO_MENSAL.md).
 - `site` e `site-preview`: geram e mostram a versão pública do painel (site estático, sem servidor), pronta para GitHub Pages. Veja a seção 7 do guia.
 

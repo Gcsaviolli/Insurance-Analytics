@@ -78,8 +78,8 @@ Para uma competência específica, informe o ano e o mês:
 | Opção | O que faz |
 |---|---|
 | `--periodo 2026-09` | Escolhe a competência. Sem ela, usa a mais recente |
-| `--assinatura "Seu Nome"` | Texto do rodapé de cada card. O padrão é `Insurance Analytics` |
-| `--incluir-ranking` | Acrescenta um card com os 10 maiores grupos econômicos. Fica desligado por padrão, porque o post é sobre o mercado e não sobre empresas |
+| `--assinatura "Seu Nome"` | Texto do rodapé de cada card. O padrão é `Insurance Analytics - Brasil · Gabriel Cardoso Saviolli` |
+| `--sem-ranking` | Tira o card do ranking. Por padrão o carrossel segue os quadros do Summary, na mesma ordem: capa, Ranking, Indicadores, Tendência mensal, DRE do mercado, Margem por ramo, Resseguro, Rentabilidade e metodologia |
 | `--sem-imagens` | Gera só o texto e os HTML, sem abrir o navegador |
 | `--saida OUTRA_PASTA` | Grava o kit em outra pasta |
 

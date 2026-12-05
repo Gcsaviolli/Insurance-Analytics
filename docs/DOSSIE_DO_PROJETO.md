@@ -449,6 +449,7 @@ Contagens de linhas *verificadas* em 02/12/2026.
 | 03/12/2026 | Tema Navy Depth, botões de competência e comparação Head-to-Head religados, sugestões na Busca Global. Versão pública estática (`insurance-analytics site` e `site-preview`): 8 competências, 77 MB, checagem de privacidade, pronta para GitHub Pages. Ainda sem commit |
 | 04/12/2026 | Prêmio emitido com capitalização fora do VGBL, conferência com o Painel de Inteligência da SUSEP (12 de 12 linhas dentro da tolerância), custos de aquisição em destaque na ponte, ROE e solvência fora dos rankings, rankings com 15 linhas e Mostrar todos, "?" com cálculo e fonte em cada indicador |
 | 04/12/2026 | Conferência das 25 maiores do ranking com a DF oficial no repositório da SUSEP: 24 companhias, 230 rubricas iguais, 10 diferenças explicadas abaixo de 0,4% e nenhuma divergência. 20 notas explicativas |
+| 04/12/2026 | PR #1: custos de aquisição bruto e retido com a comissão de resseguro do Quadro 23, escopo seguros de danos e pessoas, Bridge com o resultado técnico aberto, rankings iguais, idioma revisado e carrossel na ordem do Summary. Log de retomada em `docs/LOG_DE_TRABALHO.md` |
 
 As Fases 1 a 4 foram executadas com o Antigravity em modo de enxame (swarm), com agentes especializados: `etl-core`, `groups-engine`, `dfs-auditor`, `dashboard-api`, `dashboard-ui`, `scaffolder` e `verifier`. A partir de 02/12/2026 o projeto passa a ser conduzido no Claude Code.
 

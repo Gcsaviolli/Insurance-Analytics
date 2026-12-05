@@ -1,6 +1,6 @@
-Mercado de seguros no Brasil | {{periodo_extenso}}
+Insurance Analytics - Brasil | {{periodo_extenso}}
 
-O mercado segurador brasileiro emitiu {{premio_emitido}} em prêmios no acumulado de {{periodo_curto}}, {{variacao_premio_frase}} sobre o mesmo período de {{ano_anterior}}.
+O mercado de seguros de danos e pessoas emitiu {{premio_emitido}} em prêmios no acumulado de {{periodo_curto}}, {{variacao_premio_frase}} sobre o mesmo período de {{ano_anterior}}.
 
 O que os dados públicos da SUSEP mostram nesta competência:
 
@@ -21,10 +21,10 @@ O lucro líquido somado foi de {{lucro_liquido}} ({{variacao_lucro}} em 12 meses
 
 {{leitura_do_autor}}
 
-Os gráficos completos estão no carrossel.
+Os quadros completos estão no carrossel, na mesma ordem do Summary do painel.
 
 {{link_painel}}
 
-Fonte: SUSEP, Sistema de Estatísticas (SES), base pública. Competência {{competencia}}. Valores acumulados no ano, em reais correntes. {{nota_auditoria}} Elaboração própria.
+Fonte: SUSEP, Sistema de Estatísticas (SES) e Quadro 23, base pública. Escopo: seguros de danos e pessoas, como no Painel de Inteligência da SUSEP. Competência {{competencia}}. Valores acumulados no ano, em reais correntes. {{nota_auditoria}} Elaboração própria.
 
 #seguros #mercadosegurador #SUSEP #resseguro #dados #analytics

@@ -33,10 +33,11 @@ No nivel de ramo de seguro (`gold_lob_monthly`, `gold_lob_yearly` e `gold_lob_re
    - **Taxa de Retencao (`retention_ratio_pct`)**: `retained_issued_premium / gross_issued_premium * 100`, tipicamente acima de 95% em carteiras massificadas (Automovel, Vida, Prestamista) e substancialmente menor em ramos de alta severidade ou catastrofe (Grandes Riscos Patrimoniais, Riscos Especiais, Garantia, Rural e Transporte Internacional).
 3. **Coluna 3 - Base Retida (`Net`, 100% pos-resseguro)**:
    - **Premio Retido (`retained_issued_premium`, `cmpid 12045` + capitalizacao)**: o `12045` nao traz a parcela de capitalizacao, que nao e cedida em resseguro e por isso entra inteira no retido (Nota 6). Base do Market Share Retido (`net_market_share_*_pct`, somando 100,0000% por periodo e ramo).
-   - **Premio Ganho Retido (`net_earned_premium`)**: `gross_earned_premium - ceded_earned_reinsurance_expense`.
+   - **Premio Ganho Retido (`net_earned_premium`)**: `gross_earned_premium - ceded_earned_reinsurance_expense`. Desde a Nota 7 a despesa cedida inclui a comissao de resseguro rateada (`reinsurance_commission_recovered`), que o `12031` ja trazia descontada.
+   - **Custos de Aquisicao Retidos (`net_commission_expense`)**: `gross_commission_expense - reinsurance_commission_recovered` (Nota 7).
    - **Sinistros Retidos (`net_incurred_claims`, alinhado a `cmpid 12231`)**: `gross_incurred_claims - ceded_claims_recovered`.
-   - **Margem de Contribuicao Retida (`net_contribution_margin`)**: `net_earned_premium - net_incurred_claims - gross_commission_expense - gross_other_cap_net`, que equivale algebricamente a `gross_contribution_margin + reinsurance_net_impact`.
-   - **Indicadores Retidos**: `net_loss_ratio_pct`, `net_commercial_expense_ratio_pct`, `net_combined_ratio_pct` e `net_contribution_margin_pct`, mantendo a identidade exata `net_combined_ratio_pct + net_contribution_margin_pct = 100,0%`. Nota tecnica: como a comissao de resseguro cedido abate `Despesas com Resseguros (12031)` e nao `Custos de Aquisicao (12478)` no plano contabil SUSEP, o indice comercial Net eleva-se matematicamente em ramos muito cedidos sem distorcer a Margem de Contribuicao Retida.
+   - **Margem de Contribuicao Retida (`net_contribution_margin`)**: `net_earned_premium - net_incurred_claims - net_commission_expense - gross_other_cap_net`, que equivale algebricamente a `gross_contribution_margin + reinsurance_net_impact`.
+   - **Indicadores Retidos**: `net_loss_ratio_pct`, `net_commercial_expense_ratio_pct`, `net_combined_ratio_pct` e `net_contribution_margin_pct`, mantendo a identidade exata `net_combined_ratio_pct + net_contribution_margin_pct = 100,0%`. Nota tecnica: no plano contabil SUSEP a comissao de resseguro cedido abate `Despesas com Resseguros (12031)` e nao `Custos de Aquisicao (12478)`. Ate a Nota 7 isso deixava o custo de aquisicao retido igual ao bruto. Desde a Nota 7 a comissao volta para a cessao e sai do custo de aquisicao retido, sem mudar a Margem de Contribuicao Retida.
 
 ### 2.2 Nivel Entidade / CIA (`gold_dre_entity_periods` - Quadro 23): Escada Completa da DRE Individual
 
@@ -159,3 +160,18 @@ Sinistros ocorridos continuam batendo ate o real, porque a SUSEP tambem nao soma
 | 2026 (ate set) | 15,0 | +9,4% | +31,4% |
 
 Como a parcela cresce mais rapido que o resto do mercado, o crescimento anual tambem sobe um pouco. Numeros publicados antes de 04/12/2026 (posts, prints e o mercado total de R$ 204,98 bi em 2025) nao sao comparaveis com os atuais (R$ 223,55 bi em 2025). No ranking de 2025, Bradesco Vida e Previdencia sobe do 13o para o 4o lugar, Prudential do 40o para o 9o e Mongeral Aegon do 32o para o 20o.
+
+## 7. Nota 2026-12: Custos de Aquisicao Retidos, Escopo Danos e Pessoas e Abertura do Resultado Tecnico (04/12/2026)
+
+**Custos de aquisicao bruto e retido.** O SES por ramo traz a despesa de resseguro (`despesa_resseguros`, `12031`) ja liquida da comissao de resseguro recebida. Por isso o premio ganho retido ficava maior e o custo de aquisicao retido era igual ao bruto. A comissao existe so por companhia, no Quadro 23 (conta `11324`), acumulada no ano. O modelo `gold_lob_monthly` tira a comissao do mes (acumulado do mes menos o do mes anterior no mesmo ano) e rateia entre os ramos da companhia pela despesa de resseguro de cada ramo, ou pelo premio cedido quando nao ha despesa. Com isso:
+- `ceded_earned_reinsurance_expense` = `despesa_resseguros` + comissao rateada (cessao antes da comissao)
+- `net_earned_premium` cai no valor da comissao
+- `net_commission_expense` = custos de aquisicao menos a comissao rateada
+- sinistros retidos, conferencia com o `12231` e margem de contribuicao retida nao mudam.
+O rateio por ramo e uma estimativa. No total de cada companhia ele fecha com o Quadro 23. Em 2025 a comissao do mercado foi de R$ 6,6 bi.
+
+**Escopo: mercado de seguros de danos e pessoas.** O painel passa a olhar so o mercado do Painel de Inteligencia da SUSEP (aba Danos e Pessoas). A DRE de mercado, o balanco, a solvencia e o ROE somam so as companhias com premio no SES na competencia. EAPCs, capitalizacao e resseguradores sem operacao de seguros saem da soma e da lista de companhias. Seguradoras que tambem operam previdencia continuam com a DRE inteira, porque o Quadro 23 nao separa por produto. A auditoria da escada da DRE (aba Validacoes) continua cobrindo todas as companhias do Quadro 23. "Premio no SES" segue a regra da Nota 6: inclui vida em capitalizacao e exclui VGBL e demais ramos de acumulacao (0992, 0994, 1392). Uma companhia so com esses ramos tem premio de seguros zero e fica fora do escopo, e esses ramos tambem saem do filtro de ramos (revisao de 05/12/2026).
+
+**Macro-ramos.** Saem do filtro os macro-ramos com premio emitido zero em todas as data-bases (por exemplo 19 Saude e 12 Outros). O ramo `0234` (Riscos de Petroleo, run-off de Riscos Especiais) passa para o macro-ramo 17 Petroleo, junto do `1734`.
+
+**Abertura do resultado tecnico.** A Bridge do Overview, a DRE do Summary e o carrossel abrem o resultado tecnico pelo bloco de seguros do Quadro 23: premio ganho, sinistros, custos de aquisicao, resultado com resseguro e outros tecnicos (o que nao e do bloco de seguros, como previdencia das seguradoras mistas). Na base retida, o resseguro e distribuido nas linhas: cessao no premio, recuperacao nos sinistros e comissao nos custos de aquisicao.
