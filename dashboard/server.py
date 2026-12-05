@@ -788,7 +788,8 @@ class ReadOnlyWarehouse:
                 -- todas as data-bases (ex.: Saúde) e os de run-off só com resíduos antigos (04 Cascos e
                 -- 08 Crédito, zerados desde 2022). Decisão do Saviolli em 05/12/2026.
                 prem_any AS (
-                    SELECT code, MAX(ABS(prem)) AS max_abs_prem
+                    -- Só prêmio positivo conta: estorno de run-off (08 Crédito, -R$ 118 mil em 2025) não mantém o macro-ramo.
+                    SELECT code, MAX(prem) AS max_abs_prem
                     FROM (
                         SELECT period_id, lob_group_code AS code, SUM(gross_issued_premium) AS prem
                         FROM gold.gold_lob_reference_periods

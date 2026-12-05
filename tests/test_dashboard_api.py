@@ -136,8 +136,9 @@ def test_api_meta_181_periods_and_audit_flags(live_api: str) -> None:
     assert by_id["2026-05"]["is_df_audit_base"] is False
     assert "months_included" in by_id["2025-12"]
 
-    assert len(data["macro_lobs"]) == 22
-    assert len(data["ramos"]) == 161
+    # Sem macro-ramos e ramos sem prêmio (Saúde, VGBL) nem os de run-off 04 Cascos e 08 Crédito (PR #1 a #3)
+    assert len(data["macro_lobs"]) == 15
+    assert len(data["ramos"]) == 123
     assert len(data["entities"]) >= 180
 
 
@@ -166,14 +167,16 @@ def test_api_overview_pure_basis_dre_ladder_and_roi(live_api: str) -> None:
     )
 
     # Individual DRE Ladder & Annualized ROI in KPIs
-    assert kg["dre_technical_result"] == pytest.approx(68_060_000_000.0, rel=2e-3)
-    assert kg["dre_operating_result"] == pytest.approx(64_490_000_000.0, rel=2e-3)
-    assert kg["dre_net_income"] == pytest.approx(45_260_000_000.0, rel=2e-3)
-    assert kg["roi_annualized_pct"] == pytest.approx(30.65, abs=0.1)
+    # DRE só das companhias do mercado de danos e pessoas (escopo do PR #1, sem EAPC e resseguradores)
+    assert kg["dre_technical_result"] == pytest.approx(62_389_289_453.58, rel=2e-3)
+    assert kg["dre_operating_result"] == pytest.approx(50_520_621_949.0, rel=2e-3)
+    assert kg["dre_net_income"] == pytest.approx(33_877_521_024.32, rel=2e-3)
+    assert kg["roi_annualized_pct"] == pytest.approx(30.52, abs=0.1)
     assert "reinsurance_bridge" in kg
     assert "dre_ladder" in kg
 
-    # Pure Net rule: Net Contribution Margin = 48.67B (29.10%), Net Combined = 70.90%
+    # Pure Net rule: Net Contribution Margin = 48.67B (30.30%), Net Combined = 69.70%.
+    # A comissão de resseguro (Quadro 23, conta 11324) entra na cessão desde o PR #1.
     _, _, ms_net_cold, ov_net = _get_json(
         live_api,
         "/api/overview?period=2025-12&group_mode=curated&basis=net",
@@ -189,9 +192,9 @@ def test_api_overview_pure_basis_dre_ladder_and_roi(live_api: str) -> None:
     assert kn["basis"] == "net"
     assert kn["issued_premium"] == pytest.approx(194_335_637_917.55, rel=5e-3)
     assert kn["contribution_margin"] == pytest.approx(48_670_000_000.0, rel=2e-3)
-    assert kn["contribution_margin_pct"] == pytest.approx(29.10, abs=0.05)
-    assert kn["combined_ratio_pct"] == pytest.approx(70.90, abs=0.05)
-    assert kn["loss_ratio_pct"] == pytest.approx(37.83, abs=0.05)
+    assert kn["contribution_margin_pct"] == pytest.approx(30.30, abs=0.05)
+    assert kn["combined_ratio_pct"] == pytest.approx(69.70, abs=0.05)
+    assert kn["loss_ratio_pct"] == pytest.approx(39.39, abs=0.05)
 
     # Ranking entities & groups carry reinsurance_bridge, dre_ladder, and roi_annualized_pct
     ent0 = ov_gross["ranking_entities"][0]

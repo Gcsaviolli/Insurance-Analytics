@@ -876,7 +876,7 @@
       issued_premium: { label: LBL.issued(), unit: 'R$ bi', color: pal.gold },
       contribution_margin: { label: 'Margem de contribuição', unit: 'R$ bi', color: pal.emerald },
       dre_technical_result: { label: 'Resultado técnico', unit: 'R$ bi', color: pal.emerald },
-      dre_net_income: { label: 'Lucro', unit: 'R$ bi', color: pal.violet || pal.gold },
+      dre_net_income: { label: 'Lucro líquido', unit: 'R$ bi', color: pal.violet || pal.gold },
     };
     const mKey = TOP15_METRICS[state.top15Metric] ? state.top15Metric : 'issued_premium';
     const metric = TOP15_METRICS[mKey];

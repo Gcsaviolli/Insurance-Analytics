@@ -14,14 +14,31 @@ Para retomar:
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
 | 1 | Merge do PR #1 na `main` | Saviolli | Feito em 04/12 (`715ef24`) |
-| 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito em 04/12, de novo depois do PR #2 (ramo 1392 fora, 260 companhias no meta) |
-| 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Merge na `main` em 05/12. Falta regenerar e `site-publish` no PC |
-| 4 | 04 Cascos e 08 Crédito fora do filtro de macro-ramo | IA | Feito em 05/12 (regra: sem prêmio nos últimos 3 anos) |
+| 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito em 04/12 e de novo em 05/12 depois do PR #3 (`models`, `validate`, `site`) |
+| 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Feito em 05/12: merge, regeneração, cliques em PT e EN e `site-publish` |
+| 4 | 04 Cascos e 08 Crédito fora do filtro de macro-ramo | IA | Feito em 05/12 (regra: sem prêmio positivo nos últimos 3 anos, 15 macro-ramos) |
 | 6 | Confirmar com a SUSEP o sentido de `tipotransf` D e R na portabilidade. Hoje o painel mostra os dois volumes sem chamar de entrada ou saída | Saviolli | Aberto |
 | 7 | Copiar do Painel de Inteligência da SUSEP os totais das abas Previdência e Resseguros para `config/susep_painel_inteligencia.json` e conferir na aba Validations | IA | Aberto |
 | 9 | Conferir o carrossel completo (`linkedin`) com a regra de nomes inteiros. Os slides 01, 04, 05 e 06 foram conferidos em imagem, o kit não foi gerado | Saviolli | Aberto |
-| 8 | Atualizar os 2 testes de `tests/test_dashboard_api.py` que esperam números de antes do PR #2 (22 macro-ramos, resultado técnico 68,06 bi). Falham também na `main` | IA | Aberto |
+| 8 | Atualizar os 2 testes de `tests/test_dashboard_api.py` que esperam números de antes do PR #2 | IA | Feito em 05/12 (41 testes passam) |
 | 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE (companhias só de VGBL devem ficar fora), "Outros técnicos" bem menor que antes e ramo 1392 fora do filtro | Saviolli e IA | Depois do item 2 |
+
+---
+
+## 05/12/2026 (tarde), Claude (Dory), painel completo no PC
+
+**Base:** `main` local atualizada até `21864b5` (PR #3 e o commit do coordenador `7b41792`).
+
+**Feito:**
+- `models`, `validate` e `site` rodados com os dados reais.
+- Filtro de macro-ramo: o 08 Crédito ainda aparecia porque um estorno de run-off deixou prêmio negativo em 2025. Agora só prêmio positivo mantém o macro-ramo no filtro. Resultado: 15 macro-ramos, 123 ramos, 260 companhias.
+- `tests/test_dashboard_api.py`: contagens (15 macro-ramos, 123 ramos) e DRE bruta e líquida atualizadas para os números reais depois dos PRs #1 a #3 (resultado técnico 62,39 bi, lucro líquido 33,88 bi, ROE 30,52%). As outras asserções ficaram como estavam. 41 testes passam.
+- Top 15 do Overview com nomes inteiros nos botões: Prêmio emitido, Margem de contribuição, Resultado técnico, Lucro líquido.
+- Versão dos arquivos estáticos trocada para `2026-12-05d`.
+- Cliques em PT e EN nos três segmentos (abas, ordenação, CSV, linhas, botões do Top 15, base bruta e líquida). Nenhum erro novo no console e nenhuma palavra em português sobrando no modo EN.
+- `site-publish` rodado.
+
+**Fica aberto:** itens 5, 6, 7 e 9 da tabela.
 
 ---
 
