@@ -566,6 +566,7 @@
     ok: ['ratio-good', L('Bate', 'Matches')],
     divergente: ['ratio-bad', L('Diverge', 'Differs')],
     fora_da_base: ['ratio-neutral', L('Fora da base SES', 'Not in SES base')],
+    definicao_diferente: ['ratio-warn', L('Definição diferente', 'Different definition')],
   };
   const REC_EN = {
     'Contribuições': 'Contributions', 'Resgates': 'Surrenders', 'Outras provisões': 'Other reserves', 'Tradicional': 'Traditional',
@@ -573,6 +574,9 @@
     'Previdência (PGBL e tradicional)': 'Pensions (PGBL and traditional)', 'Capitalização': 'Capitalization bonds',
     'Cessões': 'Cessions', 'Resseguradores locais': 'Local reinsurers', 'Prêmio cedido': 'Ceded premium',
     'Sinistros recuperados': 'Claims recovered', 'Comissão': 'Commission', 'Retrocessão cedida': 'Retroceded premium',
+    'Prêmio cedido líquido de comissão': 'Ceded premium net of commission', 'Cedido a resseguradoras locais, líquido': 'Ceded to local reinsurers, net',
+    'Cedido a admitidas e eventuais, líquido': 'Ceded to admitted and occasional reinsurers, net', 'Prêmio emitido de pessoas e danos sem VGBL': 'Life and P&C written premium excluding VGBL',
+    'Aceitos do exterior pelos locais até agosto': 'Accepted from abroad by local reinsurers through August',
   };
   const recLbl = (t) => (EN ? REC_EN[t] || t : t);
   function reconciliationHtml(rec, emptyMsg) {

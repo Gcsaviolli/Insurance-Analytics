@@ -230,3 +230,35 @@ def test_reinsurance_cession_bridge_and_local_dre(segment_warehouse: ReadOnlyWar
     assert lad["q23_seg_issued_premium"] == pytest.approx(200.0)
     assert "dre_net_income" in lad
     assert all("by_lob_group" in c for c in d["cessionaires"])
+
+
+def test_reinsurance_reconciliation_shows_definition_gap(
+    segment_warehouse: ReadOnlyWarehouse, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dashboard import reconciliation
+
+    ref = {
+        "resseguro": {
+            "tolerancia_pct": 0.1,
+            "competencias": {
+                "2026-02": {
+                    "premio_cedido": 200.0,
+                    "premio_cedido_liquido": 150.0,
+                    "cedido_locais_liquido": 108.0,
+                    "aceitos_exterior_ate_agosto": 5.0,
+                }
+            },
+        }
+    }
+    path = tmp_path / "ref.json"
+    path.write_text(json.dumps(ref), encoding="utf-8")
+    monkeypatch.setattr(reconciliation, "REF_PATH", path)
+    d = get_reinsurance(segment_warehouse, period="2026-02")
+    rows = {r["item"]: r for r in d["susep_reconciliation"]["rows"]}
+    assert rows["premio_cedido"]["status"] == "ok"
+    # Cedido 200 menos comissão 20 = 180: a SUSEP mede outro recorte, os dois valores aparecem
+    assert rows["premio_cedido_liquido"]["ours"] == pytest.approx(180.0)
+    assert rows["premio_cedido_liquido"]["status"] == "definicao_diferente"
+    # Local 00077: cedido 120 menos comissão 12 = 108
+    assert rows["cedido_locais_liquido"]["status"] == "ok"
+    assert rows["aceitos_exterior_ate_agosto"]["status"] == "fora_da_base"

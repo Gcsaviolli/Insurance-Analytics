@@ -4,8 +4,9 @@ Each function returns one self-contained answer for one reference period, so the
 (static) site can save it as a single file per period and group mode, like /api/overview.
 
 Rules:
-- SES flows are monthly. A period sums January to the reference month of its year (YTD),
-  and the prior-year figure is the same months of the year before.
+- SES flows are monthly. A period sums the months of its window (dashboard/windows.py):
+  January to the reference month (YTD, default), the reference month alone, or the last
+  12 months. The prior-year figure is the same window one year earlier.
 - Stocks (reserves, participants, beneficiaries) are read at the reference month and never
   summed over months.
 - Previdência has no income statement here: the DRE of companies that sell insurance and
@@ -18,6 +19,7 @@ import math
 from typing import Any
 
 from dashboard.reconciliation import pension_reconciliation, reinsurance_reconciliation
+from dashboard.windows import shift_months, window_payload, window_spec
 
 PRODUCTS = ("VGBL", "PGBL", "TRAD")
 PRODUCT_LABEL = {"VGBL": "VGBL", "PGBL": "PGBL", "TRAD": "Tradicional"}
@@ -57,23 +59,19 @@ def _signed_yoy(cur: float | None, prior: float | None) -> float | None:
     return round((cur - prior) / abs(prior) * 100.0, 2)
 
 
-def _window(period: dict[str, Any]) -> tuple[int, int, int, int, int]:
-    """(start, end, prior_start, prior_end, ref) anomes of a period, YTD from January."""
-    year = int(period["year"])
-    month = int(str(period["ref_month"]))
+def _window(period: dict[str, Any], window: str = "ytd") -> tuple[int, int, int, int, int]:
+    """(start, end, prior_start, prior_end, ref) anomes of a period for `window` (ytd, month, 12m)."""
+    w = window_spec(period, window)
     return (
-        year * 100 + 1,
-        year * 100 + month,
-        (year - 1) * 100 + 1,
-        (year - 1) * 100 + month,
-        year * 100 + month,
+        w["start_anomes"],
+        w["end_anomes"],
+        w["prior_start_anomes"],
+        w["prior_end_anomes"],
+        w["ref_anomes"],
     )
 
 
-def _shift_months(anomes: int, n: int) -> int:
-    y, m = divmod(anomes, 100)
-    total = y * 12 + (m - 1) - n
-    return (total // 12) * 100 + (total % 12) + 1
+_shift_months = shift_months
 
 
 def _group_of(dim: dict[str, dict[str, str]], coenti: str, mode: str) -> tuple[str, str]:
@@ -127,14 +125,14 @@ def _lob_label(names: dict[str, str], code: str) -> str:
     return name if name[:2].isdigit() else f"{code} - {name}"
 
 
-def _period_payload(period: dict[str, Any], start: int, end: int) -> dict[str, Any]:
+def _period_payload(period: dict[str, Any], window: str = "ytd") -> dict[str, Any]:
     return {
         "period": period["period_id"],
         "period_label": period.get("label"),
         "year": int(period["year"]),
         "ref_month": str(period["ref_month"]),
-        "window": {"start_anomes": start, "end_anomes": end},
         "prior_period": f"{int(period['year']) - 1}-{str(period['ref_month']).zfill(2)}",
+        **window_payload(window_spec(period, window)),
     }
 
 
@@ -196,19 +194,25 @@ def _add(acc: dict[str, float], vals: dict[str, float]) -> None:
 
 
 def get_pension(
-    wh: Any, period: str = "", year: int | None = None, group_mode: str = "curated"
+    wh: Any,
+    period: str = "",
+    year: int | None = None,
+    group_mode: str = "curated",
+    window: str = "ytd",
 ) -> dict[str, Any]:
     mode = "as_reported" if group_mode == "as_reported" else "curated"
     cur = wh.cursor()
     p = wh._resolve_period(cur, period=period, year=year)
-    start, end, pstart, pend, ref = _window(p)
+    win = window_spec(p, window)["window"]
+    start, end, pstart, pend, ref = _window(p, win)
     dim = wh._get_entity_dim_map(cur)
     names = _cia_names(cur)
 
     now = _pension_rows(cur, start, end)
     prior = _pension_rows(cur, pstart, pend)
-    # Saldo de dezembro do ano anterior: ponto de partida da variação das provisões no ano
-    dec = (start // 100 - 1) * 100 + 12
+    # Saldo do mês anterior ao início da janela (dezembro do ano anterior no acumulado no ano):
+    # ponto de partida da variação das provisões
+    dec = shift_months(start, 1)
     dec_rows = _pension_rows(cur, dec, dec)
 
     def by(
@@ -231,7 +235,7 @@ def get_pension(
     ent_dec = by(lambda c, pr: c, dec_rows)
 
     def bridge(acc: dict[str, float], acc_dec: dict[str, float]) -> dict[str, Any]:
-        """Ponte da previdência: fluxos do ano e variação do PMBAC desde dezembro."""
+        """Ponte da previdência: fluxos da janela e variação do PMBAC desde o mês anterior a ela."""
         c = acc.get("contributions", 0.0)
         s_ = acc.get("surrenders", 0.0)
         b = acc.get("benefits", 0.0)
@@ -444,9 +448,10 @@ def get_pension(
 
     return {
         "segment": "pension",
-        "filters": {"period": p["period_id"], "group_mode": mode},
-        **_period_payload(p, start, end),
+        "filters": {"period": p["period_id"], "group_mode": mode, "window": win},
+        **_period_payload(p, win),
         "kpis": kpis,
+        # Conferência contra a SUSEP: sempre no acumulado no ano
         "susep_reconciliation": pension_reconciliation(cur, p["period_id"]),
         "by_product": by_product,
         "ranking_entities": entities,
@@ -499,7 +504,9 @@ def _cessions(cur: Any, start: int, end: int) -> dict[tuple[str, str, str], dict
     }
 
 
-def _dre_reinsurers(cur: Any, period_id: str) -> dict[str, dict[str, float | None]]:
+def _dre_reinsurers(
+    cur: Any, period_id: str, wh: Any = None, window: str = "ytd"
+) -> dict[str, dict[str, float | None]]:
     rows = cur.execute(
         """
         SELECT coenti, dre_technical_result, dre_technical_post_da_do_trib, dre_admin_expenses_da,
@@ -526,9 +533,32 @@ def _dre_reinsurers(cur: Any, period_id: str) -> dict[str, dict[str, float | Non
         "roe_pct",
         "annualization_factor",
     )
-    return {
+    out = {
         str(r[0]): {c: (None if v is None else _f(v)) for c, v in zip(cols, r[1:])} for r in rows
     }
+    if window != "ytd" and wh is not None:
+        # Fluxos da janela a partir do YTD do Quadro 23. Saldos ficam no mês de referência.
+        win_map = wh._get_dre_period_map(cur, period_id, window)
+        flow = {
+            "technical_result": "dre_technical_result",
+            "technical_after_expenses": "dre_technical_post_da_do_trib",
+            "admin_expenses": "dre_admin_expenses_da",
+            "tax_expenses": "dre_tax_expenses",
+            "other_operating": "dre_other_operational_do",
+            "financial_result": "dre_financial_result",
+            "net_income": "dre_net_income",
+            "avg_equity": "avg_equity",
+            "roe_pct": "roi_annualized_pct",
+            "annualization_factor": "annualization_factor",
+        }
+        for coenti, d in out.items():
+            rec = win_map.get(coenti)
+            if rec is None:
+                continue
+            for k, src in flow.items():
+                v = rec.get(src)
+                d[k] = None if v is None else _f(v)
+    return out
 
 
 def _ops_metrics(o: dict[str, float], dre: dict[str, float | None] | None = None) -> dict[str, Any]:
@@ -586,14 +616,14 @@ def _cess_metrics(c: dict[str, float]) -> dict[str, Any]:
 
 
 def _dre_ladders(
-    wh: Any, cur: Any, period_id: str, prior_id: str, coentis: set[str]
+    wh: Any, cur: Any, period_id: str, prior_id: str, coentis: set[str], window: str = "ytd"
 ) -> dict[str, dict[str, Any]]:
     """DRE do Quadro 23 por companhia, com as mesmas chaves da DRE da aba Entity de Seguros."""
     from dashboard.server import _build_dre_and_roi_fields  # noqa: PLC0415 - evita import circular
 
     try:
-        now = wh._get_dre_period_map(cur, period_id)
-        prior = wh._get_dre_period_map(cur, prior_id)
+        now = wh._get_dre_period_map(cur, period_id, window)
+        prior = wh._get_dre_period_map(cur, prior_id, window)
     except Exception:  # noqa: BLE001 - tabela opcional em bases antigas
         return {}
     out: dict[str, dict[str, Any]] = {}
@@ -668,12 +698,18 @@ def _reinsurer_opening(o: dict[str, float]) -> dict[str, Any]:
 
 
 def get_reinsurance(
-    wh: Any, period: str = "", year: int | None = None, group_mode: str = "curated"
+    wh: Any,
+    period: str = "",
+    year: int | None = None,
+    group_mode: str = "curated",
+    window: str = "ytd",
 ) -> dict[str, Any]:
     mode = "as_reported" if group_mode == "as_reported" else "curated"
     cur = wh.cursor()
     p = wh._resolve_period(cur, period=period, year=year)
-    start, end, pstart, pend, ref = _window(p)
+    wspec = window_spec(p, window)
+    win = wspec["window"]
+    start, end, pstart, pend, ref = _window(p, win)
     dim = wh._get_entity_dim_map(cur)
     names = _cia_names(cur)
     lob_names = _lob_group_names(cur)
@@ -682,7 +718,7 @@ def get_reinsurance(
     ops_prior = _reinsurer_ops(cur, pstart, pend)
     cess = _cessions(cur, start, end)
     cess_prior = _cessions(cur, pstart, pend)
-    dre = _dre_reinsurers(cur, p["period_id"])
+    dre = _dre_reinsurers(cur, p["period_id"], wh, win)
     locals_ = set(dre) | {c for c, _ in ops}
 
     def sum_by(data: dict[Any, dict[str, float]], keyfn: Any) -> dict[Any, dict[str, float]]:
@@ -724,7 +760,7 @@ def get_reinsurance(
         eq_sum += _f(d.get("avg_equity"))
         pla_sum += _f(d.get("pla"))
         cmr_sum += _f(d.get("cmr"))
-    ann = 12.0 / max(1, int(str(p["ref_month"])))
+    ann = float(wspec["annualization_factor"])
     local_kpis = _ops_metrics(
         ops_all,
         {
@@ -776,7 +812,7 @@ def get_reinsurance(
         "retro_commission": _r(retro.get("commission", 0.0)),
     }
     prior_id = f"{int(p['year']) - 1}-{str(p['ref_month']).zfill(2)}"
-    ladders = _dre_ladders(wh, cur, p["period_id"], prior_id, set(locals_))
+    ladders = _dre_ladders(wh, cur, p["period_id"], prior_id, set(locals_), win)
     local_ladder = _sum_ladders(list(ladders.values()), ann)
     local_ladder.update(_reinsurer_opening(ops_all))
     local_kpis["dre_ladder"] = local_ladder
@@ -971,10 +1007,15 @@ def get_reinsurance(
 
     return {
         "segment": "reinsurance",
-        "filters": {"period": p["period_id"], "group_mode": mode},
-        **_period_payload(p, start, end),
+        "filters": {"period": p["period_id"], "group_mode": mode, "window": win},
+        **_period_payload(p, win),
         "kpis": kpis,
-        "susep_reconciliation": reinsurance_reconciliation(kpis, p["period_id"]),
+        # A referência da SUSEP é do acumulado no ano. Nas outras janelas não há conferência.
+        "susep_reconciliation": (
+            reinsurance_reconciliation(kpis, p["period_id"], cessionaires=cessionaires)
+            if win == "ytd"
+            else None
+        ),
         "by_lob_group": by_lob_group,
         "reinsurers": reinsurers,
         "cessionaires": cessionaires,

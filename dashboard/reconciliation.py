@@ -164,14 +164,28 @@ def pension_reconciliation(cur: Any, period_id: str) -> dict[str, Any]:
     return _summary(ref, rows, period_id)
 
 
-def reinsurance_reconciliation(kpis: dict[str, Any], period_id: str) -> dict[str, Any]:
+# Itens em que a SUSEP mede outra coisa: mostramos os dois valores e a diferença, sem chamar de "ok"
+DEFINITION_DIFFERS = {"premio_cedido_liquido", "cedido_locais_liquido", "cedido_estrangeiras_liquido"}
+
+
+def reinsurance_reconciliation(
+    kpis: dict[str, Any],
+    period_id: str,
+    cessionaires: list[dict[str, Any]] | None = None,
+    extra: dict[str, float | None] | None = None,
+) -> dict[str, Any]:
     ref = (_load().get("resseguro")) or {}
     comp = (ref.get("competencias") or {}).get(period_id)
     if not comp:
         return _summary(ref, [], period_id)
     tol = float(ref.get("tolerancia_pct", 0.1))
     lo = kpis.get("local") or {}
-    ours = {
+
+    def net(rows: list[dict[str, Any]]) -> float:
+        return sum(float(r.get("ceded") or 0.0) - float(r.get("commission") or 0.0) for r in rows)
+
+    cs = cessionaires or []
+    ours: dict[str, Any] = {
         "premio_cedido": kpis.get("ceded"),
         "sinistros_recuperados": kpis.get("recovered"),
         "comissao": kpis.get("commission"),
@@ -183,6 +197,14 @@ def reinsurance_reconciliation(kpis: dict[str, Any], period_id: str) -> dict[str
         "locais_resultado_tecnico": lo.get("technical_result"),
         "locais_lucro_liquido": lo.get("net_income"),
     }
+    if kpis.get("ceded") is not None:
+        ours["premio_cedido_liquido"] = float(kpis.get("ceded") or 0.0) - float(kpis.get("commission") or 0.0)
+    if cs:
+        ours["cedido_locais_liquido"] = net([c for c in cs if c.get("is_local")])
+        ours["cedido_estrangeiras_liquido"] = net([c for c in cs if not c.get("is_local")])
+    for k, v in (extra or {}).items():
+        if v is not None:
+            ours[k] = v
     labels = ref.get("rotulos") or {}
     rows: list[dict[str, Any]] = []
     for key, susep in comp.items():
@@ -190,8 +212,13 @@ def reinsurance_reconciliation(kpis: dict[str, Any], period_id: str) -> dict[str
             continue
         group = "Resseguradores locais" if key.startswith("locais_") else "Cessões"
         item = labels.get(key, key)
-        if key not in ours:
+        if ours.get(key) is None:
             rows.append(_line(group, item, susep, None, tol, "fora_da_base"))
-        else:
-            rows.append(_line(group, item, susep, ours[key], tol))
-    return _summary(ref, rows, period_id)
+            continue
+        line = _line(group, item, susep, ours[key], tol)
+        if key in DEFINITION_DIFFERS and line["status"] != "ok":
+            line["status"] = "definicao_diferente"
+        rows.append(line)
+    out = _summary(ref, rows, period_id)
+    out["definition_differs"] = sum(1 for r in rows if r["status"] == "definicao_diferente")
+    return out

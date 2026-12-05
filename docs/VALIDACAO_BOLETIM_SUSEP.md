@@ -98,3 +98,18 @@ Contra o Boletim Susep, o total de dez/2025 passa de -8,2% para +0,1% (223,30 co
 Sinistros ocorridos não mudam e continuam batendo até o real.
 
 Situação: **corrigido**.
+
+## Resseguro (conferência de 05/12/2026)
+
+Fonte: Boletim Susep de setembro de 2026, versão 2, publicada em 09/11/2026 (corrige a capitalização das páginas 19 e 20). Seção de resseguros nas páginas 21 e 22. O PDF fica só na máquina local, em `audit/fontes/`, fora do Git. As referências estão no bloco `resseguro` de `config/susep_painel_inteligencia.json` e a aba Validations do Resseguro mostra a conferência linha a linha.
+
+O que o Boletim mede: prêmio cedido pelas seguradoras em seguros de pessoas e danos, sem VGBL, líquido da comissão de resseguro. De janeiro a setembro de 2026 foram R$ 22,23 bi, ou 12,77% do prêmio emitido de R$ 174,13 bi. Por tipo de resseguradora: locais R$ 11,73 bi, admitidas R$ 5,02 bi e eventuais R$ 5,49 bi. Aceitações do exterior pelos locais até agosto: R$ 959,37 mi em prêmios e R$ 286,13 mi em retrocessões.
+
+| Item (set/2026, acumulado no ano) | Boletim | Painel | Diferença | Situação |
+|---|---:|---:|---:|---|
+| Prêmio cedido líquido de comissão | 22,23 | 22,93 | +3,15% | Definição diferente |
+| Cedido a resseguradoras locais, líquido | 11,73 | 12,28 | +4,72% | Definição diferente |
+| Cedido a admitidas e eventuais, líquido | 10,51 | 10,65 | +1,30% | Definição diferente |
+| Aceitos do exterior até agosto | 1,25 | | | Fora da base SES |
+
+Por que não fecha ao real: o Boletim soma o que as cedentes declaram ter cedido no FIP, só em pessoas e danos sem VGBL. A base SES pública não traz a cessão pelo lado da cedente. Traz `Ses_cessoes_recebidas`, o que cada resseguradora declara ter recebido de todas as cedentes, sem identificar quem cedeu. O Quadro 23 das cedentes (cedido menos comissão) dá R$ 22,65 bi, ou +1,9%, mas junta seguradoras, EAPC e capitalização e não separa o VGBL. Por isso a aba mostra os dois valores e a diferença com a situação "Definição diferente". A tolerância de 0,1% não foi afrouxada.

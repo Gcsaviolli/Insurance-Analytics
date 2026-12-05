@@ -116,5 +116,31 @@
         "total": 315203625824
       }
     }
+  },
+  "resseguro": {
+    "fonte": "Boletim Susep, setembro de 2026 (versão 2, publicada em 09/11/2026)",
+    "url": "https://www.gov.br/susep/pt-br/arquivos/arquivos-dados-estatisticos/boletins-susep/2026/boletimsusepsetembro2026v2-1.pdf",
+    "pagina": "Páginas 21 e 22, seção Resseguros",
+    "atualizado_pela_susep_em": "2026-11-09",
+    "consultado_em": "2026-12-05",
+    "escopo": "O Boletim mede o prêmio cedido pelo lado das seguradoras (seguros de pessoas e danos, sem VGBL), líquido da comissão de resseguro. A base SES só abre as cessões pelo lado das resseguradoras (Ses_cessoes_recebidas), que inclui cessões de todas as cedentes. Por isso as duas medidas são mostradas lado a lado.",
+    "tolerancia_pct": 0.1,
+    "rotulos": {
+      "premio_cedido_liquido": "Prêmio cedido líquido de comissão",
+      "cedido_locais_liquido": "Cedido a resseguradoras locais, líquido",
+      "cedido_estrangeiras_liquido": "Cedido a admitidas e eventuais, líquido",
+      "premio_emitido_seguradoras": "Prêmio emitido de pessoas e danos sem VGBL",
+      "aceitos_exterior_ate_agosto": "Aceitos do exterior pelos locais até agosto"
+    },
+    "competencias": {
+      "2026-09": {
+        "premio_cedido_liquido": 22230000000.0,
+        "cedido_locais_liquido": 11730000000.0,
+        "cedido_estrangeiras_liquido": 10510000000.0,
+        "premio_emitido_seguradoras": 174130000000.0,
+        "aceitos_exterior_ate_agosto": 1245500000.0,
+        "_nota": "Valores do Boletim arredondados a R$ 10 milhões (gráficos 16 e 17 e texto da página 21). Admitidas 5,02 bi e eventuais 5,49 bi."
+      }
+    }
   }
 }
