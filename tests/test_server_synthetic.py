@@ -37,6 +37,8 @@ def synthetic_warehouse(tmp_path: Path) -> ReadOnlyWarehouse:
         fh.write(f"202602;00001;01001;1391;0;0;0;0,00;0;0;0;0,00;300,00;0,00;0,00;0,00;0;0;{zeros}\n")
         # Companhia só de VGBL (1392): o prêmio de seguros é zero, então fica fora do escopo.
         fh.write(f"202602;00099;00099;1392;0;0;0;0,00;0;0;0;0,00;1000,00;0,00;0,00;0,00;0;0;{zeros}\n")
+        # Antes de 201312 o VGBL vinha em premio_de_seguros: também fica fora.
+        fh.write(f"201212;00099;00099;1392;5000,00;5000,00;0;0,00;0;0;0;0,00;0,00;0,00;0,00;0,00;0;0;{zeros}\n")
     with (extract_dir / "Ses_cias.csv").open("a", encoding="cp1252") as fh:
         fh.write("00099     ;VIDA E PREVIDENCIA GAMA S.A.;00099;INDEPENDENTE\n")
     with (extract_dir / "Ses_grupos_economicos.csv").open("a", encoding="cp1252") as fh:
@@ -95,6 +97,22 @@ def test_overview_net_acquisition_and_technical_opening(synthetic_warehouse: Rea
     # Escopo seguros de danos e pessoas: a DRE de mercado soma só quem tem prêmio no SES.
     active = {r["coenti"] for r in gross["ranking_entities"]}
     assert k["cias_count"] <= len(active)
+
+
+def test_vgbl_before_2013_is_not_insurance_premium(synthetic_warehouse: ReadOnlyWarehouse) -> None:
+    import duckdb
+
+    db_path = synthetic_warehouse.db_path
+    synthetic_warehouse.close()
+    con = duckdb.connect(str(db_path), read_only=True)
+    try:
+        prem = con.execute(
+            "SELECT COALESCE(SUM(gross_issued_premium), 0) FROM gold.gold_lob_monthly "
+            "WHERE coramo = '1392' AND reference_month < '201312'"
+        ).fetchone()[0]
+    finally:
+        con.close()
+    assert prem == pytest.approx(0.0)
 
 
 def test_linkedin_carousel_follows_summary_sections(synthetic_warehouse: ReadOnlyWarehouse, tmp_path: Path) -> None:

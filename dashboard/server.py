@@ -24,6 +24,7 @@ if _ROOT_DIR not in sys.path:
     sys.path.insert(0, _ROOT_DIR)
 
 from etl.config import DUCKDB_PATH, EXPORTS_DIR, PROJECT_ROOT
+from etl.models import ACCUMULATION_RAMOS, ACCUMULATION_RAMOS_SQL
 
 STATIC_DIR = PROJECT_ROOT / "dashboard" / "static"
 SUSEP_PANEL_REF_PATH = PROJECT_ROOT / "config" / "susep_painel_inteligencia.json"
@@ -830,7 +831,13 @@ class ReadOnlyWarehouse:
                 GROUP BY 1
                 """
             ).fetchall()
-            active_ramo_codes = {str(r[0]) for r in ramo_prem_rows if float(r[1] or 0.0) >= 0.5}
+            # Ramos de acumulação (VGBL e afins) nunca aparecem no filtro: não fazem parte do
+            # mercado de seguros, mesmo com resíduos de premio_emitido2 depois de 2013.
+            active_ramo_codes = {
+                str(r[0])
+                for r in ramo_prem_rows
+                if float(r[1] or 0.0) >= 0.5 and str(r[0]) not in ACCUMULATION_RAMOS
+            }
             ramo_rows = [
                 r
                 for r in ramo_rows
@@ -847,7 +854,7 @@ class ReadOnlyWarehouse:
             ]
 
             ent_list_rows = cur.execute(
-                """
+                f"""
                 WITH p25 AS (
                     SELECT coenti, SUM(gross_issued_premium) AS prem
                     FROM gold.gold_lob_reference_periods
@@ -863,6 +870,7 @@ class ReadOnlyWarehouse:
                     FROM (
                         SELECT period_id, coenti, SUM(gross_issued_premium) AS prem
                         FROM gold.gold_lob_reference_periods
+                        WHERE COALESCE(coramo, '') NOT IN ({ACCUMULATION_RAMOS_SQL})
                         GROUP BY 1, 2
                     )
                     GROUP BY 1
