@@ -121,6 +121,18 @@ PENSION_ITEMS = (
     "ativo_total",
     "patrimonio_liquido",
 )
+# Resseguradores locais usam outro plano de contas no Quadro 23 (FIP dos resseguradores)
+REINSURER_CODES = {
+    "premios_emitidos": ("11259",),
+    "premios_ganhos": ("6565",),
+    "sinistros_ocorridos": ("11260",),
+    "custos_aquisicao": ("11261",),
+    "despesas_administrativas": ("6569",),
+    "resultado_financeiro": ("6571",),
+    "resultado_operacional": ("6573",),
+    "lucro_liquido": ("6579",),
+}
+
 SEGMENTS = {
     "seguros": {"top_n": TOP_N, "min": MIN_ENTITIES, "csv": OUT_CSV, "json": OUT_JSON, "items": tuple(ITEMS)},
     "previdencia": {
@@ -373,6 +385,8 @@ def main() -> None:
         counts = {k: 0 for k in STATUSES}
         for item in seg["items"]:
             quadro, codes, labels = ITEMS[item]
+            if args.segmento == "resseguro":
+                codes = REINSURER_CODES.get(item, codes)
             wv = warehouse_value(con, coenti, quadro, codes)
             if wv is None or abs(wv) < 500:
                 status, dfv, snip = "SEM_VALOR_NA_BASE", None, ""
@@ -450,7 +464,8 @@ def main() -> None:
     }
     out_json.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print(
-        f"\n{len(conferidas)} empresas conferidas, {payload['market_share_covered_pct']}% do prêmio emitido de 2025. "
+        f"\n{len(conferidas)} empresas conferidas, {payload['market_share_covered_pct']}% do volume do segmento em 2025 "
+        f"({payload['volume_measure']}). "
         f"Rubricas: {tot}"
     )
 
