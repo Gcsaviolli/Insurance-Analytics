@@ -127,6 +127,13 @@
     'Tema Escuro': 'Dark theme',
     'Filtros': 'Filters',
     'Mês de referência (acumulado no ano)': 'Reference month (year to date)',
+    'Mês de referência': 'Reference month',
+    'Período': 'Period',
+    'Mês': 'Month',
+    'Últimos 12 meses': 'Last 12 months',
+    'Mercado Geral': 'Total market',
+    'Fluxos somados na janela escolhida. Saldos de balanço e provisões são os do fim do mês de referência.': 'Flows summed over the chosen window. Balance sheet items and reserves are reference month-end balances.',
+    'Fim da janela escolhida. Saldos de balanço são os do fim do mês.': 'End of the chosen window. Balance sheet figures are month-end balances.',
     'Agrupamento': 'Grouping',
     'Grupos econômicos': 'Economic groups',
     'Grupos SUSEP (oficial)': 'SUSEP groups (official)',
@@ -553,6 +560,7 @@
     if (!/[a-zà-ú]/.test(t)) return s; // only capitals and numbers: names and codes
     t = t.replace(/\b(Jan|Fev|Mar|Abr|Mai|Jun|Jul|Ago|Set|Out|Nov|Dez)\/(\d{4})/g, (m, a, y) => `${MONTH[a]}/${y}`);
     t = t.replace(/\(YTD (\d+)m\)/g, '(YTD $1m)');
+    t = t.replace(/\(mês\)/g, '(month)').replace(/\(12 meses\)/g, '(12 months)');
     const coded = t.match(/^(\d{2}) - (.+)$/);
     if (coded && Object.prototype.hasOwnProperty.call(EXACT, coded[2])) return `${lead}${coded[1]} - ${EXACT[coded[2]]}${tail}`;
     const ex = t.replace(/^[▸·\s]+/, '');

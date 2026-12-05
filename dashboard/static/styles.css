@@ -326,7 +326,7 @@ button {
 /* Global Filters Bar */
 .filters-bar {
   display: grid;
-  grid-template-columns: minmax(330px, 1.55fr) 195px minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.05fr) auto;
+  grid-template-columns: auto minmax(150px, 0.8fr) 195px minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.05fr) auto;
   gap: 0.55rem;
   align-items: end;
   padding-top: 0.5rem;
@@ -2980,3 +2980,18 @@ html[data-theme='light'] .segment-btn.is-active {
 .seg-entity-head .panel-head { align-items: center; gap: 12px; flex-wrap: wrap; }
 .seg-entity-select { min-width: 260px; max-width: 420px; }
 .seg-content > * + * { margin-top: 16px; }
+
+/* Janela: Mês | Acumulado no ano | Últimos 12 meses (05/12/2026) */
+.window-filter-field .window-switcher { display: flex; width: 100%; }
+.window-switcher .seg-btn { flex: 1 1 auto; font-weight: 700; padding: 0.42rem 0.7rem; }
+@media (max-width: 900px) {
+  .window-filter-field { grid-column: 1 / -1; }
+}
+
+/* Mercado Geral e Regiões */
+.mkt-seg-dot { display: inline-block; width: 0.62rem; height: 0.62rem; border-radius: 50%; margin-right: 0.45rem; vertical-align: middle; }
+.mkt-region-switch { margin-bottom: 0.2rem; flex-wrap: wrap; }
+.echart-map { height: 520px; }
+@media (max-width: 900px) { .echart-map { height: 380px; } }
+.mkt-note { font-size: 0.78rem; color: var(--ink-muted); margin: 0.3rem 0 0; }
+.analytical-table tr.is-total td { font-weight: 700; border-top: 1px solid var(--violet-border); }

@@ -3540,10 +3540,11 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 period = _param("period", "")
                 year = _opt_int_param("year")
                 group_mode = "as_reported" if _param("group_mode", "curated") == "as_reported" else "curated"
+                window = normalize_window(_param("window", "ytd"))
                 wh = self.server.warehouse
                 body = wh.cached_json_bytes(
-                    (path, period, year, group_mode),
-                    lambda: get_market(wh, period=period, year=year, group_mode=group_mode),
+                    (path, period, year, group_mode, window),
+                    lambda: get_market(wh, period=period, year=year, group_mode=group_mode, window=window),
                 )
                 self._send_json_bytes(body, head_only=head_only)
                 return

@@ -27,9 +27,17 @@
     ['validations', 'Validations'],
     ['report', 'Summary'],
   ];
-  const TAB_ALIASES = { products: 'lob', groups: 'lob' };
+  const TAB_ALIASES = { products: 'lob', groups: 'lob', regioes: 'regions' };
+  // Mercado Geral: visão de todos os segmentos, com Regiões por UF
+  const MARKET_TABS = [
+    ['overview', 'Overview'],
+    ['regions', L('Regiões', 'Regions')],
+    ['validations', 'Validations'],
+  ];
+  const tabsFor = (s) => (s === 'market' ? MARKET_TABS : TABS);
 
   const SEGMENTS = {
+    market: { label: L('Mercado Geral', 'Total market'), endpoint: '/api/market' },
     insurance: { label: L('Seguros', 'Insurance') },
     pension: { label: L('Previdência', 'Pensions'), endpoint: '/api/pension' },
     reinsurance: { label: L('Resseguro', 'Reinsurance'), endpoint: '/api/reinsurance' },
@@ -79,6 +87,8 @@
     return `<span class="delta-pill ${cls}">${yoy(v)}${suffix ? ` ${suffix}` : ''}</span>`;
   };
   const vsPrior = L('vs ano anterior', 'vs prior year');
+  // Janela escolhida no topo (Mês, Acumulado no ano, Últimos 12 meses)
+  const winBadge = () => (IA() && IA().windowLabel ? IA().windowLabel() : L('Acumulado no ano', 'Year to date'));
   const monthLbl = (anomes) => IA().fmtAnomes(anomes);
   const productLbl = (p) => ({ VGBL: 'VGBL', PGBL: 'PGBL', TRAD: L('Tradicional', 'Traditional') }[p] || p);
   const periodLbl = () => {
@@ -120,7 +130,7 @@
     const strip = REP() ? REP().stepsStripHtml(groups) : '';
     return `<section class="panel-card dre-bridge-panel">
       <div class="panel-head"><div><h2 class="panel-title">${esc(title)}</h2>${sub ? `<p class="panel-sub">${esc(sub)}</p>` : ''}</div>
-      <span class="panel-badge">${esc(badge || L('Acumulado no ano', 'Year to date'))}</span></div>
+      <span class="panel-badge">${esc(badge || winBadge())}</span></div>
       <div class="dre-overview-layout">
         <div class="dre-steps-strip">${strip}</div>
         <div id="${id}" class="echart-box echart-dre-compact"></div>
@@ -440,7 +450,7 @@
     const ws = workspace();
     if (!ws) return;
     const cfg = SEGMENTS[seg.segment];
-    const tabs = TABS.map(
+    const tabs = tabsFor(seg.segment).map(
       ([id, label], i) => `<button type="button" role="tab" class="tab-btn ${seg.tab === id ? 'is-active' : ''}" aria-selected="${
         seg.tab === id
       }" data-seg-tab="${id}"><span class="tab-index">0${i + 1}</span>${esc(label)}</button>`
@@ -461,7 +471,8 @@
     const st = IA().state;
     const cfg = SEGMENTS[seg.segment];
     const period = st.period || (st.meta && st.meta.default_period) || '';
-    const url = `${cfg.endpoint}?group_mode=${groupMode()}&period=${encodeURIComponent(period)}`;
+    const w = IA().windowParam ? IA().windowParam() : '';
+    const url = `${cfg.endpoint}?group_mode=${groupMode()}&period=${encodeURIComponent(period)}${w}`;
     if (seg.loadedKey === url && seg.data) return;
     const content = document.getElementById('seg-content');
     if (content && !seg.data) content.innerHTML = `<div class="seg-loading">${L('Carregando…', 'Loading…')}</div>`;
@@ -486,7 +497,7 @@
     renderTab();
   }
 
-  const impl = () => (seg.segment === 'pension' ? PENSION : REINS);
+  const impl = () => (seg.segment === 'market' ? MARKET : seg.segment === 'pension' ? PENSION : REINS);
 
   function renderTab() {
     const content = document.getElementById('seg-content');
@@ -554,7 +565,7 @@
       .join('');
     return `<div class="report-header panel-card"><div class="report-nav report-nav-single"><div class="report-title-block">
         <h2 class="report-title">${esc(title)} · ${esc(periodLbl())}</h2>
-        <p class="panel-sub">${L('Acumulado de janeiro até o mês escolhido', 'Year to date up to the chosen month')} · ${esc(aggTitle())}</p></div></div>
+        <p class="panel-sub">${esc(winBadge())} · ${esc(aggTitle())}</p></div></div>
         <div class="report-badges"><button type="button" class="btn-secondary btn-sm" data-seg-print="1">PDF</button></div></div>
       <ul class="seg-bullets panel-card">${bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
       <nav class="report-toc" aria-label="${L('Índice do relatório', 'Report contents')}">${toc}</nav>
@@ -1052,8 +1063,8 @@
         return `<div class="kpi-grid-8">${cards.map(kpiCard).join('')}</div>
           <section class="panel-card dre-bridge-panel">
             <div class="panel-head"><div><h2 class="panel-title">${L('Ponte do resseguro', 'Reinsurance bridge')}</h2>
-            <p class="panel-sub">${L(`Cessões do mercado e DRE somada dos ${int(lo.reinsurers_count)} resseguradores locais, acumulado até ${periodLbl()}.`, `Market cessions and the summed income statement of the ${int(lo.reinsurers_count)} local reinsurers, year to date up to ${periodLbl()}.`)}</p></div>
-            <span class="panel-badge">${L('Acumulado no ano', 'Year to date')}</span></div>
+            <p class="panel-sub">${L(`Cessões do mercado e DRE somada dos ${int(lo.reinsurers_count)} resseguradores locais, ${IA().windowPhrase()}.`, `Market cessions and the summed income statement of the ${int(lo.reinsurers_count)} local reinsurers, ${IA().windowPhrase()}.`)}</p></div>
+            <span class="panel-badge">${esc(winBadge())}</span></div>
             <div class="dre-overview-layout"><div class="dre-steps-strip">${strip}</div><div id="seg-wf" class="echart-box echart-dre-compact"></div></div>
           </section>
           <div class="charts-grid-3">
@@ -1181,7 +1192,7 @@
           <div class="kpi-grid-4">${cards.map(kpiCard).join('')}</div>
           <section class="panel-card dre-bridge-panel">
             <div class="panel-head"><div><h2 class="panel-title">${L('Ponte do resseguro', 'Reinsurance bridge')}</h2><p class="panel-sub">${esc(clean(e.entity_name))}</p></div>
-            <span class="panel-badge">${L('Acumulado no ano', 'Year to date')}</span></div>
+            <span class="panel-badge">${esc(winBadge())}</span></div>
             <div class="dre-overview-layout"><div class="dre-steps-strip">${strip}</div><div id="seg-wf" class="echart-box echart-dre-compact"></div></div>
           </section>
           <div class="charts-grid-2">
@@ -1307,11 +1318,432 @@
   }
 
   // ------------------------------------------------------------------ switching
-  const SLUG = { pension: 'previdencia', reinsurance: 'resseguro' };
+  // ------------------------------------------------------------------ Mercado Geral
+  // Como a página Síntese do Painel de Inteligência da SUSEP: Danos, Pessoas, VGBL,
+  // Previdência (PGBL e tradicional) e Capitalização, mais a aba de Regiões por UF.
+  const MKT_SEGS = ['danos', 'pessoas', 'vgbl', 'previdencia', 'capitalizacao'];
+  const MKT_LABEL = {
+    danos: L('Danos', 'Property and casualty'),
+    pessoas: L('Pessoas', 'Life and personal'),
+    vgbl: 'VGBL',
+    previdencia: L('Previdência (PGBL e tradicional)', 'Pensions (PGBL and traditional)'),
+    capitalizacao: L('Capitalização', 'Capitalization bonds'),
+    total: L('Mercado Geral', 'Total market'),
+  };
+  const MKT_COLOR = {
+    danos: (p) => p.violet,
+    pessoas: (p) => p.gold,
+    vgbl: (p) => p.emerald,
+    previdencia: (p) => p.cyan,
+    capitalizacao: (p) => p.amber,
+  };
+  const SRC_MKT = 'SUSEP, SES: Ses_seguros (prêmio direto e prêmio em regime de capitalização), Ses_Contrib_Benef, Ses_dados_cap.';
+  // Janela escolhida no topo, com os nomes das chaves da API do Mercado Geral
+  const mktWin = () => ({ month: 'month', ytd: 'ytd', '12m': 'm12' }[IA().state.window] || 'ytd');
+  const MKT_YOY = { month: 'month_yoy_pct', ytd: 'ytd_yoy_pct', m12: 'm12_yoy_pct' };
+  const MKT_PRIOR = { month: 'same_month_ly', ytd: 'ytd_ly', m12: 'm12_ly' };
+  const winText = () => (IA().windowLabel ? IA().windowLabel() : L('Acumulado no ano', 'Year to date'));
+
+  // Regiões: um segmento por vez, carregado sob demanda
+  const REGION_SEGS = [
+    ['mercado', L('Mercado Geral', 'Total market')],
+    ['danos', L('Danos', 'Property and casualty')],
+    ['pessoas', L('Pessoas', 'Life and personal')],
+    ['vgbl', 'VGBL'],
+    ['previdencia', L('Previdência', 'Pensions')],
+    ['capitalizacao', L('Capitalização', 'Capitalization bonds')],
+  ];
+  const REGION_COMP = {
+    danos: L('Danos', 'Property and casualty'),
+    pessoas: L('Pessoas', 'Life and personal'),
+    vgbl: 'VGBL',
+    pgbl: 'PGBL',
+    tradicional: L('Previdência tradicional', 'Traditional pensions'),
+    capitalizacao: L('Capitalização', 'Capitalization bonds'),
+  };
+  const REGION_NAME = (r) => (EN ? r.region_en || r.region : r.region);
+  const mkt = { region: 'mercado', regionData: null, regionKey: '', geoReady: null };
+
+  function regionUrl(segment) {
+    const st = IA().state;
+    const period = (seg.data && seg.data.period) || st.period || '';
+    const w = IA().windowParam ? IA().windowParam() : '';
+    return `/api/regions?period=${encodeURIComponent(period)}&segment=${encodeURIComponent(segment)}${w}`;
+  }
+
+  async function loadRegions(segment) {
+    const url = regionUrl(segment);
+    if (mkt.regionKey === url && mkt.regionData) return mkt.regionData;
+    const data = await IA().apiGet(url);
+    mkt.regionData = data;
+    mkt.regionKey = url;
+    return data;
+  }
+
+  // Mapa do Brasil (malha do IBGE em static/geo), registrado uma vez
+  function ensureGeo() {
+    if (mkt.geoReady) return mkt.geoReady;
+    const script = document.querySelector('script[src*="segments.js"]');
+    const base = script ? script.getAttribute('src').replace(/segments\.js.*$/, '') : '/static/';
+    mkt.geoReady = fetch(`${base}geo/brasil_uf.json`)
+      .then((r) => r.json())
+      .then((geo) => {
+        window.echarts.registerMap('BR_UF', geo);
+        return true;
+      })
+      .catch(() => false);
+    return mkt.geoReady;
+  }
+
+  function mktRows() {
+    const d = seg.data;
+    const src = isGroups() ? d.ranking_groups : d.ranking_entities;
+    return (src || []).map((r) => ({
+      ...r,
+      _id: r.coenti || r.group_id,
+      _name: r.coenti ? r.entity_name : r.group_name,
+    }));
+  }
+
+  function mktRanking() {
+    const rows = mktRows();
+    const maxShare = Math.max(...rows.map((r) => num(r.share_pct, 0)), 1);
+    const cols = [
+      { key: '_rank', label: '#', sortable: false },
+      { key: '_name', label: isGroups() ? L('Grupo', 'Group') : L('Companhia', 'Company'), fmt: (r) => nameCell(r._name, rowSub(r, [L('companhia', 'company'), L('companhias', 'companies')])), sortVal: (r) => clean(r._name) },
+      { key: 'total', label: L('Receita total', 'Total revenue'), num: true, fmt: (r) => money(r.total) },
+      { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => shareCell(r.share_pct, maxShare) },
+      { key: 'yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (r) => yoy(r.yoy_pct), cls: (r) => signCls(r.yoy_pct) },
+      ...MKT_SEGS.map((k) => ({ key: k, label: MKT_LABEL[k], num: true, fmt: (r) => ((num(r[k], 0) || 0) === 0 ? '–' : money(r[k])) })),
+    ];
+    return rankTable(
+      'mkt-ranking',
+      `${L('Ranking do Mercado Geral', 'Total market ranking')} · ${nounPlural()}`,
+      `${winText()} · ${L('soma dos cinco segmentos', 'sum of the five segments')}`,
+      cols,
+      rows,
+      { sortKey: 'total', limit: 15 }
+    );
+  }
+
+  function growthTable(d) {
+    const head = [
+      L('Segmento', 'Segment'),
+      L('Mês de referência', 'Reference month'),
+      L('Variação sobre o mês anterior %', 'Change on prior month %'),
+      L('Variação sobre o mesmo mês do ano anterior %', 'Change on same month of prior year %'),
+      L('Acumulado no ano', 'Year to date'),
+      L('Variação anual do acumulado %', 'Year-to-date year-on-year change %'),
+      L('Últimos 12 meses', 'Last 12 months'),
+      L('Variação anual dos 12 meses %', 'Last 12 months year-on-year change %'),
+    ];
+    const body = d.growth_table
+      .map((r) => {
+        const isTot = r.key === 'total';
+        const dot = isTot ? '' : `<span class="mkt-seg-dot" style="background:${MKT_COLOR[r.key](IA().chartPalette())}"></span>`;
+        return `<tr class="${isTot ? 'is-total' : ''}"><td>${dot}${esc(MKT_LABEL[r.key] || r.label)}</td>
+          <td class="num-col">${money(r.month)}</td><td class="num-col ${signCls(r.mom_pct)}">${yoy(r.mom_pct)}</td><td class="num-col ${signCls(r.month_yoy_pct)}">${yoy(r.month_yoy_pct)}</td>
+          <td class="num-col">${money(r.ytd)}</td><td class="num-col ${signCls(r.ytd_yoy_pct)}">${yoy(r.ytd_yoy_pct)}</td>
+          <td class="num-col">${money(r.m12)}</td><td class="num-col ${signCls(r.m12_yoy_pct)}">${yoy(r.m12_yoy_pct)}</td></tr>`;
+      })
+      .join('');
+    return `<div class="table-scroll"><table class="analytical-table"><thead><tr>${head
+      .map((h, i) => `<th class="${i ? 'num-col' : ''}">${esc(h)}</th>`)
+      .join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  function donutChart(id, items) {
+    const inst = chart(id);
+    if (!inst) return;
+    const pal = IA().chartPalette();
+    inst.setOption(
+      {
+        backgroundColor: 'transparent',
+        tooltip: { ...tooltipBase(pal), trigger: 'item', formatter: (p) => `${esc(p.name)}<br/><strong>${money(p.data.raw)}</strong> · ${pct(p.percent)}` },
+        legend: { ...legendBase(pal, items.map((x) => x.name)), top: 'bottom' },
+        series: [
+          {
+            type: 'pie',
+            radius: ['46%', '72%'],
+            center: ['50%', '44%'],
+            avoidLabelOverlap: true,
+            itemStyle: { borderColor: pal.tooltipBg, borderWidth: 2 },
+            label: { color: pal.text, fontSize: 11, fontWeight: 600, formatter: (p) => `${pct(p.percent, 1)}` },
+            data: items.map((x) => ({ name: x.name, value: Math.max(0, x.value || 0), raw: x.value, itemStyle: { color: x.color } })),
+          },
+        ],
+      },
+      true
+    );
+  }
+
+  function stackedBars(id, cats, series, opts = {}) {
+    const inst = chart(id);
+    if (!inst) return;
+    const pal = IA().chartPalette();
+    inst.setOption(
+      {
+        backgroundColor: 'transparent',
+        tooltip: {
+          ...tooltipBase(pal),
+          axisPointer: { type: 'shadow' },
+          valueFormatter: (v) => (v === null || v === undefined ? 'N/D' : `R$ ${Number(v).toLocaleString(window.IALOC ? window.IALOC() : 'pt-BR', { maximumFractionDigits: 1 })} ${EN ? 'bn' : 'bi'}`),
+        },
+        legend: legendBase(pal, series.map((s) => s.name)),
+        grid: { left: 8, right: 8, top: 46, bottom: 18, containLabel: true },
+        xAxis: { type: 'category', data: cats, axisLabel: { color: pal.muted, fontSize: opts.small ? 9.5 : 10.5 }, axisLine: { lineStyle: { color: pal.grid } } },
+        yAxis: { type: 'value', name: 'R$ bi', nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+        series: series.map((s) => ({
+          name: s.name,
+          type: 'bar',
+          stack: 'mkt',
+          barMaxWidth: opts.small ? 14 : 34,
+          itemStyle: { color: s.color },
+          data: s.data,
+        })),
+      },
+      true
+    );
+  }
+
+  function mapChart(id, data) {
+    const inst = chart(id);
+    if (!inst) return;
+    const pal = IA().chartPalette();
+    const light = IA().state.theme === 'light';
+    const vals = data.ufs.map((u) => num(u.value, 0) || 0);
+    inst.setOption(
+      {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: pal.tooltipBg,
+          borderColor: pal.tooltipBorder,
+          textStyle: { color: pal.text, fontSize: 12 },
+          formatter: (p) => {
+            const u = data.ufs.find((x) => x.uf === p.name);
+            if (!u) return esc(p.name);
+            return `<strong>${esc(u.name)} (${esc(u.uf)})</strong><br/>${esc(REGION_NAME(u))}<br/>${money(u.value)}<br/>${L('Participação', 'Share')}: <b>${pct(u.share_pct, 2)}</b><br/>${L('Variação anual', 'Year-on-year change')}: <b>${yoy(u.yoy_pct)}</b>`;
+          },
+        },
+        visualMap: {
+          type: 'continuous',
+          min: 0,
+          max: Math.max(...vals, 1),
+          left: 8,
+          bottom: 8,
+          calculable: false,
+          itemHeight: 110,
+          text: [L('Maior', 'Higher'), L('Menor', 'Lower')],
+          textStyle: { color: pal.muted, fontSize: 10 },
+          inRange: { color: light ? ['#ede9fe', '#a78bfa', '#5b21b6'] : ['#2a1d4a', '#7c3aed', '#e9d5ff'] },
+          formatter: (v) => money(v),
+        },
+        series: [
+          {
+            type: 'map',
+            map: 'BR_UF',
+            roam: false,
+            nameProperty: 'name',
+            layoutCenter: ['54%', '50%'],
+            layoutSize: '98%',
+            itemStyle: { borderColor: light ? '#ffffff' : '#120c21', borderWidth: 0.8 },
+            label: { show: true, color: light ? '#2e1065' : '#ffffff', fontSize: 9, fontWeight: 700, textBorderColor: light ? '#ffffff' : '#120c21', textBorderWidth: 2 },
+            emphasis: { label: { color: '#ffffff', textBorderColor: '#120c21' }, itemStyle: { areaColor: pal.gold } },
+            select: { disabled: true },
+            data: data.ufs.map((u) => ({ name: u.uf, value: num(u.value, 0) || 0 })),
+          },
+        ],
+      },
+      true
+    );
+  }
+
+  const MARKET = {
+    overview: {
+      html() {
+        const d = seg.data;
+        const w = mktWin();
+        const k = d.kpis;
+        const card = (key, hl) => {
+          const x = k[key];
+          return {
+            label: MKT_LABEL[key],
+            val: money(x[w]),
+            hl,
+            sub: `${deltaPill(x[MKT_YOY[w]], vsPrior)} ${key === 'total' ? '' : `<span>${pct(x[`share_${w}_pct`])} ${L('do total', 'of total')}</span>`}`,
+            tip: tip(
+              {
+                total: L('Soma dos cinco segmentos, como a página Síntese do Painel de Inteligência da SUSEP.', 'Sum of the five segments, as on the Summary page of the SUSEP Intelligence Panel.'),
+                danos: L('Prêmio direto dos ramos de danos.', 'Direct premium of property and casualty lines.'),
+                pessoas: L('Prêmio direto mais prêmio em regime de capitalização dos ramos de pessoas, sem VGBL.', 'Direct premium plus capitalization-regime premium of life and personal lines, excluding VGBL.'),
+                vgbl: L('Contribuições do VGBL.', 'VGBL contributions.'),
+                previdencia: L('Contribuições do PGBL e dos planos tradicionais.', 'PGBL and traditional plan contributions.'),
+                capitalizacao: L('Receitas com títulos de capitalização.', 'Capitalization bond revenues.'),
+              }[key],
+              SRC_MKT
+            ),
+          };
+        };
+        const cards = ['total', ...MKT_SEGS].map((key, i) => card(key, i === 0));
+        const span = d.evolution.years.length ? `${d.evolution.years[0]}–${d.evolution.years[d.evolution.years.length - 1]}` : '';
+        return `<div class="kpi-grid-6">${cards.map(kpiCard).join('')}</div>
+          <section class="panel-card"><div class="panel-head"><div><h2 class="panel-title">${L('Receitas por segmento', 'Revenue by segment')}</h2>
+            <p class="panel-sub">${L('Prêmios, contribuições e receitas de capitalização, como a Síntese do Painel de Inteligência da SUSEP.', 'Premiums, contributions and capitalization revenues, as on the Summary page of the SUSEP Intelligence Panel.')}</p></div>
+            <span class="panel-badge">${esc(periodLbl())}</span></div>${growthTable(d)}</section>
+          <div class="charts-grid-3">
+            ${panel(L('Composição do mercado', 'Market composition'), winText(), '<div id="mkt-chart-mix" class="echart-box echart-tall"></div>')}
+            ${panel(L('Evolução anual', 'Yearly trend'), `${winText()} · ${L('mesma janela em cada ano', 'same window each year')}`, '<div id="mkt-chart-years" class="echart-box echart-tall"></div>', span)}
+            ${panel(L('Evolução mensal', 'Monthly trend'), L('Receita de cada mês por segmento', 'Monthly revenue by segment'), '<div id="mkt-chart-monthly" class="echart-box echart-tall"></div>', L('24 meses', '24 months'))}
+          </div>
+          ${mktRanking()}`;
+      },
+      charts() {
+        const d = seg.data;
+        const w = mktWin();
+        const pal = IA().chartPalette();
+        donutChart('mkt-chart-mix', MKT_SEGS.map((s) => ({ name: MKT_LABEL[s], value: d.kpis[s][w], color: MKT_COLOR[s](pal) })));
+        const years = d.evolution.years;
+        const refM = Number(d.evolution.ref_month);
+        const byYear = (s) => {
+          if (w === 'ytd') return d.evolution.ytd[s];
+          if (w === 'm12') return d.evolution.m12[s];
+          return years.map((y) => {
+            const m = d.monthly.find((r) => Number(r.anomes) === y * 100 + refM);
+            return m ? m[s] : null;
+          });
+        };
+        stackedBars('mkt-chart-years', years.map(String), MKT_SEGS.map((s) => ({
+          name: MKT_LABEL[s],
+          color: MKT_COLOR[s](pal),
+          data: byYear(s).map((v) => (v === null || v === undefined ? null : Number((v / 1e9).toFixed(2)))),
+        })));
+        const last = d.monthly.slice(-24);
+        stackedBars('mkt-chart-monthly', last.map((r) => monthLbl(r.anomes)), MKT_SEGS.map((s) => ({
+          name: MKT_LABEL[s],
+          color: MKT_COLOR[s](pal),
+          data: last.map((r) => Number(((r[s] || 0) / 1e9).toFixed(2))),
+        })), { small: true });
+      },
+    },
+    regions: {
+      html() {
+        const switcher = `<div class="segmented mkt-region-switch" role="tablist" aria-label="${L('Segmento do mapa', 'Map segment')}">${REGION_SEGS.map(
+          ([key, label]) => `<button type="button" class="seg-btn ${mkt.region === key ? 'is-active' : ''}" aria-selected="${mkt.region === key}" data-mkt-region="${key}">${esc(label)}</button>`
+        ).join('')}</div>`;
+        return `<section class="panel-card"><div class="panel-head"><div><h2 class="panel-title">${L('Mercado por estado e região', 'Market by state and region')}</h2>
+            <p class="panel-sub">${L('Prêmios diretos e contribuições por UF, como as páginas por UF do Painel de Inteligência da SUSEP.', 'Direct premiums and contributions by state, as on the state pages of the SUSEP Intelligence Panel.')}</p></div>
+            <span class="panel-badge">${esc(winText())}</span></div>${switcher}</section>
+          <div id="mkt-region-body"><div class="seg-loading">${L('Carregando…', 'Loading…')}</div></div>`;
+      },
+      async charts() {
+        const body = document.getElementById('mkt-region-body');
+        if (!body) return;
+        let r;
+        try {
+          r = await loadRegions(mkt.region);
+        } catch (err) {
+          body.innerHTML = `<div class="seg-empty">${esc(err && err.message ? err.message : String(err))}</div>`;
+          return;
+        }
+        if (!document.getElementById('mkt-region-body')) return;
+        const ufs = r.ufs || [];
+        const regs = r.regions || [];
+        const top = ufs[0] || {};
+        const topReg = regs[0] || {};
+        const grew = ufs.filter((u) => num(u.yoy_pct, 0) > 0).length;
+        const segLbl = (REGION_SEGS.find((x) => x[0] === mkt.region) || [])[1] || '';
+        const cards = [
+          { label: `${segLbl} · ${L('total das UFs', 'total of the states')}`, val: money(r.total), hl: true, sub: deltaPill(r.yoy_pct, vsPrior),
+            tip: tip(L('Soma das 27 unidades da federação na janela escolhida.', 'Sum of the 27 states in the chosen window.'), 'SUSEP, SES: ses_uf2, ses_pgbl_uf, ses_prev_uf, ses_cap_uf.') },
+          { label: L('Maior estado', 'Largest state'), val: top.name ? `${top.name}` : 'N/D', sub: `<span>${pct(top.share_pct)} ${L('do total', 'of total')}</span> ${deltaPill(top.yoy_pct, vsPrior)}` },
+          { label: L('Maior região', 'Largest region'), val: topReg.region ? REGION_NAME(topReg) : 'N/D', sub: `<span>${pct(topReg.share_pct)} ${L('do total', 'of total')}</span> ${deltaPill(topReg.yoy_pct, vsPrior)}` },
+          { label: L('Estados que cresceram', 'States that grew'), val: `${int(grew)} / ${int(ufs.length)}`, sub: `<span>${L('contra a mesma janela do ano anterior', 'against the same window a year earlier')}</span>` },
+        ];
+        const maxShare = Math.max(...ufs.map((u) => num(u.share_pct, 0)), 1);
+        const compKeys = mkt.region === 'mercado' ? ['danos', 'pessoas', 'vgbl', 'pgbl', 'tradicional', 'capitalizacao'] : mkt.region === 'previdencia' ? ['pgbl', 'tradicional'] : [];
+        const ufRows = ufs.map((u) => ({ ...u, _id: u.uf, _name: u.name, _region: REGION_NAME(u), ...Object.fromEntries(compKeys.map((c) => [`c_${c}`, (u.components || {})[c]])) }));
+        const cols = [
+          { key: '_rank', label: '#', sortable: false },
+          { key: '_name', label: L('Estado', 'State'), fmt: (u) => nameCell(u.name, `${u.uf} · ${u._region}`), sortVal: (u) => u.name },
+          { key: 'value', label: segLbl, num: true, fmt: (u) => money(u.value) },
+          { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (u) => shareCell(u.share_pct, maxShare) },
+          { key: 'yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (u) => yoy(u.yoy_pct), cls: (u) => signCls(u.yoy_pct) },
+          ...compKeys.map((c) => ({ key: `c_${c}`, label: REGION_COMP[c], num: true, fmt: (u) => money(u[`c_${c}`]) })),
+        ];
+        const regCols = [
+          { key: '_rank', label: '#', sortable: false },
+          { key: '_name', label: L('Região', 'Region'), fmt: (x) => nameCell(x._name, `${int(x.uf_count)} ${L('estados', 'states')}`), sortVal: (x) => x._name },
+          { key: 'value', label: segLbl, num: true, fmt: (x) => money(x.value) },
+          { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (x) => pct(x.share_pct, 2) },
+          { key: 'yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (x) => yoy(x.yoy_pct), cls: (x) => signCls(x.yoy_pct) },
+        ];
+        const regRows = regs.map((x) => ({ ...x, _id: x.region, _name: REGION_NAME(x) }));
+        seg.csv = seg.csv || {};
+        body.innerHTML = `<div class="kpi-grid-4">${cards.map(kpiCard).join('')}</div>
+          <div class="charts-grid-2">
+            ${panel(L('Mapa por UF', 'Map by state'), `${segLbl} · ${winText()}`, '<div id="mkt-chart-map" class="echart-box echart-map"></div>')}
+            ${panel(L('Participação por região', 'Share by region'), `${segLbl} · ${winText()}`, '<div id="mkt-chart-regions" class="echart-box echart-medium"></div>')}
+          </div>
+          ${rankTable('mkt-regions', L('Regiões', 'Regions'), `${segLbl} · ${winText()}`, regCols, regRows, { sortKey: 'value' })}
+          ${rankTable('mkt-ufs', L('Estados', 'States'), `${segLbl} · ${winText()} · ${L('ordem pelo valor', 'ordered by value')}`, cols, ufRows, { sortKey: 'value' })}`;
+        if (window.echarts && (await ensureGeo())) mapChart('mkt-chart-map', r);
+        else {
+          const el = document.getElementById('mkt-chart-map');
+          if (el) el.innerHTML = `<div class="seg-empty">${L('Mapa indisponível.', 'Map unavailable.')}</div>`;
+        }
+        hbar('mkt-chart-regions', regRows, (x) => x._name, 'value', () => pal().violet);
+      },
+    },
+    validations: {
+      html() {
+        const d = seg.data;
+        const k = d.kpis;
+        const sum = (w) => MKT_SEGS.reduce((a, s) => a + (num(k[s][w], 0) || 0), 0);
+        const checks = [
+          [L('Cinco segmentos = total, mês de referência', 'Five segments = total, reference month'), sum('month'), k.total.month],
+          [L('Cinco segmentos = total, acumulado no ano', 'Five segments = total, year to date'), sum('ytd'), k.total.ytd],
+          [L('Cinco segmentos = total, últimos 12 meses', 'Five segments = total, last 12 months'), sum('m12'), k.total.m12],
+        ];
+        const rec = { ...(d.susep_reconciliation || {}) };
+        if (EN && rec.source) rec.source = 'SUSEP Insurance Market Intelligence Panel, Summary page (revenue by segment)';
+        return `${validationsHtml(rec, checks, L('Sem referência da SUSEP para esta competência. A Síntese foi copiada para setembro de 2026.', 'No SUSEP reference for this period. The Summary page was copied for September 2026.'))}
+          <section class="panel-card"><div class="panel-head"><div><h2 class="panel-title">${L('Soma das UFs contra o total nacional', 'Sum of states against the national total')}</h2>
+            <p class="panel-sub">${L('A tabela por UF usa o prêmio direto. Onde o conceito muda, a diferença é esperada e está explicada.', 'The state table uses direct premium. Where the concept changes, the difference is expected and explained.')}</p></div>
+            <span class="panel-badge">${esc(winText())}</span></div><div id="mkt-uf-rec"><div class="seg-loading">${L('Carregando…', 'Loading…')}</div></div></section>`;
+      },
+      async charts() {
+        const box = document.getElementById('mkt-uf-rec');
+        if (!box) return;
+        let r;
+        try {
+          r = await loadRegions('mercado');
+        } catch (err) {
+          box.innerHTML = `<div class="seg-empty">${esc(err && err.message ? err.message : String(err))}</div>`;
+          return;
+        }
+        const rows = (r.reconciliation || [])
+          .map((x) => {
+            const [cls, lbl] = x.status === 'ok' ? STATUS.ok : x.concept_gap ? STATUS.definicao_diferente : STATUS.divergente;
+            return `<tr><td>${esc(REGION_COMP[x.component] || x.component)}</td><td>${esc(x.reference)}</td>
+              <td class="num-col">${money(x.uf_total)}</td><td class="num-col">${money(x.national_total)}</td>
+              <td class="num-col">${x.diff_pct === null || x.diff_pct === undefined ? '–' : `${x.diff_pct >= 0 ? '+' : ''}${IA().fmtPct(x.diff_pct, 3)}`}</td>
+              <td class="num-col"><span class="ratio-pill ${cls}">${esc(lbl)}</span></td><td>${esc(EN ? x.note_en || x.note : x.note)}</td></tr>`;
+          })
+          .join('');
+        box.innerHTML = `<div class="table-scroll"><table class="analytical-table"><thead><tr><th>${L('Componente', 'Component')}</th><th>${L('Referência nacional', 'National reference')}</th>
+          <th class="num-col">${L('Soma das UFs', 'Sum of states')}</th><th class="num-col">${L('Total nacional', 'National total')}</th><th class="num-col">${L('Diferença %', 'Difference %')}</th>
+          <th class="num-col">${L('Situação', 'Status')}</th><th>${L('Observação', 'Note')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      },
+    },
+  };
+  const pal = () => IA().chartPalette();
+
+  const SLUG = { market: 'mercado', pension: 'previdencia', reinsurance: 'resseguro' };
   function writeHash() {
     const base = window.location.pathname + window.location.search;
     if (seg.segment === 'insurance') {
-      if (/^#(previdencia|resseguro)/.test(window.location.hash)) history.replaceState(null, '', base);
+      if (/^#(mercado|previdencia|resseguro)/.test(window.location.hash)) history.replaceState(null, '', base);
       return;
     }
     history.replaceState(null, '', `${base}#${SLUG[seg.segment]}/${seg.tab}`);
@@ -1337,12 +1769,12 @@
     });
     // Bruto e retido valem para Seguros e para a DRE dos resseguradores locais
     const basis = document.querySelector('.basis-switcher');
-    if (basis) basis.hidden = seg.segment === 'pension';
+    if (basis) basis.hidden = seg.segment === 'pension' || seg.segment === 'market';
   }
 
-  const normTab = (t) => {
+  const normTab = (t, s = seg.segment) => {
     const x = TAB_ALIASES[t] || t;
-    return TABS.some((tb) => tb[0] === x) ? x : 'overview';
+    return tabsFor(s).some((tb) => tb[0] === x) ? x : 'overview';
   };
 
   async function switchSegment(next, opts = {}) {
@@ -1355,7 +1787,7 @@
       /* no storage */
     }
     if (changed) {
-      seg.tab = opts.tab ? normTab(opts.tab) : 'overview';
+      seg.tab = opts.tab ? normTab(opts.tab, next) : 'overview';
       seg.data = null;
       seg.loadedKey = '';
       seg.showAll = {};
@@ -1364,6 +1796,11 @@
     applySegmentChrome();
     writeHash();
     if (next === 'insurance') {
+      const st = IA() && IA().state;
+      if (st && st.overviewStale) {
+        st.overviewStale = false;
+        await IA().refreshOverview();
+      }
       if (IA() && IA().switchAnalyticalTab) IA().switchAnalyticalTab(IA().state.activeTab || 'overview');
       return;
     }
@@ -1405,6 +1842,12 @@
         if (more) {
           const id = more.getAttribute('data-seg-showall');
           seg.showAll[id] = !seg.showAll[id];
+          renderTab();
+          return;
+        }
+        const regBtn = ev.target.closest('[data-mkt-region]');
+        if (regBtn) {
+          mkt.region = regBtn.getAttribute('data-mkt-region');
           renderTab();
           return;
         }
@@ -1456,6 +1899,8 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', () => setTimeout(refresh, 0));
     });
+    // Janela Mês | Acumulado no ano | Últimos 12 meses: o app.js troca o estado, aqui a página do segmento é refeita
+    document.querySelectorAll('[data-window]').forEach((b) => b.addEventListener('click', () => setTimeout(refresh, 0)));
     // Bruto e retido: a DRE dos resseguradores locais muda de base
     document.querySelectorAll('[data-basis]').forEach((b) =>
       b.addEventListener('click', () => setTimeout(() => {
@@ -1511,10 +1956,10 @@
     } catch (_) {
       saved = 'insurance';
     }
-    const hm = window.location.hash.match(/^#(previdencia|resseguro)(?:\/(\w+))?/);
+    const hm = window.location.hash.match(/^#(mercado|previdencia|resseguro)(?:\/(\w+))?/);
     let tab = '';
     if (hm) {
-      saved = hm[1] === 'previdencia' ? 'pension' : 'reinsurance';
+      saved = FROM_SLUG[hm[1]];
       tab = hm[2] || '';
     }
     if (saved !== 'insurance') {
@@ -1531,12 +1976,14 @@
     }
   }
 
+  const FROM_SLUG = { mercado: 'market', previdencia: 'pension', resseguro: 'reinsurance' };
+
   // Um link ou endereço digitado que só muda o hash não recarrega a página
   window.addEventListener('hashchange', () => {
-    const hm = window.location.hash.match(/^#(previdencia|resseguro)(?:\/(\w+))?/);
+    const hm = window.location.hash.match(/^#(mercado|previdencia|resseguro)(?:\/(\w+))?/);
     if (!hm) return;
-    const next = hm[1] === 'previdencia' ? 'pension' : 'reinsurance';
-    const tab = hm[2] ? normTab(hm[2]) : '';
+    const next = FROM_SLUG[hm[1]];
+    const tab = hm[2] ? normTab(hm[2], next) : '';
     if (next === seg.segment && (!tab || tab === seg.tab)) return;
     if (next === seg.segment && tab) {
       const btn = document.querySelector(`[data-seg-tab="${tab}"]`);
