@@ -588,6 +588,8 @@
     'Prêmio cedido líquido de comissão': 'Ceded premium net of commission', 'Cedido a resseguradoras locais, líquido': 'Ceded to local reinsurers, net',
     'Cedido a admitidas e eventuais, líquido': 'Ceded to admitted and occasional reinsurers, net', 'Prêmio emitido de pessoas e danos sem VGBL': 'Life and P&C written premium excluding VGBL',
     'Aceitos do exterior pelos locais até agosto': 'Accepted from abroad by local reinsurers through August',
+    'Síntese, acumulado no ano': 'Summary, year to date', 'Síntese, mês de referência': 'Summary, reference month',
+    'Danos': 'Property and casualty', 'Pessoas': 'Life and personal', 'Total': 'Total',
   };
   const recLbl = (t) => (EN ? REC_EN[t] || t : t);
   function reconciliationHtml(rec, emptyMsg) {
@@ -604,7 +606,7 @@
           <td class="num-col"><span class="ratio-pill ${cls}">${esc(lbl)}</span></td></tr>`;
       })
       .join('');
-    return `<p class="panel-sub">${esc(rec.source || '')}${rec.page ? ` · ${esc(rec.page)}` : ''} · ${L('atualizado pela SUSEP em', 'updated by SUSEP on')} ${esc(rec.susep_updated_at || 'N/D')} · ${L('tolerância', 'tolerance')} ${IA().fmtPct((rec.rows[0] || {}).tolerance_pct, 1)}</p>
+    return `<p class="panel-sub">${esc(rec.source || '')}${rec.page ? ` · ${esc(rec.page)}` : ''} · ${L('atualizado pela SUSEP em', 'updated by SUSEP on')} ${esc(rec.susep_updated_at || 'N/D')} · ${L('tolerância', 'tolerance')} ${(() => { const t = num((rec.rows[0] || {}).tolerance_pct, 0) || 0; return IA().fmtPct(t, t > 0 && t < 0.1 ? 3 : 1); })()}</p>
       <div class="table-scroll"><table class="analytical-table">
         <thead><tr><th>${L('Recorte', 'Scope')}</th><th>${L('Item', 'Item')}</th><th class="num-col">SUSEP</th><th class="num-col">Insurance Analytics</th><th class="num-col">${L('Diferença %', 'Difference %')}</th><th class="num-col">${L('Situação', 'Status')}</th></tr></thead>
         <tbody>${rows}</tbody></table></div>`;
@@ -1337,7 +1339,7 @@
     previdencia: (p) => p.cyan,
     capitalizacao: (p) => p.amber,
   };
-  const SRC_MKT = 'SUSEP, SES: Ses_seguros (prêmio direto e prêmio em regime de capitalização), Ses_Contrib_Benef, Ses_dados_cap.';
+  const SRC_MKT = L('SUSEP, SES: Ses_seguros (prêmio direto e prêmio em regime de capitalização), Ses_Contrib_Benef, Ses_dados_cap.', 'SUSEP, SES: Ses_seguros (direct premium and capitalization-regime premium), Ses_Contrib_Benef, Ses_dados_cap.');
   // Janela escolhida no topo, com os nomes das chaves da API do Mercado Geral
   const mktWin = () => ({ month: 'month', ytd: 'ytd', '12m': 'm12' }[IA().state.window] || 'ytd');
   const MKT_YOY = { month: 'month_yoy_pct', ytd: 'ytd_yoy_pct', m12: 'm12_yoy_pct' };
