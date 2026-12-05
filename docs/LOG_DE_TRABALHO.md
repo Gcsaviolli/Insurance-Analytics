@@ -39,6 +39,8 @@ Para retomar:
 
 **Testes:** 30 passam. Os 6 que falham/erram dependem dos dados reais e dos PDFs, como antes. Rodado com `latin-1` no lugar de `cp1252` numa cópia, porque a sessão não tem a extensão de encodings do DuckDB.
 
+**Decisão do Saviolli (fato, 05/12):** o ranking continua entrando por padrão no carrossel mensal (`--sem-ranking` tira). Isso substitui a regra antiga de deixar o ranking desligado.
+
 **Não verificado (desconhecido):** quantas companhias saem do escopo com os dados reais. Conferir depois da regeneração (pendência 5).
 
 ---
