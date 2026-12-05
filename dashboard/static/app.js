@@ -951,9 +951,9 @@
             type: 'category',
             data: top15.map((r) => {
               const nm = cleanText(isEntity ? r.entity_name : r.group_name);
-              return nm.length > 19 ? `${nm.slice(0, 18)}…` : nm;
+              return nm;
             }),
-            axisLabel: { color: pal.text, fontSize: 10, margin: 8 },
+            axisLabel: { color: pal.text, fontSize: 10, margin: 8, width: 170, overflow: 'break', lineHeight: 12 },
             axisLine: { lineStyle: { color: pal.grid } },
           },
           series: [
@@ -1211,20 +1211,20 @@
       { key: 'rank', label: '#', align: 'left' },
       {
         key: 'name_display',
-        label: 'Seguradora / Grupo',
+        get label() { return state.aggregation === 'entities' ? 'Companhia' : 'Grupo'; },
         align: 'left',
         csvVal: (r) => r.entity_name || r.group_name,
       },
       { key: 'issued_premium', label: isNet ? 'Prêmio emitido retido' : 'Prêmio emitido bruto', align: 'right' },
-      { key: 'market_share_pct', label: 'Part. %', align: 'right' },
-      { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
+      { key: 'market_share_pct', label: 'Participação %', align: 'right' },
+      { key: 'yoy_growth_pct', label: 'Variação anual %', align: 'right' },
       { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
       { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
-      { key: 'technical_margin_pct', label: 'Margem %', align: 'right' },
+      { key: 'technical_margin_pct', label: 'Margem de contribuição %', align: 'right' },
       { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
-      { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
-      { key: 'net_income', label: 'Lucro', align: 'right' },
-      { key: 'equity', label: 'PL', align: 'right' },
+      { key: 'combined_ratio_pct', label: 'Índice combinado operacional %', align: 'right' },
+      { key: 'net_income', label: 'Lucro líquido', align: 'right' },
+      { key: 'equity', label: 'Patrimônio líquido', align: 'right' },
       // ROE e solvência ficam só na análise individual (Entity Analytics), não no ranking.
     ];
   }
@@ -1393,15 +1393,15 @@
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
     { key: 'issued_premium', get label() { return LBL.issued(); }, align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
-    { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
-    { key: 'market_share_pct', label: 'Part. %', align: 'right' },
+    { key: 'yoy_growth_pct', label: 'Variação anual %', align: 'right' },
+    { key: 'market_share_pct', label: 'Participação %', align: 'right' },
     { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
     { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
     { key: 'commission_expense', get label() { return LBL.acq(); }, align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
     { key: 'expense_ratio_pct', get label() { return `${LBL.acq()} %`; }, align: 'right' },
-    { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
+    { key: 'combined_ratio_pct', label: 'Índice combinado operacional %', align: 'right' },
     { key: 'entity_count', label: 'Seguradoras', align: 'right' },
   ];
 
@@ -1410,15 +1410,15 @@
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
     { key: 'issued_premium', get label() { return LBL.issued(); }, align: 'right' },
     { key: 'retention_ratio_pct', label: 'Retenção %', align: 'right' },
-    { key: 'yoy_growth_pct', label: 'vs ano ant. %', align: 'right' },
-    { key: 'market_share_pct', label: 'Part. %', align: 'right' },
+    { key: 'yoy_growth_pct', label: 'Variação anual %', align: 'right' },
+    { key: 'market_share_pct', label: 'Participação %', align: 'right' },
     { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
     { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
     { key: 'commission_expense', get label() { return LBL.acq(); }, align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
     { key: 'expense_ratio_pct', get label() { return `${LBL.acq()} %`; }, align: 'right' },
-    { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
+    { key: 'combined_ratio_pct', label: 'Índice combinado operacional %', align: 'right' },
     { key: 'entity_count', label: 'Seguradoras', align: 'right' },
   ];
 
@@ -1915,14 +1915,14 @@
     { key: 'lob_group_name', label: 'Macro-ramo', align: 'left' },
     { key: 'issued_premium', get label() { return LBL.issued(); }, align: 'right' },
     { key: 'portfolio_weight_pct', label: 'Peso na carteira %', align: 'right' },
-    { key: 'lob_market_share_pct', label: 'Part. no ramo %', align: 'right' },
+    { key: 'lob_market_share_pct', label: 'Participação no ramo %', align: 'right' },
     { key: 'earned_premium', get label() { return LBL.earned(); }, align: 'right' },
     { key: 'incurred_claims', get label() { return LBL.claims(); }, align: 'right' },
     { key: 'commission_expense', get label() { return LBL.acq(); }, align: 'right' },
     { key: 'underwriting_result', label: 'Margem de contribuição', align: 'right' },
     { key: 'loss_ratio_pct', label: 'Sinistralidade %', align: 'right' },
     { key: 'expense_ratio_pct', get label() { return `${LBL.acq()} %`; }, align: 'right' },
-    { key: 'combined_ratio_pct', label: 'Combinado oper. %', align: 'right' },
+    { key: 'combined_ratio_pct', label: 'Índice combinado operacional %', align: 'right' },
   ];
 
   function renderEntityTabContent() {
@@ -3800,6 +3800,7 @@
   // state, API client, formatting and chart helpers as the rest of the app.
   window.IA = {
     getMasterColumns,
+    getMacroLobColumns: () => MACRO_LOB_COLS,
     enrichRankingRows,
     rankingRowCells,
     rankingTitle,
@@ -3829,6 +3830,8 @@
     combinedRatioClass,
     solvencyClass,
     showErrorBanner,
+    infoTipHtml,
+    resizeAllCharts,
   };
 
   // Opening the app with #report/AAAA-MM goes straight to the Report of that competence.

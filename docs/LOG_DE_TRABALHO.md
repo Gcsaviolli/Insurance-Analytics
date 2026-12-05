@@ -14,10 +14,45 @@ Para retomar:
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
 | 1 | Merge do PR #1 na `main` | Saviolli | Feito em 04/12 (`715ef24`) |
-| 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito e publicado em 04/12. Rodar `models` e `site` de novo para tirar o VGBL antigo do painel completo |
-| 3 | Fase 5 (decidido: opção C): previdência e resseguro como segmentos próprios. Passo 1 feito: relatório `audit/descoberta_previdencia_resseguro.md` na `main`. Próximo: ler o relatório e desenhar os modelos | IA | Próximo passo |
+| 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito em 04/12, de novo depois do PR #2 (ramo 1392 fora, 260 companhias no meta) |
+| 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Feito na branch `fase5-previdencia-resseguro` (PR aberto). Falta o merge e o `site-publish`, que ficam com o Saviolli |
 | 4 | Decidir se 04 Cascos e 08 Crédito saem do filtro de macro-ramo. Hoje só têm resíduos negativos pequenos de run-off (até R$ 8 mi em 2020, zero desde 2022), por isso continuam | Saviolli | Em decisão |
+| 6 | Confirmar com a SUSEP o sentido de `tipotransf` D e R na portabilidade. Hoje o painel mostra os dois volumes sem chamar de entrada ou saída | Saviolli | Aberto |
+| 7 | Copiar do Painel de Inteligência da SUSEP os totais das abas Previdência e Resseguros para `config/susep_painel_inteligencia.json` e conferir na aba Validations | IA | Aberto |
+| 9 | Conferir o carrossel completo (`linkedin`) com a regra de nomes inteiros. Os slides 01, 04, 05 e 06 foram conferidos em imagem, o kit não foi gerado | Saviolli | Aberto |
+| 8 | Atualizar os 2 testes de `tests/test_dashboard_api.py` que esperam números de antes do PR #2 (22 macro-ramos, resultado técnico 68,06 bi). Falham também na `main` | IA | Aberto |
 | 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE (companhias só de VGBL devem ficar fora), "Outros técnicos" bem menor que antes e ramo 1392 fora do filtro | Saviolli e IA | Depois do item 2 |
+
+---
+
+## 04/12/2026 (noite, 4), Claude (Dory), Fase 5: botões Previdência e Resseguro
+
+**Branch:** `fase5-previdencia-resseguro` (PR novo).
+
+**Decisão do Saviolli (fato, confirmada no card):** a DRE das seguradoras mistas fica só em Seguros. Previdência não tem DRE. Resseguro mostra a DRE dos resseguradores locais.
+
+**Regra do Saviolli (fato, 05/12/2026, vale para o painel inteiro, site público, painel completo e carrossel):**
+1. Nomes nunca são resumidos. Companhia, grupo, ramo e produto aparecem inteiros. O texto quebra a linha ou a coluna cresce. Sem corte, sem reticências, sem abreviação.
+2. Rankings iguais em todo lugar. Mesmas colunas, nomes e ordem no Overview, no Summary e no carrossel, com um único desenho de ranking por segmento.
+3. Linhas das pontes iguais em todo lugar. A DRE (Overview, Summary, Entity e carrossel) e a ponte do resseguro (Summary, LoB, Entity e carrossel) usam a mesma lista de linhas, com os mesmos nomes em PT e EN.
+4. A página inteira com um só desenho: cartões, tabelas, botões, espaçamento e formato dos números iguais em todas as abas e segmentos.
+
+**Como a regra foi aplicada (fato):** `report.js` tem uma lista única da DRE (`dreLadder`) e da ponte do resseguro (`reinsBridgeRows`), usadas na tabela do Summary, no gráfico, nos quadros do Overview, na DRE da companhia e no cartão de três colunas. `etl/social.py` repete as mesmas listas (`dre_ladder`, `reins_bridge_rows`, `RANKING_HEADERS`, `MACRO_HEADERS`). O ranking do Summary usa as colunas do ranking do Overview, e a tabela de ramos do Summary usa as colunas da aba LoB. Nos segmentos Previdência e Resseguro o Summary mostra o mesmo ranking do Overview. Cabeçalhos sem abreviação ("Participação %", "Variação anual %", "Índice combinado operacional %", "Lucro líquido", "Patrimônio líquido"). Os gráficos de barras e o waterfall quebram o nome em linhas. O carrossel tem o waterfall deitado, com o nome inteiro de cada linha.
+
+**Feito (fato):**
+- `etl/segments.py`: quatro tabelas gold novas, criadas no fim do `models`. `gold_pension_monthly` (contribuições, benefícios, resgates, portabilidade, provisões, participantes por companhia, mês e produto VGBL, PGBL ou tradicional), `gold_pension_uf_monthly`, `gold_reinsurance_cessions_monthly` (cedido, recuperado, comissão, corretagem por cessionária, grupo de ramos e tipo resseguro ou retrocessão) e `gold_reinsurer_operations_monthly` (contas do `ses_valoresresmovgrupos` dos resseguradores locais). Tabela de origem ausente gera tabela vazia.
+- `dashboard/segments.py` e rotas `/api/pension` e `/api/reinsurance`. Fluxos somam de janeiro ao mês de referência. Estoques (provisões, participantes) são lidos no mês de referência. Variação contra o mesmo acumulado do ano anterior.
+- Front: `dashboard/static/segments.js`, botões no topo, quatro abas por segmento (Overview, Produtos ou Grupos de ramo, Companhias ou Resseguradores, Summary), tabelas ordenáveis com CSV, PT e EN, tema claro e escuro, mobile. Seguros continua igual. O endereço guarda o segmento (`#previdencia/overview`, `#resseguro/entity`).
+- Site estático: `etl/static_site.py` exporta os dois endpoints para cada período e agrupamento.
+- Testes: `tests/test_segments.py` (4 testes no armazém sintético: tabelas vazias, acumulado e estoque, resseguro e DRE local, rotas HTTP).
+
+**Números (fato, dados reais, 2026-09, grupos):** Previdência: contribuições R$ 117,40 bi (−4,2%), VGBL 105,36, PGBL 9,85, tradicional 2,19, resgates 108,68, benefícios 3,53, captação líquida 5,19 bi, provisões 1,86 tri (+13,8%), 33,05 milhões de participantes, 44 companhias. Resseguro: cedido R$ 28,28 bi (+6,5%), recuperado 12,66 bi (44,8%), comissão 18,9%, 51,8% para locais, retrocessão 4,04 bi, 139 cessionárias. Locais: emitido 13,45 bi, sinistralidade 71,4%, retida 66,3%, índice combinado 93,4%, lucro 515 mi, ROE 7,3%, solvência 274%, 15 resseguradores.
+
+**Conferência 2025 (fato):** contribuições 157,84 bi, VGBL 139,31, PGBL 15,54, tradicional 2,99. Batem com a referência pedida (157,8, 139,3, 15,5 e 3,0). A referência veio da conversa. Não abri o Painel de Inteligência da SUSEP nesta rodada (pendência 7).
+
+**Não verificado (desconhecido):** sentido de `tipotransf` D e R (pendência 6). Provisões do tradicional (não há tabela de fundos para ele). Corretagem vem zero em todos os meses do SES.
+
+**Testes:** 39 passam. Os 2 que falham (`test_dashboard_api.py`) falham também na `main`, porque esperam números de antes do PR #2 (pendência 8).
 
 ---
 

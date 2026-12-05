@@ -2845,3 +2845,132 @@ html[data-theme="light"] .lang-toggle-btn .lang-opt.is-active { color: #fff; }
 #dfs-ranking-block .table-head-bar { padding-left: 0; padding-right: 0; }
 #dfs-ranking-table a { color: var(--violet-bright); }
 .dfs-detail-title { margin-top: 1.4rem; }
+
+/* ========================================================================= */
+/* SEGMENTOS: Seguros | Previdência | Resseguro (Fase 5)                      */
+/* ========================================================================= */
+.segment-switcher {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--violet-border);
+}
+.segment-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.42rem 0.95rem;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+.segment-btn:hover {
+  color: var(--white);
+  background: var(--violet-bg);
+}
+.segment-btn.is-active,
+html[data-theme='light'] .segment-btn.is-active {
+  background: linear-gradient(135deg, #7c3aed, #5b21b6);
+  border-color: #8b5cf6;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+}
+.segment-btn:focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
+.basis-switcher[hidden],
+.filter-field[hidden] {
+  display: none !important;
+}
+
+.segment-workspace[hidden] { display: none !important; }
+.seg-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  min-width: 0;
+  margin-top: 0.9rem;
+}
+.kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.seg-loading,
+.seg-empty {
+  padding: 2.4rem 1rem;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+}
+.seg-entity-head .panel-head { align-items: center; }
+.seg-entity-select { min-width: 260px; max-width: 420px; }
+.seg-tag {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gold-soft);
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-border);
+}
+.seg-tag.is-local {
+  color: var(--violet-soft);
+  background: var(--violet-bg);
+  border-color: var(--violet-border);
+}
+.seg-bullets {
+  margin: 0.4rem 0 0.2rem;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.45rem;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.seg-bullets li::marker { color: var(--violet-bright); }
+.segment-workspace th.sortable { cursor: pointer; user-select: none; }
+.segment-workspace th.sortable:hover { color: var(--white); }
+
+@media (max-width: 1020px) {
+  .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .segment-switcher { width: 100%; }
+  .segment-btn { flex: 1 1 0; padding: 0.45rem 0.4rem; font-size: 0.8rem; }
+  .seg-entity-select { min-width: 0; width: 100%; }
+  .kpi-grid-4 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===================== NOMES INTEIROS (regra de 05/12/2026) =====================
+   Nomes de companhias, grupos, ramos e produtos nunca são cortados: o texto quebra a linha
+   e a coluna cresce. Cabeçalhos longos também quebram, os números continuam numa linha. */
+.analytical-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+  min-width: 5.5rem;
+  line-height: 1.25;
+}
+.analytical-table thead th:first-child { min-width: 2rem; }
+.entity-secondary,
+.v-compare-name,
+.sug-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.entity-select-wrap .filter-select { text-overflow: clip; }
