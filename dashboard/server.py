@@ -23,7 +23,16 @@ _ROOT_DIR = str(Path(__file__).resolve().parents[1])
 if _ROOT_DIR not in sys.path:
     sys.path.insert(0, _ROOT_DIR)
 
+from dashboard.market import get_market
+from dashboard.regions import get_regions
 from dashboard.segments import get_pension, get_reinsurance
+from dashboard.windows import (
+    normalize_window,
+    opening_period_id,
+    window_payload,
+    window_spec,
+    ytd_combination,
+)
 from etl.config import DUCKDB_PATH, EXPORTS_DIR, PROJECT_ROOT
 from etl.models import ACCUMULATION_RAMOS, ACCUMULATION_RAMOS_SQL
 
@@ -373,6 +382,51 @@ def _build_dre_and_roi_fields(
     }
 
 
+# Flow columns of gold_lob_reference_periods that a window sums from gold_lob_monthly.
+_LOB_FLOW_COLUMNS: tuple[str, ...] = (
+    "issued_premium",
+    "gross_issued_premium",
+    "ceded_reinsurance_premium",
+    "retained_issued_premium",
+    "retained_premiums",
+    "gross_earned_premium",
+    "ceded_earned_reinsurance_expense",
+    "net_earned_premium",
+    "gross_incurred_claims",
+    "ceded_claims_recovered",
+    "net_incurred_claims",
+    "gross_commission_expense",
+    "gross_other_cap_net",
+    "gross_contribution_margin",
+    "reinsurance_net_impact",
+    "net_contribution_margin",
+    "total_revenues",
+    "total_expenses",
+)
+
+# DRE / Quadro 23 lines (YTD in the source). Everything else in a DRE record is a stock.
+_DRE_FLOW_FIELDS: tuple[str, ...] = (
+    "dre_technical_result",
+    "dre_other_operational_do",
+    "dre_admin_expenses_da",
+    "dre_tax_expenses",
+    "dre_technical_post_da_do_trib",
+    "dre_financial_result",
+    "dre_equity_result",
+    "dre_operating_result",
+    "dre_lair",
+    "dre_income_taxes_and_part",
+    "dre_net_income",
+    "q23_seg_issued_premium",
+    "q23_seg_earned_premium",
+    "q23_seg_claims",
+    "q23_seg_acquisition",
+    "q23_seg_reinsurance_net",
+    "q23_seg_ceded_gross",
+    "q23_seg_reins_commission",
+)
+
+
 class ReadOnlyWarehouse:
     """Thread-safe read-only DuckDB query gateway (`read_only=True` exclusively)."""
 
@@ -593,8 +647,19 @@ class ReadOnlyWarehouse:
         self,
         cur: duckdb.DuckDBPyConnection,
         period_id: str,
+        window: str = "ytd",
     ) -> dict[str, dict[str, Any]]:
-        """Load `gold.gold_dre_entity_periods` rows for `period_id` keyed by `coenti`."""
+        """Load `gold.gold_dre_entity_periods` rows for `period_id` keyed by `coenti`.
+
+        `window` other than ytd turns the YTD figures of Quadro 23 into the month or the
+        last 12 months (see dashboard/windows.py). Stocks stay at the reference month.
+        """
+        win = normalize_window(window)
+        if win != "ytd" and len(period_id) == 7 and period_id[4] == "-":
+            year, month = int(period_id[:4]), int(period_id[5:])
+            combo = ytd_combination(year, month, win)
+            if len(combo) > 1:
+                return self._get_dre_window_map(cur, year, month, win, combo)
         self._ensure_fresh_caches()
         with self._cache_lock:
             cached = self._dre_period_cache.get(period_id)
@@ -684,6 +749,110 @@ class ReadOnlyWarehouse:
                 self._dre_period_cache.clear()
             self._dre_period_cache[period_id] = result
         return result
+
+    def _get_dre_window_map(
+        self,
+        cur: duckdb.DuckDBPyConnection,
+        year: int,
+        month: int,
+        window: str,
+        combo: list[tuple[str, float]],
+    ) -> dict[str, dict[str, Any]]:
+        """DRE of the month or last 12 months, built from YTD rows (flows) and the reference month (stocks)."""
+        key = f"{year:04d}-{month:02d}@{window}"
+        self._ensure_fresh_caches()
+        with self._cache_lock:
+            cached = self._dre_period_cache.get(key)
+            if cached is not None:
+                return cached
+
+        parts = [(self._get_dre_period_map(cur, pid), sign) for pid, sign in combo]
+        base = parts[0][0]
+        opening = self._get_dre_period_map(cur, opening_period_id(year, month, window))
+        ann = 12.0 if window == "month" else 1.0
+        months = 1 if window == "month" else 12
+
+        def _signed(num: float | None, den: float | None) -> float | None:
+            if num is None or den is None or den <= 0:
+                return None
+            return _num(num / den * 100.0, 2)
+
+        result: dict[str, dict[str, Any]] = {}
+        for coenti, rec in base.items():
+            out = dict(rec)
+            for f in _DRE_FLOW_FIELDS:
+                if rec.get(f) is None:
+                    continue
+                total = 0.0
+                for mp, sign in parts:
+                    other = mp.get(coenti)
+                    if other is not None and other.get(f) is not None:
+                        total += sign * float(other[f])
+                out[f] = _num(total)
+            open_rec = opening.get(coenti)
+            open_eq = open_rec.get("closing_equity") if open_rec else None
+            close_eq = rec.get("closing_equity")
+            out["opening_equity"] = open_eq
+            if open_eq is not None and close_eq is not None:
+                out["avg_equity"] = _num((open_eq + close_eq) / 2.0)
+            else:
+                out["avg_equity"] = close_eq
+            out["month_num"] = months
+            out["annualization_factor"] = _num(ann, 6)
+            net = out.get("dre_net_income")
+            tech_post = out.get("dre_technical_post_da_do_trib")
+            fin_eq = None
+            if out.get("dre_financial_result") is not None or out.get("dre_equity_result") is not None:
+                fin_eq = float(out.get("dre_financial_result") or 0.0) + float(out.get("dre_equity_result") or 0.0)
+            avg_eq = out["avg_equity"]
+            out["roi_annualized_pct"] = _signed(None if net is None else net * ann, avg_eq)
+            out["roa_annualized_pct"] = _signed(None if net is None else net * ann, out.get("total_assets"))
+            out["technical_roi_before_tax_pct"] = _signed(
+                None if tech_post is None else tech_post * ann, avg_eq
+            )
+            out["financial_roi_before_tax_pct"] = _signed(None if fin_eq is None else fin_eq * ann, avg_eq)
+            result[coenti] = out
+
+        with self._cache_lock:
+            if len(self._dre_period_cache) >= 48:
+                self._dre_period_cache.clear()
+            self._dre_period_cache[key] = result
+        return result
+
+    def _lob_source(self, spec: dict[str, Any], prior: bool = False) -> str:
+        """FROM target holding one row per company and line for the window of `spec`.
+
+        YTD (and 12 months ending in December) reads the precomputed gold table. The month
+        and the last 12 months sum `gold.gold_lob_monthly` over the window. Both answer
+        `WHERE period_id = ?` with the reference period id.
+        """
+        if spec["same_as_ytd"]:
+            return "gold.gold_lob_reference_periods"
+        start = int(spec["prior_start_anomes" if prior else "start_anomes"])
+        end = int(spec["prior_end_anomes" if prior else "end_anomes"])
+        pid = spec["prior_period_id" if prior else "period_id"]
+        sums = ",\n                ".join(f"SUM({c}) AS {c}" for c in _LOB_FLOW_COLUMNS)
+        return f"""(
+            SELECT
+                '{pid}' AS period_id,
+                coenti,
+                coramo,
+                line_of_business_name,
+                lob_group_code,
+                lob_group_name,
+                {sums},
+                CASE
+                    WHEN SUM(SUM(gross_issued_premium)) OVER (PARTITION BY coramo) > 0
+                    THEN SUM(gross_issued_premium) / SUM(SUM(gross_issued_premium)) OVER (PARTITION BY coramo) * 100.0
+                END AS market_share_lob_pct,
+                CASE
+                    WHEN SUM(SUM(retained_issued_premium)) OVER (PARTITION BY coramo) > 0
+                    THEN SUM(retained_issued_premium) / SUM(SUM(retained_issued_premium)) OVER (PARTITION BY coramo) * 100.0
+                END AS net_market_share_lob_pct
+            FROM gold.gold_lob_monthly
+            WHERE reference_month BETWEEN '{start:06d}' AND '{end:06d}'
+            GROUP BY coenti, coramo, line_of_business_name, lob_group_code, lob_group_name
+        )"""
 
     def _get_fallback_bs_solv_map(
         self,
@@ -970,8 +1139,10 @@ class ReadOnlyWarehouse:
         lob_group: str = "",
         coramo: str = "",
         basis: str = "gross",
+        window: str = "ytd",
     ) -> dict[str, Any]:
         mode = "as_reported" if group_mode == "as_reported" else "curated"
+        win = normalize_window(window)
         basis_mode = _normalize_basis(basis)
         is_net = basis_mode == "net"
         lob_grp = _normalize_lob_group(lob_group)
@@ -992,8 +1163,12 @@ class ReadOnlyWarehouse:
             year_str = str(p_year)
             prior_year_str = str(p_year - 1)
             is_ytd: bool = bool(pinfo["is_ytd"])
-            months_count: int = int(pinfo["months_included"])
-            ann_factor = 12.0 / float(int(ref_month)) if int(ref_month) > 0 else 1.0
+            spec = window_spec(pinfo, win)
+            months_count: int = (
+                int(pinfo["months_included"]) if win == "ytd" else int(spec["months"])
+            )
+            ann_factor = float(spec["annualization_factor"])
+            lob_src = self._lob_source(spec)
 
             trend_min_month = f"{p_year - 3:04d}{ref_month}"
 
@@ -1013,7 +1188,7 @@ class ReadOnlyWarehouse:
             # Apples-to-apples prior period comparison (pure Gross vs Gross, or pure Net vs Net)
             prior_period_id = f"{prior_year_str}-{ref_month}"
             all_period_ids = {p["period_id"] for p in self._get_reference_periods(cur)}
-            if prior_period_id in all_period_ids:
+            if spec["same_as_ytd"] and prior_period_id in all_period_ids:
                 prior_rows = cur.execute(
                     f"""
                     SELECT
@@ -1029,7 +1204,8 @@ class ReadOnlyWarehouse:
                 ).fetchall()
                 yoy_label = f"{period_id} vs {prior_period_id}"
             else:
-                prior_end_anomes = f"{prior_year_str}{ref_month}"
+                prior_start_anomes = f"{int(spec['prior_start_anomes']):06d}"
+                prior_end_anomes = f"{int(spec['prior_end_anomes']):06d}"
                 prior_rows = cur.execute(
                     f"""
                     SELECT
@@ -1042,11 +1218,14 @@ class ReadOnlyWarehouse:
                     WHERE reference_month >= ? AND reference_month <= ?
                     GROUP BY 1, 2, 3
                     """,
-                    [f"{prior_year_str}01", prior_end_anomes],
+                    [prior_start_anomes, prior_end_anomes],
                 ).fetchall()
-                yoy_label = (
-                    f"{year_str}01-{ref_anomes_str} vs {prior_year_str}01-{prior_end_anomes}"
-                )
+                if spec["same_as_ytd"]:
+                    yoy_label = (
+                        f"{year_str}01-{ref_anomes_str} vs {prior_year_str}01-{prior_end_anomes}"
+                    )
+                else:
+                    yoy_label = f"{spec['label']} vs {spec['prior_label']}"
 
             prior_macro_issued: dict[str, float] = {}
             prior_macro_cm: dict[str, float] = {}
@@ -1149,7 +1328,7 @@ class ReadOnlyWarehouse:
                     SUM(retained_premiums) AS retained_premiums,
                     SUM(total_revenues) AS total_revenues,
                     SUM(total_expenses) AS total_expenses
-                FROM gold.gold_lob_reference_periods
+                FROM {lob_src}
                 WHERE period_id = ?
                 GROUP BY 1, 2
                 ORDER BY SUM({prem_col}) DESC
@@ -1229,7 +1408,7 @@ class ReadOnlyWarehouse:
                     SUM(retained_premiums) AS retained_premiums,
                     SUM(total_revenues) AS total_revenues,
                     SUM(total_expenses) AS total_expenses
-                FROM gold.gold_lob_reference_periods
+                FROM {lob_src}
                 WHERE period_id = ? {lob_where_sql}
                 GROUP BY 1, 2, 3, 4
                 ORDER BY SUM({prem_col}) DESC
@@ -1307,7 +1486,7 @@ class ReadOnlyWarehouse:
                     SUM(retained_premiums) AS retained_premiums,
                     SUM(total_revenues) AS total_revenues,
                     SUM(total_expenses) AS total_expenses
-                FROM gold.gold_lob_reference_periods
+                FROM {lob_src}
                 WHERE period_id = ? {lob_where_sql}
                 GROUP BY 1
                 ORDER BY SUM({prem_col}) DESC, coenti ASC
@@ -1316,8 +1495,8 @@ class ReadOnlyWarehouse:
             ).fetchall()
 
             dim_map = self._get_entity_dim_map(cur)
-            dre_map = self._get_dre_period_map(cur, period_id)
-            prior_dre_map = self._get_dre_period_map(cur, prior_period_id)
+            dre_map = self._get_dre_period_map(cur, period_id, win)
+            prior_dre_map = self._get_dre_period_map(cur, prior_period_id, win)
             fallback_acct_map = self._get_fallback_bs_solv_map(cur, year_str, ref_anomes_str)
 
             total_basis_issued = sum(float((r[3] if is_net else r[1]) or 0.0) for r in ent_lob_rows)
@@ -1973,6 +2152,7 @@ class ReadOnlyWarehouse:
                 "is_ytd": is_ytd,
                 "max_anomes": ref_anomes,
                 "yoy_comparison_label": yoy_label,
+                **window_payload(spec),
                 "entity_count": len(ranking_entities),
                 "group_count": len(ranking_groups),
                 "dre_cias_count": market_dre_ladder["cias_count"],
@@ -2019,7 +2199,9 @@ class ReadOnlyWarehouse:
                     "basis": basis_mode,
                     "lob_group": lob_grp or None,
                     "coramo": coramo_norm or None,
+                    "window": win,
                 },
+                **window_payload(spec),
                 "kpis": kpis,
                 "monthly_trend": monthly_trend,
                 "by_macro_lob": by_macro_lob,
@@ -2039,8 +2221,11 @@ class ReadOnlyWarehouse:
         coenti_norm: str,
         pinfo: dict[str, Any],
         basis_mode: str,
+        window: str = "ytd",
     ) -> dict[str, Any] | None:
         is_net = basis_mode == "net"
+        win = normalize_window(window)
+        spec = window_spec(pinfo, win)
         prem_col = "retained_issued_premium" if is_net else "gross_issued_premium"
         period_id: str = pinfo["period_id"]
         period_type: str = pinfo["period_type"]
@@ -2085,8 +2270,8 @@ class ReadOnlyWarehouse:
         if not prof_row:
             return None
 
-        dre_map = self._get_dre_period_map(cur, period_id)
-        prior_dre_map = self._get_dre_period_map(cur, prior_period_id)
+        dre_map = self._get_dre_period_map(cur, period_id, win)
+        prior_dre_map = self._get_dre_period_map(cur, prior_period_id, win)
         dre_rec = dre_map.get(coenti_norm)
         prior_dre_rec = prior_dre_map.get(coenti_norm)
         dre_bundle = _build_dre_and_roi_fields(dre_rec, prior_dre_rec)
@@ -2146,6 +2331,9 @@ class ReadOnlyWarehouse:
             """,
             [coenti_norm, yr_start_month, ref_anomes_str],
         ).fetchone()
+        if win != "ytd":
+            # Legacy income statement is YTD only. A window reads the DRE built above.
+            dre_legacy_row = None
 
         solv_row = cur.execute(
             """
@@ -2241,8 +2429,8 @@ class ReadOnlyWarehouse:
             "financial_roi_before_tax_pct": dre_bundle["financial_roi_before_tax_pct"],
             "annualization_factor": dre_bundle["annualization_factor"]
             if dre_bundle["annualization_factor"] is not None
-            else _num(12.0 / float(int(ref_month)), 6),
-            "month_num": dre_rec["month_num"] if dre_rec else int(ref_month),
+            else _num(float(spec["annualization_factor"]), 6),
+            "month_num": dre_rec["month_num"] if dre_rec else int(spec["months"]),
             "opening_equity": open_eq_val,
             "closing_equity": close_eq_val,
             "avg_equity": avg_eq_val,
@@ -2278,7 +2466,7 @@ class ReadOnlyWarehouse:
                 retained_premiums,
                 total_revenues,
                 total_expenses
-            FROM gold.gold_lob_reference_periods
+            FROM {self._lob_source(spec)}
             WHERE coenti = ? AND period_id = ?
             ORDER BY {prem_col} DESC, coramo ASC
             """,
@@ -2522,6 +2710,7 @@ class ReadOnlyWarehouse:
             "is_df_audit_base": is_df_audit_base,
             "year": p_year,
             "basis": basis_mode,
+            **window_payload(spec),
             "profile": profile,
             "summary": summary_bm,
             "reinsurance_bridge": summary_bm["reinsurance_bridge"],
@@ -2539,8 +2728,10 @@ class ReadOnlyWarehouse:
         period: str = "",
         year: int | None = None,
         basis: str = "gross",
+        window: str = "ytd",
     ) -> dict[str, Any] | None:
         coenti_norm = _normalize_coenti(coenti)
+        win = normalize_window(window)
         compare_norm = _normalize_coenti(compare_coenti)
         basis_mode = _normalize_basis(basis)
         is_net = basis_mode == "net"
@@ -2555,7 +2746,7 @@ class ReadOnlyWarehouse:
                 top_row = cur.execute(
                     f"""
                     SELECT coenti
-                    FROM gold.gold_lob_reference_periods
+                    FROM {self._lob_source(window_spec(pinfo, win))}
                     WHERE period_id = ?
                     GROUP BY 1
                     ORDER BY SUM({prem_col}) DESC
@@ -2572,6 +2763,7 @@ class ReadOnlyWarehouse:
                 coenti_norm=coenti_norm,
                 pinfo=pinfo,
                 basis_mode=basis_mode,
+                window=win,
             )
             if primary_card is None:
                 return None
@@ -2583,6 +2775,7 @@ class ReadOnlyWarehouse:
                     coenti_norm=compare_norm,
                     pinfo=pinfo,
                     basis_mode=basis_mode,
+                    window=win,
                 )
 
             primary_card["compare_entity"] = compare_card
@@ -2593,7 +2786,10 @@ class ReadOnlyWarehouse:
     # ------------------------------------------------------------------
     # 4. GET /api/validations (Unified Tab 04 Validation Payload)
     # ------------------------------------------------------------------
-    def get_validations(self, period: str = "", year: int | None = None) -> dict[str, Any]:
+    def get_validations(
+        self, period: str = "", year: int | None = None, window: str = "ytd"
+    ) -> dict[str, Any]:
+        win = normalize_window(window)
         cur = self.cursor()
         try:
             pinfo = self._resolve_period(cur, period=period, year=year)
@@ -2883,6 +3079,11 @@ class ReadOnlyWarehouse:
                 "groups_audit_summary": groups_audit_summary,
                 "df_audit_status": df_audit_status,
                 "notes": notes_payload,
+                # Conferências contra a SUSEP e as DFs usam sempre o acumulado no ano.
+                **window_payload(window_spec(pinfo, win)),
+                "validation_window": "ytd",
+                "validation_window_label": window_spec(pinfo, "ytd")["label"],
+                "validation_window_label_en": window_spec(pinfo, "ytd")["label_en"],
             }
         finally:
             cur.close()
@@ -3305,8 +3506,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 lob_group = _param("lob_group", "")
                 coramo = _param("coramo", "")
                 basis = _normalize_basis(_param("basis", "gross"))
+                window = normalize_window(_param("window", "ytd"))
                 body = self.server.warehouse.cached_json_bytes(
-                    ("overview", period, year, group_mode, lob_group, coramo, basis),
+                    ("overview", period, year, group_mode, lob_group, coramo, basis, window),
                     lambda: self.server.warehouse.get_overview(
                         period=period,
                         year=year,
@@ -3314,6 +3516,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         lob_group=lob_group,
                         coramo=coramo,
                         basis=basis,
+                        window=window,
                     ),
                 )
                 self._send_json_bytes(body, head_only=head_only)
@@ -3323,11 +3526,36 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 period = _param("period", "")
                 year = _opt_int_param("year")
                 group_mode = "as_reported" if _param("group_mode", "curated") == "as_reported" else "curated"
+                window = normalize_window(_param("window", "ytd"))
                 fn = get_pension if path == "/api/pension" else get_reinsurance
                 wh = self.server.warehouse
                 body = wh.cached_json_bytes(
+                    (path, period, year, group_mode, window),
+                    lambda: fn(wh, period=period, year=year, group_mode=group_mode, window=window),
+                )
+                self._send_json_bytes(body, head_only=head_only)
+                return
+
+            if path == "/api/market":
+                period = _param("period", "")
+                year = _opt_int_param("year")
+                group_mode = "as_reported" if _param("group_mode", "curated") == "as_reported" else "curated"
+                wh = self.server.warehouse
+                body = wh.cached_json_bytes(
                     (path, period, year, group_mode),
-                    lambda: fn(wh, period=period, year=year, group_mode=group_mode),
+                    lambda: get_market(wh, period=period, year=year, group_mode=group_mode),
+                )
+                self._send_json_bytes(body, head_only=head_only)
+                return
+
+            if path == "/api/regions":
+                period = _param("period", "")
+                segment = _param("segment", "mercado") or "mercado"
+                window = normalize_window(_param("window", "ytd"))
+                wh = self.server.warehouse
+                body = wh.cached_json_bytes(
+                    (path, period, segment, window),
+                    lambda: get_regions(wh, period=period, segment=segment, window=window),
                 )
                 self._send_json_bytes(body, head_only=head_only)
                 return
@@ -3338,11 +3566,12 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 coenti = _param("coenti", "")
                 compare_coenti = _param("compare_coenti", "")
                 basis = _normalize_basis(_param("basis", "gross"))
+                window = normalize_window(_param("window", "ytd"))
                 norm_key = _normalize_coenti(coenti)
                 norm_cmp = _normalize_coenti(compare_coenti)
                 if norm_key:
                     self.server.warehouse._ensure_fresh_caches()
-                    cache_key = ("entity", norm_key, norm_cmp, period, year, basis)
+                    cache_key = ("entity", norm_key, norm_cmp, period, year, basis, window)
                     with self.server.warehouse._cache_lock:
                         cached_ent = self.server.warehouse._json_cache.get(cache_key)
                     if cached_ent is not None:
@@ -3354,6 +3583,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         period=period,
                         year=year,
                         basis=basis,
+                        window=window,
                     )
                     if entity_data_check is None:
                         self._send_json(
@@ -3375,6 +3605,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     period=period,
                     year=year,
                     basis=basis,
+                    window=window,
                 )
                 if entity_data is None:
                     self._send_json(
@@ -3389,8 +3620,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/validations":
                 period = _param("period", "")
                 year = _opt_int_param("year")
+                window = normalize_window(_param("window", "ytd"))
                 self._send_json(
-                    self.server.warehouse.get_validations(period=period, year=year),
+                    self.server.warehouse.get_validations(period=period, year=year, window=window),
                     head_only=head_only,
                 )
                 return
