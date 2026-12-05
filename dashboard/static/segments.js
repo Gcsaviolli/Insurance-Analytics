@@ -1,42 +1,38 @@
-/* Insurance Analytics | Segmentos Previdência e Resseguro (Fase 5).
+/* Insurance Analytics | Segmentos Previdência e Resseguro.
  *
- * The header buttons Seguros | Previdência | Resseguro switch the whole page. Seguros is the
- * original dashboard (app.js). The two new segments are drawn here from /api/pension and
- * /api/reinsurance, with their own tabs (Overview, produtos ou grupos de ramo, companhias,
- * Summary) and their own indicators. The month filter and the grouping filter are shared.
+ * Os botões Seguros | Previdência | Resseguro trocam a página inteira. Seguros é o painel
+ * original (app.js) e serve de modelo: os dois segmentos usam o mesmo esqueleto, os mesmos
+ * componentes e as mesmas abas. Só as métricas mudam.
  *
- * Text: L(pt, en) picks the language. English strings are written directly here, so the
- * page translator (i18n.js) has nothing to do on these panels.
+ *   01 Overview         8 indicadores, ponte, Top 15 com botões, evolução mensal, composição, ranking
+ *   02 LoB Analytics    por produto (Previdência) ou grupo de ramo (Resseguro)
+ *   03 Entity Analytics qualquer companhia do segmento, com a sua ponte
+ *   04 Validations      conferência com a SUSEP e identidades internas
+ *   05 Summary          quadros numerados, como o Summary de Seguros
+ *
+ * Texto: L(pt, en) escolhe o idioma. O inglês está escrito aqui mesmo.
  */
 (function () {
   'use strict';
 
   const IA = () => window.IA;
+  const REP = () => window.IAReport;
   const EN = window.IALang === 'en';
   const L = (pt, en) => (EN ? en : pt);
 
+  const TABS = [
+    ['overview', 'Overview'],
+    ['lob', 'LoB Analytics'],
+    ['entity', 'Entity Analytics'],
+    ['validations', 'Validations'],
+    ['report', 'Summary'],
+  ];
+  const TAB_ALIASES = { products: 'lob', groups: 'lob' };
+
   const SEGMENTS = {
     insurance: { label: L('Seguros', 'Insurance') },
-    pension: {
-      label: L('Previdência', 'Pensions'),
-      endpoint: '/api/pension',
-      tabs: [
-        ['overview', 'Overview'],
-        ['products', L('Produtos', 'Products')],
-        ['entity', L('Companhias', 'Companies')],
-        ['report', 'Summary'],
-      ],
-    },
-    reinsurance: {
-      label: L('Resseguro', 'Reinsurance'),
-      endpoint: '/api/reinsurance',
-      tabs: [
-        ['overview', 'Overview'],
-        ['groups', L('Grupos de ramo', 'Line groups')],
-        ['entity', L('Resseguradores', 'Reinsurers')],
-        ['report', 'Summary'],
-      ],
-    },
+    pension: { label: L('Previdência', 'Pensions'), endpoint: '/api/pension' },
+    reinsurance: { label: L('Resseguro', 'Reinsurance'), endpoint: '/api/reinsurance' },
   };
 
   const seg = {
@@ -46,16 +42,19 @@
     loadedKey: '',
     selected: { pension: '', reinsurance: '' },
     sort: {},
-    showAll: false,
+    showAll: {},
+    top15: { pension: 'contributions', reinsurance: 'ceded' },
     charts: new Map(),
   };
 
   // ------------------------------------------------------------------ helpers
   const esc = (v) => IA().escapeHtml(v);
+  const clean = (v) => IA().cleanText(v);
   const money = (v) => IA().fmtCurrencyCompact(v);
   const pct = (v, d = 1) => IA().fmtPct(v, d);
+  const num = (v, d) => IA().num(v, d);
   const yoy = (v) => {
-    const n = IA().num(v);
+    const n = num(v);
     if (n === null) return 'N/D';
     if (n > 500 || n < -100) return 'n.s.';
     return IA().fmtYoY(n);
@@ -63,30 +62,24 @@
   const int = (v) => IA().fmtInt(v);
   const tip = (calc, fonte) => IA().infoTipHtml({ calc, fonte });
   const signCls = (v) => {
-    const n = IA().num(v);
+    const n = num(v);
     return n === null ? 'val-muted' : n >= 0 ? 'val-pos' : 'val-neg';
   };
-  // Loss, combined and recovery ratios: "n.s." when the base is negative or the value is absurd
+  // Índices: "n.s." quando a base é negativa ou o valor é absurdo
   const ratio = (v) => {
-    const n = IA().num(v);
+    const n = num(v);
     if (n === null) return 'N/D';
     if (n < 0 || n > 400) return 'n.s.';
     return pct(n);
   };
   const deltaPill = (v, suffix, invert = false) => {
-    const n = IA().num(v);
+    const n = num(v);
     const good = n === null ? null : invert ? n <= 0 : n >= 0;
     const cls = good === null ? 'delta-neu' : good ? 'delta-pos' : 'delta-neg';
     return `<span class="delta-pill ${cls}">${yoy(v)}${suffix ? ` ${suffix}` : ''}</span>`;
   };
   const vsPrior = L('vs ano anterior', 'vs prior year');
-  const monthLbl = (anomes) => {
-    const s = String(anomes);
-    const pt = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    const en = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const m = Number(s.slice(4, 6)) - 1;
-    return `${(EN ? en : pt)[m] || s.slice(4, 6)}/${s.slice(2, 4)}`;
-  };
+  const monthLbl = (anomes) => IA().fmtAnomes(anomes);
   const productLbl = (p) => ({ VGBL: 'VGBL', PGBL: 'PGBL', TRAD: L('Tradicional', 'Traditional') }[p] || p);
   const periodLbl = () => {
     const d = seg.data;
@@ -103,7 +96,11 @@
       : IA().state.aggregation === 'as_reported'
         ? L('grupos SUSEP', 'SUSEP groups')
         : L('grupos econômicos', 'economic groups');
+  const nounPlural = () => (isGroups() ? L('Grupos', 'Groups') : L('Companhias', 'Companies'));
+  const trendRange = (t) => (t && t.length ? `${monthLbl(t[0].anomes)} ${L('a', 'to')} ${monthLbl(t[t.length - 1].anomes)}` : '');
+  const bi = (v) => Number(((num(v, 0) || 0) / 1e9).toFixed(3));
 
+  // ------------------------------------------------------------------ components
   function kpiCard(c) {
     return `<article class="kpi-card ${c.hl ? 'is-headline-highlight' : ''}">
       <div class="kpi-head"><span class="kpi-label">${esc(c.label)}</span>${c.tip || ''}</div>
@@ -112,17 +109,36 @@
     </article>`;
   }
 
-  function panel(title, sub, body, badge) {
+  function panel(title, sub, body, badge, actions) {
     return `<article class="panel-card chart-card">
       <div class="panel-head"><div><h2 class="panel-title">${esc(title)}</h2>${sub ? `<p class="panel-sub">${esc(sub)}</p>` : ''}</div>
-      ${badge ? `<span class="panel-badge">${esc(badge)}</span>` : ''}</div>${body}</article>`;
+      ${actions || ''}${badge ? `<span class="panel-badge">${esc(badge)}</span>` : ''}</div>${body}</article>`;
   }
 
-  // Sortable table. cols: [{key, label, num, fmt(row), cls(row), sortVal(row)}]
-  function table(id, title, sub, cols, rows, opts = {}) {
-    const st = seg.sort[id] || { key: opts.sortKey || cols[1].key, dir: 'desc' };
+  // A ponte: o mesmo componente da DRE do mercado (quadros numerados e cascata)
+  function bridgePanel(id, title, sub, groups, badge) {
+    const strip = REP() ? REP().stepsStripHtml(groups) : '';
+    return `<section class="panel-card dre-bridge-panel">
+      <div class="panel-head"><div><h2 class="panel-title">${esc(title)}</h2>${sub ? `<p class="panel-sub">${esc(sub)}</p>` : ''}</div>
+      <span class="panel-badge">${esc(badge || L('Acumulado no ano', 'Year to date'))}</span></div>
+      <div class="dre-overview-layout">
+        <div class="dre-steps-strip">${strip}</div>
+        <div id="${id}" class="echart-box echart-dre-compact"></div>
+      </div>
+    </section>`;
+  }
+
+  function drawBridge(id, steps) {
+    if (REP() && REP().drawStepsWaterfall) REP().drawStepsWaterfall(id, steps, chart);
+  }
+
+  // Ranking com a mesma marcação do ranking de Seguros: botões de ordenação, contagem,
+  // "Mostrar Todos (N)", exportar CSV e linhas clicáveis.
+  // cols: [{key, label, num, fmt(row), cls(row), sortVal(row), pill(row)}]
+  function rankTable(id, title, sub, cols, rows, opts = {}) {
+    const st = seg.sort[id] || { key: opts.sortKey || cols[2].key, dir: 'desc' };
     seg.sort[id] = st;
-    const col = cols.find((c) => c.key === st.key) || cols[1];
+    const col = cols.find((c) => c.key === st.key) || cols[2];
     const val = (r) => (col.sortVal ? col.sortVal(r) : r[col.key]);
     const sorted = [...rows].sort((a, b) => {
       const va = val(a);
@@ -134,54 +150,73 @@
       const nb = vb === null || vb === undefined ? -Infinity : Number(vb);
       return st.dir === 'asc' ? na - nb : nb - na;
     });
-    const limit = opts.limit && !seg.showAll ? opts.limit : Infinity;
+    const limit = opts.limit && !seg.showAll[id] ? opts.limit : Infinity;
     const shown = sorted.slice(0, limit);
     const head = cols
       .map((c) => {
-        const active = c.key === st.key;
-        const arrow = active ? (st.dir === 'asc' ? ' ▲' : ' ▼') : '';
-        return `<th class="${c.num ? 'num-col' : ''} ${c.sortable === false ? '' : 'sortable'}" data-sort-table="${id}" data-sort-key="${c.key}">${esc(c.label)}${arrow}</th>`;
+        const cls = c.num ? 'num-col' : '';
+        if (c.sortable === false) return `<th class="${cls}"><span class="th-sort-btn">${esc(c.label)}</span></th>`;
+        const on = c.key === st.key;
+        const arrow = on ? (st.dir === 'asc' ? '↑' : '↓') : '';
+        return `<th class="${cls}"><button type="button" class="th-sort-btn ${on ? 'is-sorted' : ''}" data-sort-table="${id}" data-sort-key="${esc(c.key)}">${esc(c.label)} <span>${arrow}</span></button></th>`;
       })
       .join('');
-    const body = shown
-      .map((r, i) => {
-        const tds = cols
-          .map((c) => {
-            if (c.key === '_rank') return `<td class="rank-col">${i + 1}</td>`;
-            const cls = c.cls ? c.cls(r) : '';
-            return `<td class="${c.num ? 'num-col' : ''} ${cls}">${c.fmt ? c.fmt(r) : esc(r[c.key])}</td>`;
-          })
-          .join('');
-        const click = opts.rowKey ? ` class="is-clickable" data-row-select="${esc(r[opts.rowKey])}"` : '';
-        return `<tr${click}>${tds}</tr>`;
-      })
-      .join('');
+    const body = shown.length
+      ? shown
+        .map((r, i) => {
+          const tds = cols
+            .map((c) => {
+              if (c.key === '_rank') return `<td class="rank-col">${i + 1}</td>`;
+              const cls = c.cls ? c.cls(r) : '';
+              const inner = c.fmt ? c.fmt(r) : esc(r[c.key]);
+              return `<td class="${c.num ? 'num-col' : ''} ${cls}">${c.pill ? `<span class="ratio-pill ${c.pill(r)}">${inner}</span>` : inner}</td>`;
+            })
+            .join('');
+          const key = opts.rowKey ? opts.rowKey(r) : '';
+          return `<tr${key ? ` class="is-clickable" data-row-select="${esc(key)}"` : ''}>${tds}</tr>`;
+        })
+        .join('')
+      : `<tr><td colspan="${cols.length}" class="empty-state-cell">${L('Nenhum registro para os filtros aplicados.', 'No records for the selected filters.')}</td></tr>`;
     const more =
       opts.limit && rows.length > opts.limit
-        ? `<button type="button" class="btn-secondary btn-sm" data-seg-showall="1">${
-            seg.showAll ? L('Mostrar 15', 'Show 15') : L('Mostrar todos', 'Show all')
-          }</button>`
+        ? `<button type="button" class="btn-secondary btn-sm" data-seg-showall="${id}">${
+          seg.showAll[id] ? L('Mostrar Top 15', 'Show Top 15') : `${L('Mostrar Todos', 'Show All')} (${int(rows.length)})`
+        }</button>`
         : '';
     const csv = `<button type="button" class="btn-primary btn-sm" data-seg-csv="${id}">${L('Exportar CSV', 'Export CSV')}</button>`;
     seg.csv = seg.csv || {};
     seg.csv[id] = { cols, rows: sorted, title };
     return `<section class="table-card">
       <div class="table-head-bar"><div><h2 class="panel-title">${esc(title)}</h2>${sub ? `<p class="panel-sub">${esc(sub)}</p>` : ''}</div>
-      <div class="table-actions"><span class="count-pill">${int(rows.length)} ${L('linhas', 'rows')}</span>${more}${csv}</div></div>
+      <div class="table-actions"><span class="count-pill">${L('Exibindo', 'Showing')} ${int(shown.length)} ${L('de', 'of')} ${int(rows.length)}</span>${more}${csv}</div></div>
       <div class="table-scroll"><table class="analytical-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
     </section>`;
   }
 
   function nameCell(name, sub) {
-    return `<div class="entity-cell"><div class="entity-primary"><span>${esc(name)}</span></div>${
+    return `<div class="entity-cell"><div class="entity-primary"><span>${esc(clean(name))}</span></div>${
       sub ? `<div class="entity-secondary" title="${esc(sub)}">${esc(sub)}</div>` : ''
     }</div>`;
   }
 
   function shareCell(v, max) {
-    const n = IA().num(v, 0);
+    const n = num(v, 0);
     const w = Math.max(3, (n / (max || 1)) * 100);
     return `<div class="share-inline"><span>${pct(v, 2)}</span><span class="mini-bar"><span class="mini-bar-fill" style="width:${w.toFixed(1)}%"></span></span></div>`;
+  }
+
+  const ratioPill = (v) => {
+    const n = num(v);
+    if (n === null || n < 0 || n > 400) return 'ratio-neutral';
+    return n >= 100 ? 'ratio-bad' : n >= 80 ? 'ratio-warn' : 'ratio-good';
+  };
+  const combinedPill = (v) => (IA().combinedRatioClass ? IA().combinedRatioClass(v) : ratioPill(v));
+
+  // Linha de cada companhia ou grupo: nome inteiro e a segunda linha igual à de Seguros
+  function rowSub(r, memberNoun) {
+    if (r.coenti) return `SUSEP ${r.coenti}${r.group_name && r.group_name !== r.entity_name ? ` · ${clean(r.group_name)}` : ''}`;
+    const n = r.members || 0;
+    return `${int(n)} ${n === 1 ? memberNoun[0] : memberNoun[1]}`;
   }
 
   // ------------------------------------------------------------------ charts
@@ -200,79 +235,197 @@
     return inst;
   }
 
-  function baseOpt(pal) {
-    return {
-      backgroundColor: 'transparent',
-      textStyle: { color: pal.text, fontFamily: 'Inter, sans-serif' },
-      tooltip: {
-        trigger: 'axis',
-        backgroundColor: pal.tooltipBg,
-        borderColor: pal.tooltipBorder,
-        textStyle: { color: pal.text, fontSize: 12 },
-        confine: true,
-      },
-      legend: { top: 0, textStyle: { color: pal.muted, fontSize: 11 }, itemWidth: 12, itemHeight: 8 },
-      // narrow screens wrap the legend in two lines
-      grid: { left: 56, right: 48, top: window.innerWidth < 640 ? 62 : 34, bottom: 30, containLabel: true },
-    };
-  }
-
-  const axisMoney = (pal) => ({
-    type: 'value',
-    axisLabel: { color: pal.muted, fontSize: 10, formatter: (v) => money(v).replace('R$ ', '') },
-    splitLine: { lineStyle: { color: pal.grid } },
+  const tooltipBase = (pal) => ({
+    trigger: 'axis',
+    backgroundColor: pal.tooltipBg,
+    borderColor: pal.tooltipBorder,
+    textStyle: { color: pal.text, fontSize: 12 },
+    confine: true,
   });
-  const axisPct = (pal) => ({
-    type: 'value',
-    axisLabel: { color: pal.muted, fontSize: 10, formatter: (v) => `${v}%` },
-    splitLine: { show: false },
-  });
-  const axisCat = (pal, data, rotate = 0) => ({
-    type: 'category',
+  const legendBase = (pal, data) => ({
+    top: 0,
+    left: 'center',
+    itemWidth: 12,
+    itemHeight: 8,
+    itemGap: 12,
+    textStyle: { color: pal.muted, fontSize: 10.5 },
     data,
-    axisLabel: { color: pal.muted, fontSize: 10, rotate },
-    axisLine: { lineStyle: { color: pal.grid } },
   });
-  const moneyTip = (params) => {
-    const arr = Array.isArray(params) ? params : [params];
-    const head = arr[0] ? `<strong>${esc(arr[0].axisValueLabel || arr[0].name)}</strong>` : '';
-    return (
-      head +
-      arr
-        .map((p) => {
-          const isPct = /%|ratio|Sinistralidade|Loss ratio/i.test(p.seriesName);
-          return `<br/>${p.marker}${esc(p.seriesName)}: <strong>${isPct ? pct(p.value) : money(p.value)}</strong>`;
-        })
-        .join('')
-    );
-  };
 
-  function hbar(id, rows, labelKey, valKey, colorFn) {
+  // Top 15: o mesmo gráfico de Seguros (barras em R$ bi e o índice em % no eixo de cima)
+  function top15Chart(id, rows, metric, ratioDef) {
     const inst = chart(id);
     if (!inst) return;
     const pal = IA().chartPalette();
-    const data = rows.filter((r) => (IA().num(r[valKey], 0) || 0) > 0).slice(0, 15).reverse();
+    const top = [...rows]
+      .filter((r) => num(r[metric.key]) !== null)
+      .sort((a, b) => num(b[metric.key], -1e18) - num(a[metric.key], -1e18))
+      .slice(0, 15)
+      .reverse();
+    const metricLabel = `${metric.label} (R$ bi)`;
+    const ratioLabel = `${ratioDef.label} (%)`;
+    inst.off('click');
     inst.setOption(
       {
-        ...baseOpt(pal),
-        legend: { show: false },
-        grid: { left: 8, right: 64, top: 8, bottom: 8, containLabel: true },
-        xAxis: { ...axisMoney(pal), axisLabel: { show: false }, splitLine: { lineStyle: { color: pal.grid } } },
+        backgroundColor: 'transparent',
+        tooltip: {
+          ...tooltipBase(pal),
+          axisPointer: { type: 'shadow' },
+          formatter: (params) => {
+            const r = top[params[0].dataIndex];
+            return `<strong>${esc(clean(r._name))}</strong><br/>${esc(metric.label)}: <b>${money(r[metric.key])}</b><br/>${L('Participação', 'Share')}: <b>${pct(r._share, 2)}</b><br/>${esc(ratioDef.label)}: <b>${ratio(r[ratioDef.key])}</b>`;
+          },
+        },
+        legend: legendBase(pal, [metricLabel, ratioLabel]),
+        grid: { left: 8, right: 16, top: 52, bottom: 34, containLabel: true },
+        xAxis: [
+          {
+            type: 'value',
+            position: 'bottom',
+            name: 'R$ bi',
+            nameLocation: 'middle',
+            nameGap: 22,
+            nameTextStyle: { color: pal.muted, fontSize: 10 },
+            axisLabel: { color: pal.muted, fontSize: 10 },
+            splitLine: { lineStyle: { color: pal.grid } },
+          },
+          {
+            type: 'value',
+            position: 'top',
+            min: 0,
+            max: (v) => Math.min(180, Math.max(100, Math.ceil(v.max / 20) * 20)),
+            axisLabel: { color: pal.muted, fontSize: 9.5, formatter: '{value}%' },
+            splitLine: { show: false },
+          },
+        ],
         yAxis: {
           type: 'category',
-          // Nome inteiro: quebra em linhas, nunca corta
-          data: data.map((r) => IA().cleanText(r[labelKey])),
+          data: top.map((r) => clean(r._name)),
+          axisLabel: { color: pal.text, fontSize: 10, margin: 8, width: 170, overflow: 'break', lineHeight: 12 },
+          axisLine: { lineStyle: { color: pal.grid } },
+        },
+        series: [
+          {
+            name: metricLabel,
+            type: 'bar',
+            barMaxWidth: 14,
+            itemStyle: { color: metric.color(pal), borderRadius: [0, 4, 4, 0] },
+            data: top.map((r) => bi(r[metric.key])),
+          },
+          {
+            name: ratioLabel,
+            type: 'scatter',
+            xAxisIndex: 1,
+            symbolSize: 8,
+            itemStyle: { color: pal.cyan },
+            data: top.map((r) => {
+              const v = num(r[ratioDef.key]);
+              return v === null || v < 0 || v > 400 ? null : Number(v.toFixed(1));
+            }),
+          },
+        ],
+      },
+      true
+    );
+    inst.on('click', (p) => {
+      const r = top[p.dataIndex];
+      if (r) openRow(r);
+    });
+  }
+
+  // Evolução mensal: barras do volume do mês (R$ bi) e índices do mês (%), como em Seguros
+  function trendChart(id, t, bar, lines) {
+    const inst = chart(id);
+    if (!inst) return;
+    const pal = IA().chartPalette();
+    const barName = `${bar.label} (R$ bi)`;
+    inst.setOption(
+      {
+        backgroundColor: 'transparent',
+        tooltip: {
+          ...tooltipBase(pal),
+          valueFormatter: (v) => (v === null || v === undefined ? 'N/D' : String(v)),
+        },
+        legend: legendBase(pal, [barName, ...lines.map((l) => l.label)]),
+        grid: { left: 8, right: 8, top: 46, bottom: 18, containLabel: true },
+        xAxis: { type: 'category', data: t.map((r) => monthLbl(r.anomes)), axisLabel: { color: pal.muted, fontSize: 10 }, axisLine: { lineStyle: { color: pal.grid } } },
+        yAxis: [
+          { type: 'value', name: 'R$ bi', nameGap: 8, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+          { type: 'value', name: '%', nameGap: 8, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10, formatter: '{value}%' }, splitLine: { show: false } },
+        ],
+        series: [
+          { name: barName, type: 'bar', barMaxWidth: 12, itemStyle: { color: pal.cyan, opacity: 0.72, borderRadius: [3, 3, 0, 0] }, data: t.map((r) => Number(((num(bar.get(r), 0) || 0) / 1e9).toFixed(2))) },
+          ...lines.map((l, i) => ({
+            name: l.label,
+            type: 'line',
+            yAxisIndex: 1,
+            smooth: true,
+            symbolSize: i ? 4 : 5,
+            itemStyle: { color: i ? pal.emerald : pal.gold },
+            lineStyle: { width: i ? 1.8 : 2.2, type: i ? 'dashed' : 'solid' },
+            data: t.map((r) => {
+              const v = num(l.get(r));
+              return v === null || v < 0 || v > 400 ? null : Number(v.toFixed(1));
+            }),
+          })),
+        ],
+      },
+      true
+    );
+  }
+
+  function hbar(id, rows, labelFn, valKey, colorFn) {
+    const inst = chart(id);
+    if (!inst) return;
+    const pal = IA().chartPalette();
+    const data = rows.filter((r) => (num(r[valKey], 0) || 0) > 0).slice(0, 15).reverse();
+    inst.setOption(
+      {
+        backgroundColor: 'transparent',
+        tooltip: { ...tooltipBase(pal), trigger: 'item', formatter: (p) => `${esc(p.name)}<br/><strong>${money(p.data.raw)}</strong>` },
+        grid: { left: 8, right: 64, top: 8, bottom: 8, containLabel: true },
+        xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { lineStyle: { color: pal.grid } } },
+        yAxis: {
+          type: 'category',
+          data: data.map((r) => clean(labelFn(r))),
           axisLabel: { color: pal.text, fontSize: 10, width: window.innerWidth < 640 ? 110 : 190, overflow: 'break', lineHeight: 12 },
         },
-        tooltip: { ...baseOpt(pal).tooltip, trigger: 'item', formatter: (p) => `${esc(p.name)}<br/><strong>${money(p.value)}</strong>` },
         series: [
           {
             type: 'bar',
-            data: data.map((r) => ({ value: r[valKey], itemStyle: { color: colorFn ? colorFn(r, pal) : pal.violet } })),
+            data: data.map((r) => ({ value: bi(r[valKey]), raw: r[valKey], itemStyle: { color: colorFn ? colorFn(r, pal) : pal.gold } })),
             barMaxWidth: 16,
-            label: { show: true, position: 'right', color: pal.muted, fontSize: 10, formatter: (p) => money(p.value).replace('R$ ', '') },
+            itemStyle: { borderRadius: [0, 4, 4, 0] },
+            label: { show: true, position: 'right', color: pal.muted, fontSize: 10, formatter: (p) => money(p.data.raw).replace('R$ ', '') },
           },
         ],
+      },
+      true
+    );
+  }
+
+  // Barras empilhadas em 100%: composição de duas medidas por produto ou grupo
+  function mixChart(id, cats, series) {
+    const inst = chart(id);
+    if (!inst) return;
+    const pal = IA().chartPalette();
+    inst.setOption(
+      {
+        backgroundColor: 'transparent',
+        legend: legendBase(pal, series.map((s) => s.name)),
+        grid: { left: 8, right: 16, top: 34, bottom: 8, containLabel: true },
+        tooltip: { ...tooltipBase(pal), trigger: 'item', formatter: (p) => `${esc(p.seriesName)} · ${esc(p.name)}<br/><strong>${pct(p.value)}</strong> (${money(p.data.raw)})` },
+        xAxis: { type: 'value', max: 100, axisLabel: { color: pal.muted, fontSize: 10, formatter: (v) => `${v}%` }, splitLine: { lineStyle: { color: pal.grid } } },
+        yAxis: { type: 'category', data: cats, axisLabel: { color: pal.text, fontSize: 11, fontWeight: 600 } },
+        series: series.map((s) => ({
+          name: s.name,
+          type: 'bar',
+          stack: 'mix',
+          barWidth: 34,
+          itemStyle: { color: s.color(pal) },
+          label: { show: true, color: '#ffffff', fontSize: 11, fontWeight: 700, formatter: (x) => (x.value >= 6 ? pct(x.value, 0) : '') },
+          data: s.data,
+        })),
       },
       true
     );
@@ -287,13 +440,11 @@
     const ws = workspace();
     if (!ws) return;
     const cfg = SEGMENTS[seg.segment];
-    const tabs = cfg.tabs
-      .map(
-        ([id, label], i) => `<button type="button" role="tab" class="tab-btn ${seg.tab === id ? 'is-active' : ''}" aria-selected="${
-          seg.tab === id
-        }" data-seg-tab="${id}"><span class="tab-index">0${i + 1}</span>${esc(label)}</button>`
-      )
-      .join('');
+    const tabs = TABS.map(
+      ([id, label], i) => `<button type="button" role="tab" class="tab-btn ${seg.tab === id ? 'is-active' : ''}" aria-selected="${
+        seg.tab === id
+      }" data-seg-tab="${id}"><span class="tab-index">0${i + 1}</span>${esc(label)}</button>`
+    ).join('');
     ws.innerHTML = `<nav class="analytical-tabs-bar" aria-label="${esc(cfg.label)}">
         <div class="tabs-list" role="tablist">${tabs}</div>
         <div class="scope-pill-wrap"><span class="scope-pill" id="seg-scope-pill">${esc(cfg.label)}</span></div>
@@ -320,9 +471,7 @@
     } catch (err) {
       seg.data = null;
       seg.loadedKey = '';
-      if (content) {
-        content.innerHTML = `<div class="seg-empty">${esc(err && err.message ? err.message : String(err))}</div>`;
-      }
+      if (content) content.innerHTML = `<div class="seg-empty">${esc(err && err.message ? err.message : String(err))}</div>`;
       throw err;
     }
   }
@@ -337,12 +486,14 @@
     renderTab();
   }
 
+  const impl = () => (seg.segment === 'pension' ? PENSION : REINS);
+
   function renderTab() {
     const content = document.getElementById('seg-content');
     if (!content || !seg.data) return;
     seg.csv = {};
     setScope();
-    const fn = seg.segment === 'pension' ? PENSION[seg.tab] : REINS[seg.tab];
+    const fn = impl()[seg.tab];
     content.innerHTML = fn ? fn.html() : '';
     if (fn && fn.charts) {
       const data = seg.data;
@@ -355,37 +506,203 @@
 
   function redrawCharts() {
     if (seg.segment === 'insurance' || !seg.data) return;
-    const fn = seg.segment === 'pension' ? PENSION[seg.tab] : REINS[seg.tab];
+    const fn = impl()[seg.tab];
     if (fn && fn.charts) fn.charts();
   }
 
-  // ------------------------------------------------------------------ Previdência
-  const SRC_PREV = L(
-    'SUSEP, SES: Ses_Contrib_Benef, ses_*_resgates, ses_*_fundos, ses_transferenciasexternas, ses_quantprev_part.',
-    'SUSEP, SES: Ses_Contrib_Benef, ses_*_resgates, ses_*_fundos, ses_transferenciasexternas, ses_quantprev_part.'
-  );
-
-  function pensionRows() {
-    const d = seg.data;
-    if (!isGroups()) {
-      return d.ranking_entities.map((r) => ({ ...r, _id: r.coenti, _name: r.entity_name, _sub: `SUSEP ${r.coenti} · ${IA().cleanText(r.group_name)}` }));
+  // Linha de ranking clicada: companhia abre direto. Grupo abre a maior companhia do grupo.
+  function openRow(r) {
+    const id = r.coenti || (impl().largestMember ? impl().largestMember(r.group_id) : '');
+    if (!id) return;
+    seg.selected[seg.segment] = id;
+    if (seg.tab !== 'entity') {
+      seg.tab = 'entity';
+      renderShell();
+      writeHash();
     }
-    return d.ranking_groups.map((r) => ({
-      ...r,
-      _id: r.group_id,
-      _name: r.group_name,
-      _sub: `${int(r.members)} ${r.members === 1 ? L('companhia', 'company') : L('companhias', 'companies')}`,
-    }));
+    renderTab();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Companhia que também existe em Seguros: atalho para a Entity de Seguros
+  function insuranceLink(coenti) {
+    const st = IA().state;
+    const ents = (st.meta && st.meta.entities) || [];
+    if (!ents.some((e) => e.coenti === coenti)) return '';
+    return `<button type="button" class="btn-secondary btn-sm" data-seg-goto-insurance="${esc(coenti)}">${L('Ver em Seguros', 'Open in Insurance')}</button>`;
+  }
+
+  function entityHeader(name, sub, options, selected, extra) {
+    const opts = options
+      .map((o) => `<option value="${esc(o.id)}" ${o.id === selected ? 'selected' : ''}>${esc(clean(o.label))}</option>`)
+      .join('');
+    return `<section class="panel-card seg-entity-head">
+      <div class="panel-head"><div><h2 class="panel-title">${esc(clean(name))}</h2><p class="panel-sub">${esc(sub)}</p></div>
+      <div class="table-actions">${extra || ''}<select id="seg-entity-select" class="filter-select seg-entity-select" aria-label="${L('Companhia', 'Company')}">${opts}</select></div></div>
+    </section>`;
+  }
+
+  // Summary: quadros numerados, como no Summary de Seguros
+  function summaryShell(title, bullets, sections) {
+    const toc = sections.map((s, i) => `<a href="#${s.id}" data-seg-jump="${s.id}"><span class="tab-index">${String(i + 1).padStart(2, '0')}</span>${esc(s.title)}</a>`).join('');
+    const body = sections
+      .map(
+        (s, i) => `<section class="panel-card report-section" id="${s.id}">
+        <div class="panel-head"><div><span class="eyebrow">${String(i + 1).padStart(2, '0')}</span><h2 class="panel-title">${esc(s.title)}</h2>${s.sub ? `<p class="panel-sub">${esc(s.sub)}</p>` : ''}</div>${s.badge ? `<span class="panel-badge">${esc(s.badge)}</span>` : ''}</div>
+        ${s.html}</section>`
+      )
+      .join('');
+    return `<div class="report-header panel-card"><div class="report-nav report-nav-single"><div class="report-title-block">
+        <h2 class="report-title">${esc(title)} · ${esc(periodLbl())}</h2>
+        <p class="panel-sub">${L('Acumulado de janeiro até o mês escolhido', 'Year to date up to the chosen month')} · ${esc(aggTitle())}</p></div></div>
+        <div class="report-badges"><button type="button" class="btn-secondary btn-sm" data-seg-print="1">PDF</button></div></div>
+      <ul class="seg-bullets panel-card">${bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
+      <nav class="report-toc" aria-label="${L('Índice do relatório', 'Report contents')}">${toc}</nav>
+      ${body}`;
+  }
+
+  // Validations: conferência com a SUSEP e identidades internas, a mesma tabela nos dois segmentos
+  const STATUS = {
+    ok: ['ratio-good', L('Bate', 'Matches')],
+    divergente: ['ratio-bad', L('Diverge', 'Differs')],
+    fora_da_base: ['ratio-neutral', L('Fora da base SES', 'Not in SES base')],
+  };
+  const REC_EN = {
+    'Contribuições': 'Contributions', 'Resgates': 'Surrenders', 'Outras provisões': 'Other reserves', 'Tradicional': 'Traditional',
+    'Previdência total': 'Pensions total', 'PMBAC de VGBL e PGBL': 'VGBL and PGBL PMBAC', 'Síntese do Painel': 'Panel summary',
+    'Previdência (PGBL e tradicional)': 'Pensions (PGBL and traditional)', 'Capitalização': 'Capitalization bonds',
+    'Cessões': 'Cessions', 'Resseguradores locais': 'Local reinsurers', 'Prêmio cedido': 'Ceded premium',
+    'Sinistros recuperados': 'Claims recovered', 'Comissão': 'Commission', 'Retrocessão cedida': 'Retroceded premium',
+  };
+  const recLbl = (t) => (EN ? REC_EN[t] || t : t);
+  function reconciliationHtml(rec, emptyMsg) {
+    if (!rec || !rec.rows || !rec.rows.length) {
+      return `<div class="architectural-notice">${esc(emptyMsg)}</div>`;
+    }
+    const rows = rec.rows
+      .map((r) => {
+        const [cls, lbl] = STATUS[r.status] || STATUS.divergente;
+        return `<tr><td>${esc(recLbl(r.group))}</td><td>${esc(recLbl(r.item))}</td>
+          <td class="num-col">${r.susep === null ? 'N/D' : money(r.susep)}</td>
+          <td class="num-col">${r.ours === null ? '–' : money(r.ours)}</td>
+          <td class="num-col">${r.diff_pct === null ? '–' : `${r.diff_pct >= 0 ? '+' : ''}${IA().fmtPct(r.diff_pct, 4)}`}</td>
+          <td class="num-col"><span class="ratio-pill ${cls}">${esc(lbl)}</span></td></tr>`;
+      })
+      .join('');
+    return `<p class="panel-sub">${esc(rec.source || '')}${rec.page ? ` · ${esc(rec.page)}` : ''} · ${L('atualizado pela SUSEP em', 'updated by SUSEP on')} ${esc(rec.susep_updated_at || 'N/D')} · ${L('tolerância', 'tolerance')} ${IA().fmtPct((rec.rows[0] || {}).tolerance_pct, 1)}</p>
+      <div class="table-scroll"><table class="analytical-table">
+        <thead><tr><th>${L('Recorte', 'Scope')}</th><th>${L('Item', 'Item')}</th><th class="num-col">SUSEP</th><th class="num-col">Insurance Analytics</th><th class="num-col">${L('Diferença %', 'Difference %')}</th><th class="num-col">${L('Situação', 'Status')}</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`;
+  }
+
+  function identityHtml(checks) {
+    const rows = checks
+      .map(([label, a, b]) => {
+        const diff = Math.abs((num(a, 0) || 0) - (num(b, 0) || 0));
+        const ok = diff < 1;
+        return `<tr><td>${esc(label)}</td><td class="num-col">${money(a)}</td><td class="num-col">${money(b)}</td>
+          <td class="num-col"><span class="ratio-pill ${ok ? 'ratio-good' : 'ratio-bad'}">${ok ? L('Fecha', 'Closes') : `${L('Diferença', 'Difference')} ${money(diff)}`}</span></td></tr>`;
+      })
+      .join('');
+    return `<div class="table-scroll"><table class="analytical-table">
+      <thead><tr><th>${L('Identidade', 'Identity')}</th><th class="num-col">${L('Soma das partes', 'Sum of parts')}</th><th class="num-col">Total</th><th class="num-col">${L('Situação', 'Status')}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+
+  function validationsHtml(rec, checks, emptyMsg) {
+    const checked = rec ? rec.checked || 0 : 0;
+    const ok = rec ? rec.ok || 0 : 0;
+    const out = rec ? (rec.rows || []).filter((r) => r.status === 'fora_da_base').length : 0;
+    const idOk = checks.filter(([, a, b]) => Math.abs((num(a, 0) || 0) - (num(b, 0) || 0)) < 1).length;
+    const cards = [
+      { label: L('Itens conferidos com a SUSEP', 'Items checked against SUSEP'), val: int(checked), hl: true, sub: `<span>${int(ok)} ${L('dentro da tolerância', 'within tolerance')}</span>` },
+      { label: L('Diferenças fora da tolerância', 'Differences out of tolerance'), val: int(checked - ok), cls: checked - ok ? 'val-neg' : 'val-pos', sub: `<span>${L('precisam de causa', 'need a cause')}</span>` },
+      { label: L('Itens fora da base SES', 'Items not in the SES base'), val: int(out), sub: `<span>${L('só o valor da SUSEP', 'SUSEP value only')}</span>` },
+      { label: L('Identidades internas', 'Internal identities'), val: `${int(idOk)} / ${int(checks.length)}`, cls: idOk === checks.length ? 'val-pos' : 'val-neg', sub: `<span>${L('somas que fecham', 'sums that close')}</span>` },
+    ];
+    return `<div class="kpi-grid-4">${cards.map(kpiCard).join('')}</div>
+      <section class="panel-card"><div class="panel-head"><div><h2 class="panel-title">${L('Conferência com a SUSEP', 'Reconciliation with SUSEP')}</h2></div><span class="panel-badge">${esc(periodLbl())}</span></div>
+      ${reconciliationHtml(rec, emptyMsg)}</section>
+      <section class="panel-card"><div class="panel-head"><div><h2 class="panel-title">${L('Identidades internas', 'Internal identities')}</h2></div></div>
+      ${identityHtml(checks)}</section>`;
   }
 
   function concentration(rows, key) {
-    const tot = rows.reduce((a, r) => a + (IA().num(r[key], 0) || 0), 0);
+    const tot = rows.reduce((a, r) => a + Math.max(0, num(r[key], 0) || 0), 0);
     if (!tot) return { top5: null, hhi: null };
-    const shares = rows.map((r) => ((IA().num(r[key], 0) || 0) / tot) * 100).sort((a, b) => b - a);
+    const shares = rows.map((r) => (Math.max(0, num(r[key], 0) || 0) / tot) * 100).sort((a, b) => b - a);
     return { top5: shares.slice(0, 5).reduce((a, b) => a + b, 0), hhi: shares.reduce((a, s) => a + s * s, 0) };
   }
 
+  const top15Buttons = (metrics, active) => `<div class="segmented segmented-xs" role="tablist" aria-label="${L('Métrica do gráfico Top 15', 'Top 15 chart metric')}">${metrics
+    .map((m) => `<button type="button" class="seg-btn seg-btn-xs ${m.key === active ? 'is-active' : ''}" data-seg-top15="${m.key}">${esc(m.label)}</button>`)
+    .join('')}</div>`;
+
+  // ------------------------------------------------------------------ Previdência
+  const SRC_PREV = 'SUSEP, SES: Ses_Contrib_Benef, ses_*_resgates, ses_*_fundos, ses_provramos, ses_transferenciasexternas, ses_quantprev_part.';
+  const PREV_TOP15 = [
+    { key: 'contributions', label: L('Contribuições', 'Contributions'), color: (p) => p.gold },
+    { key: 'surrenders', label: L('Resgates', 'Surrenders'), color: (p) => p.coral },
+    { key: 'net_flow', label: L('Captação líquida', 'Net inflow'), color: (p) => p.emerald },
+    { key: 'reserves', label: 'PMBAC', color: (p) => p.violet },
+  ];
+  const PREV_RATIO = { key: 'surrender_rate_pct', label: L('Resgates / contribuições', 'Surrenders / contributions') };
+  const PREV_MEMBERS = [L('companhia', 'company'), L('companhias', 'companies')];
+
+  function pensionRows() {
+    const d = seg.data;
+    const src = isGroups() ? d.ranking_groups : d.ranking_entities;
+    return src.map((r) => ({
+      ...r,
+      _id: r.coenti || r.group_id,
+      _name: r.coenti ? r.entity_name : r.group_name,
+      _sub: rowSub(r, PREV_MEMBERS),
+      _share: r.share_contributions_pct,
+    }));
+  }
+
+  // Ponte da previdência: [[rótulo, valor, tipo]] para a cascata e os quadros
+  function pensionBridgeSteps(b) {
+    return [
+      [L('Contribuições', 'Contributions'), b.contributions, 'total'],
+      [L('Resgates', 'Surrenders'), b.surrenders, 'delta'],
+      [L('Benefícios pagos', 'Benefits paid'), b.benefits, 'delta'],
+      [L('Captação líquida', 'Net inflow'), b.net_flow, 'total'],
+      [L('Portabilidade recebida menos cedida', 'Portability received minus transferred'), b.portability_net, 'delta'],
+      [L('Captação com portabilidade', 'Net inflow with portability'), b.net_flow_with_portability, 'total'],
+    ];
+  }
+
+  function pensionBridgeGroups(b) {
+    const base = num(b.contributions, 0) || 0;
+    const shareOf = (v) => (base ? `${pct((Math.abs(num(v, 0)) / base) * 100)} ${L('das contribuições', 'of contributions')}` : '');
+    const flows = pensionBridgeSteps(b).map(([lbl, v], i) => [`F${i + 1}`, lbl, v, i === 0 ? L('somadas no ano', 'year to date') : shareOf(v), i === 5 ? 'is-final-net' : '']);
+    const dec = String(b.dec_anomes || '');
+    const stock = [
+      ['P1', `PMBAC ${L('em', 'at')} ${monthLbl(dec)}`, b.reserves_open, L('saldo de dezembro', 'December balance'), ''],
+      ['P2', L('Captação com portabilidade', 'Net inflow with portability'), b.net_flow_with_portability, L('fluxos do ano', 'flows of the year'), ''],
+      ['P3', L('Rendimento, tradicional e outros', 'Returns, traditional and other'), b.reserves_other_change, L('diferença que fecha o saldo', 'difference that closes the balance'), ''],
+      ['P4', `PMBAC ${L('no mês', 'at month end')}`, b.reserves_close, `${L('variação no ano', 'change in the year')} ${money(b.reserves_change)}`, 'is-final-net'],
+    ];
+    return [
+      { title: L('Fluxos dos planos no ano', 'Plan flows in the year'), tech: true, boxes: flows },
+      { title: L('Variação do PMBAC de VGBL e PGBL', 'Change in VGBL and PGBL PMBAC'), boxes: stock },
+    ];
+  }
+
+  const pensionBridgeTip = tip(
+    L(
+      'Contribuições menos resgates e benefícios pagos é a captação líquida. A portabilidade é o valor recebido de outras companhias (código R) menos o cedido (código D), pela documentação da SUSEP (aceita ou cedida). No mercado as duas pontas quase se anulam. O PMBAC parte do saldo de dezembro do ano anterior. A diferença que fecha o saldo junta rendimento das aplicações, o tradicional (sem PMBAC por produto na base SES) e ajustes.',
+      'Contributions minus surrenders and benefits paid is the net inflow. Portability is the amount received from other companies (code R) minus the amount transferred (code D), per SUSEP documentation (accepted or transferred). For the whole market both sides nearly cancel out. PMBAC starts from the prior December balance. The closing difference gathers investment returns, traditional plans (no PMBAC by product in the SES base) and adjustments.'
+    ),
+    SRC_PREV
+  );
+
   const PENSION = {
+    largestMember(groupId) {
+      const m = seg.data.ranking_entities.filter((e) => e.group_id === groupId).sort((a, b) => (b.contributions || 0) - (a.contributions || 0))[0];
+      return m ? m.coenti : '';
+    },
     overview: {
       html() {
         const d = seg.data;
@@ -393,183 +710,115 @@
         const prod = Object.fromEntries(d.by_product.map((p) => [p.product, p]));
         const conc = concentration(pensionRows(), 'contributions');
         const cards = [
-          {
-            label: L('Contribuições', 'Contributions'),
-            val: money(k.contributions),
-            hl: true,
+          { label: L('Contribuições', 'Contributions'), val: money(k.contributions), hl: true,
             sub: `${deltaPill(k.contributions_yoy_pct, vsPrior)} <span>VGBL ${pct(prod.VGBL && prod.VGBL.share_contributions_pct)}</span>`,
-            tip: tip(
-              L('Contribuições e prêmios de VGBL, PGBL e planos tradicionais, somados de janeiro ao mês escolhido.', 'VGBL, PGBL and traditional plan contributions, summed from January to the chosen month.'),
-              'SUSEP, SES: Ses_Contrib_Benef.'
-            ),
-          },
-          {
-            label: L('Resgates', 'Surrenders'),
-            val: money(k.surrenders),
+            tip: tip(L('Contribuições e prêmios de VGBL, PGBL e planos tradicionais, somados de janeiro ao mês escolhido.', 'VGBL, PGBL and traditional plan contributions, summed from January to the chosen month.'), 'SUSEP, SES: Ses_Contrib_Benef.') },
+          { label: L('Resgates', 'Surrenders'), val: money(k.surrenders),
             sub: `${deltaPill(k.surrenders_yoy_pct, vsPrior, true)} <span>${pct(k.surrender_rate_pct)} ${L('das contribuições', 'of contributions')}</span>`,
-            tip: tip(L('Resgates totais, parciais e pagamentos programados.', 'Full and partial surrenders and scheduled payments.'), 'SUSEP, SES: ses_vgbl_resgates, ses_pgbl_resgates, ses_prev_trad_resgates.'),
-          },
-          {
-            label: L('Captação líquida', 'Net inflow'),
-            val: money(k.net_flow),
-            cls: signCls(k.net_flow),
-            sub: `<span>${L('Ano anterior', 'Prior year')}: ${money(k.net_flow_prior)}</span>`,
-            tip: tip(L('Contribuições menos resgates e benefícios pagos. Não inclui portabilidade.', 'Contributions minus surrenders and benefits paid. Excludes portability.'), SRC_PREV),
-          },
-          {
-            label: L('Provisões PGBL e VGBL', 'PGBL and VGBL reserves'),
-            val: money(k.reserves),
+            tip: tip(L('Resgates totais, parciais e pagamentos programados.', 'Full and partial surrenders and scheduled payments.'), 'SUSEP, SES: ses_vgbl_resgates, ses_pgbl_resgates, ses_prev_trad_resgates.') },
+          { label: L('Captação líquida', 'Net inflow'), val: money(k.net_flow), cls: signCls(k.net_flow),
+            sub: `${deltaPill(k.net_flow_yoy_pct, vsPrior)} <span>${L('Ano anterior', 'Prior year')}: ${money(k.net_flow_prior)}</span>`,
+            tip: tip(L('Contribuições menos resgates e benefícios pagos. Não inclui portabilidade.', 'Contributions minus surrenders and benefits paid. Excludes portability.'), SRC_PREV) },
+          { label: L('PMBAC de VGBL e PGBL', 'VGBL and PGBL PMBAC'), val: money(k.reserves),
             sub: `${deltaPill(k.reserves_yoy_pct, vsPrior)} <span>${L('saldo no mês', 'month-end balance')}</span>`,
-            tip: tip(L('Provisão matemática de benefícios a conceder (fundos) de PGBL e VGBL no fim do mês escolhido.', 'Mathematical reserve for benefits to be granted (funds) of PGBL and VGBL at the end of the chosen month.'), 'SUSEP, SES: ses_pgbl_fundos, ses_vgbl_fundos.'),
-          },
-          {
-            label: L('Benefícios pagos', 'Benefits paid'),
-            val: money(k.benefits),
-            sub: `<span>${int(k.beneficiaries)} ${L('beneficiários', 'beneficiaries')}</span>`,
-            tip: tip(L('Benefícios pagos (rendas e pecúlios), somados de janeiro ao mês escolhido.', 'Benefits paid (annuities and lump sums), summed from January to the chosen month.'), 'SUSEP, SES: Ses_Contrib_Benef.'),
-          },
-          {
-            label: L('Portabilidade externa', 'External portability'),
-            val: money(k.portability_volume),
-            sub: `<span>R ${money(k.portability_r)} · D ${money(k.portability_d)}</span>`,
-            tip: tip(
-              L('Valor transferido entre companhias: média dos dois sentidos (códigos R e D da SUSEP). A tabela não diz qual letra é entrada ou saída.', 'Amount moved between companies: average of both directions (SUSEP codes R and D). The table does not say which letter is in or out.'),
-              'SUSEP, SES: ses_transferenciasexternas.'
-            ),
-          },
-          {
-            label: L('Participantes', 'Participants'),
-            val: int(k.participants),
+            tip: tip(L('Provisão matemática de benefícios a conceder de PGBL e VGBL no fim do mês. Bate com o Painel de Inteligência da SUSEP.', 'Mathematical reserve for benefits to be granted of PGBL and VGBL at month end. Matches the SUSEP Intelligence Panel.'), 'SUSEP, SES: ses_pgbl_fundos, ses_vgbl_fundos.') },
+          { label: L('Benefícios pagos', 'Benefits paid'), val: money(k.benefits),
+            sub: `${deltaPill(k.benefits_yoy_pct, vsPrior, true)} <span>${int(k.beneficiaries)} ${L('beneficiários', 'beneficiaries')}</span>`,
+            tip: tip(L('Benefícios pagos (rendas e pecúlios), somados de janeiro ao mês escolhido.', 'Benefits paid (annuities and lump sums), summed from January to the chosen month.'), 'SUSEP, SES: Ses_Contrib_Benef.') },
+          { label: L('Provisões técnicas', 'Technical reserves'), val: money(k.reserves_total),
+            sub: `${deltaPill(k.reserves_total_yoy_pct, vsPrior)} <span>PMBC ${money(k.reserves_pmbc)} · ${L('outras', 'other')} ${money(k.reserves_other)}</span>`,
+            tip: tip(L('PMBAC de VGBL e PGBL mais PMBC e outras provisões do VGBL. A base SES não abre por produto o PMBC e as outras provisões do PGBL, nem as provisões do tradicional.', 'VGBL and PGBL PMBAC plus VGBL PMBC and other reserves. The SES base has no product split for PGBL PMBC and other reserves, nor for traditional plan reserves.'), 'SUSEP, SES: ses_pgbl_fundos, ses_vgbl_fundos, ses_provramos (ramos 1392 e 0994).') },
+          { label: L('Participantes', 'Participants'), val: int(k.participants),
             sub: `<span>${int(k.companies_count)} ${L('companhias com operação', 'active companies')}</span>`,
-            tip: tip(L('Estoque de participantes no fim do mês, somando os planos. Uma pessoa com dois planos conta duas vezes.', 'Stock of participants at month end, adding up plans. A person with two plans counts twice.'), 'SUSEP, SES: ses_quantprev_part.'),
-          },
-          {
-            label: L('Concentração', 'Concentration'),
-            val: `Top 5: ${pct(conc.top5)}`,
+            tip: tip(L('Estoque de participantes no fim do mês, somando os planos. Uma pessoa com dois planos conta duas vezes.', 'Stock of participants at month end, adding up plans. A person with two plans counts twice.'), 'SUSEP, SES: ses_quantprev_part.') },
+          { label: L('Concentração', 'Concentration'), val: `Top 5: ${pct(conc.top5)}`,
             sub: `<span>HHI ${int(conc.hhi)} · ${aggTitle()}</span>`,
-            tip: tip(L('Participação dos 5 maiores nas contribuições e soma dos quadrados das participações (HHI).', 'Share of the 5 largest in contributions and sum of squared shares (HHI).'), 'SUSEP, SES: Ses_Contrib_Benef.'),
-          },
+            tip: tip(L('Participação dos 5 maiores nas contribuições e soma dos quadrados das participações (HHI).', 'Share of the 5 largest in contributions and sum of squared shares (HHI).'), 'SUSEP, SES: Ses_Contrib_Benef.') },
         ];
+        const metric = PREV_TOP15.find((m) => m.key === seg.top15.pension) || PREV_TOP15[0];
         return `<div class="kpi-grid-8">${cards.map(kpiCard).join('')}</div>
+          ${bridgePanel('seg-wf', L('Ponte da previdência', 'Pension bridge'), L('Das contribuições à captação com portabilidade e à variação do PMBAC no ano.', 'From contributions to net inflow with portability and the change in PMBAC in the year.'), pensionBridgeGroups(k.bridge))}
           <div class="charts-grid-3">
-            ${panel(L('Evolução mensal', 'Monthly trend'), L('Contribuições por produto, resgates e captação líquida', 'Contributions by product, surrenders and net inflow'), '<div id="seg-chart-a" class="echart-box echart-tall"></div>', L('24 meses', '24 months'))}
-            ${panel(`Top 15 · ${aggTitle()}`, L('Contribuições no período', 'Contributions in the period'), '<div id="seg-chart-b" class="echart-box echart-tall"></div>')}
-            ${panel(L('Mix de produtos', 'Product mix'), L('Contribuições e provisões', 'Contributions and reserves'), '<div id="seg-chart-c" class="echart-box echart-tall"></div>')}
+            ${panel(`Top 15 ${nounPlural()} · ${metric.label} ${L('e', 'and')} ${PREV_RATIO.label.toLowerCase()}`, '', '<div id="seg-chart-top" class="echart-box echart-tall"></div>', '', top15Buttons(PREV_TOP15, metric.key))}
+            ${panel(L('Evolução mensal', 'Monthly trend'), L('Contribuições do mês e resgates / contribuições (%)', 'Monthly contributions and surrenders / contributions (%)'), '<div id="seg-chart-trend" class="echart-box echart-tall"></div>', trendRange(d.monthly_trend))}
+            ${panel(L('Mix de produtos', 'Product mix'), L('Contribuições, resgates e PMBAC', 'Contributions, surrenders and PMBAC'), '<div id="seg-chart-mix" class="echart-box echart-tall"></div>')}
           </div>
           ${pensionRanking()}`;
       },
       charts() {
         const d = seg.data;
-        const pal = IA().chartPalette();
-        const t = d.monthly_trend;
-        const a = chart('seg-chart-a');
-        if (a) {
-          a.setOption(
-            {
-              ...baseOpt(pal),
-              tooltip: { ...baseOpt(pal).tooltip, formatter: moneyTip },
-              xAxis: axisCat(pal, t.map((r) => monthLbl(r.anomes))),
-              yAxis: [axisMoney(pal)],
-              series: [
-                { name: 'VGBL', type: 'bar', stack: 'c', data: t.map((r) => r.contributions_VGBL || 0), itemStyle: { color: pal.violet } },
-                { name: 'PGBL', type: 'bar', stack: 'c', data: t.map((r) => r.contributions_PGBL || 0), itemStyle: { color: pal.gold } },
-                { name: L('Tradicional', 'Traditional'), type: 'bar', stack: 'c', data: t.map((r) => r.contributions_TRAD || 0), itemStyle: { color: pal.muted } },
-                { name: L('Resgates', 'Surrenders'), type: 'line', data: t.map((r) => r.surrenders), itemStyle: { color: pal.coral }, symbolSize: 4 },
-                { name: L('Captação líquida', 'Net inflow'), type: 'line', data: t.map((r) => r.net_flow), itemStyle: { color: pal.emerald }, symbolSize: 4 },
-              ],
-            },
-            true
-          );
-        }
-        hbar('seg-chart-b', pensionRows().sort((x, y) => (y.contributions || 0) - (x.contributions || 0)), '_name', 'contributions');
-        const c = chart('seg-chart-c');
-        if (c) {
-          // 100% stacked bars: product share of contributions and of reserves
-          const colors = { VGBL: pal.violet, PGBL: pal.gold, TRAD: pal.muted };
-          const tot = (key) => d.by_product.reduce((acc, p) => acc + Math.max(0, p[key] || 0), 0) || 1;
-          const tc = tot('contributions');
-          const tr = tot('reserves');
-          c.setOption(
-            {
-              ...baseOpt(pal),
-              grid: { left: 8, right: 16, top: 34, bottom: 8, containLabel: true },
-              tooltip: {
-                ...baseOpt(pal).tooltip,
-                trigger: 'item',
-                formatter: (p) => `${esc(p.seriesName)} · ${esc(p.name)}<br/><strong>${pct(p.value)}</strong> (${money(p.data.raw)})`,
-              },
-              xAxis: { type: 'value', max: 100, axisLabel: { color: pal.muted, fontSize: 10, formatter: (v) => `${v}%` }, splitLine: { lineStyle: { color: pal.grid } } },
-              yAxis: { type: 'category', data: [L('Provisões', 'Reserves'), L('Contribuições', 'Contributions')], axisLabel: { color: pal.text, fontSize: 11, fontWeight: 600 } },
-              series: d.by_product.map((p) => ({
-                name: productLbl(p.product),
-                type: 'bar',
-                stack: 'mix',
-                barWidth: 34,
-                itemStyle: { color: colors[p.product] },
-                label: { show: true, color: '#ffffff', fontSize: 11, fontWeight: 700, formatter: (x) => (x.value >= 6 ? pct(x.value, 0) : '') },
-                data: [
-                  { value: (Math.max(0, p.reserves || 0) / tr) * 100, raw: p.reserves },
-                  { value: (Math.max(0, p.contributions || 0) / tc) * 100, raw: p.contributions },
-                ],
-              })),
-            },
-            true
-          );
-        }
+        drawBridge('seg-wf', pensionBridgeSteps(d.kpis.bridge));
+        const metric = PREV_TOP15.find((m) => m.key === seg.top15.pension) || PREV_TOP15[0];
+        top15Chart('seg-chart-top', pensionRows(), metric, PREV_RATIO);
+        trendChart('seg-chart-trend', d.monthly_trend, { label: L('Contribuições', 'Contributions'), get: (r) => r.contributions }, [
+          { label: L('Resgates / contribuições %', 'Surrenders / contributions %'), get: (r) => (r.contributions > 0 ? (r.surrenders / r.contributions) * 100 : null) },
+        ]);
+        const tot = (key) => d.by_product.reduce((a, p) => a + Math.max(0, p[key] || 0), 0) || 1;
+        const keys = [['contributions', L('Contribuições', 'Contributions')], ['surrenders', L('Resgates', 'Surrenders')], ['reserves', 'PMBAC']];
+        const colors = { VGBL: (p) => p.violet, PGBL: (p) => p.gold, TRAD: (p) => p.emerald };
+        mixChart('seg-chart-mix', keys.map((x) => x[1]).reverse(), d.by_product.map((p) => ({
+          name: productLbl(p.product),
+          color: colors[p.product],
+          data: keys.map(([k]) => ({ value: (Math.max(0, p[k] || 0) / tot(k)) * 100, raw: p[k] })).reverse(),
+        })));
       },
     },
-    products: {
+    lob: {
       html() {
         const d = seg.data;
+        const maxShare = Math.max(...d.by_product.map((r) => num(r.share_contributions_pct, 0)), 1);
         const cols = [
-          { key: 'label', label: L('Produto', 'Product'), fmt: (r) => nameCell(productLbl(r.product)), sortVal: (r) => r.product },
+          { key: '_rank', label: '#', sortable: false },
+          { key: 'product', label: L('Produto', 'Product'), fmt: (r) => nameCell(productLbl(r.product)), sortVal: (r) => r.product },
           { key: 'contributions', label: L('Contribuições', 'Contributions'), num: true, fmt: (r) => money(r.contributions) },
-          { key: 'share_contributions_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => pct(r.share_contributions_pct, 2) },
+          { key: 'share_contributions_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => shareCell(r.share_contributions_pct, maxShare) },
           { key: 'contributions_yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (r) => yoy(r.contributions_yoy_pct), cls: (r) => signCls(r.contributions_yoy_pct) },
           { key: 'surrenders', label: L('Resgates', 'Surrenders'), num: true, fmt: (r) => money(r.surrenders) },
-          { key: 'benefits', label: L('Benefícios', 'Benefits'), num: true, fmt: (r) => money(r.benefits) },
+          { key: 'surrender_rate_pct', label: L('Resgates / contribuições %', 'Surrenders / contributions %'), num: true, fmt: (r) => ratio(r.surrender_rate_pct), pill: (r) => ratioPill(r.surrender_rate_pct) },
+          { key: 'benefits', label: L('Benefícios pagos', 'Benefits paid'), num: true, fmt: (r) => money(r.benefits) },
           { key: 'net_flow', label: L('Captação líquida', 'Net inflow'), num: true, fmt: (r) => money(r.net_flow), cls: (r) => signCls(r.net_flow) },
-          { key: 'portability_r', label: L('Portabilidade R', 'Portability R'), num: true, fmt: (r) => money(r.portability_r) },
-          { key: 'portability_d', label: L('Portabilidade D', 'Portability D'), num: true, fmt: (r) => money(r.portability_d) },
-          { key: 'reserves', label: L('Provisões', 'Reserves'), num: true, fmt: (r) => ((r.reserves || 0) > 0 ? money(r.reserves) : 'N/D') },
+          { key: 'portability_net', label: L('Portabilidade recebida menos cedida', 'Portability received minus transferred'), num: true, fmt: (r) => money(r.portability_net), cls: (r) => signCls(r.portability_net) },
+          { key: 'reserves', label: 'PMBAC', num: true, fmt: (r) => ((r.reserves || 0) > 0 ? money(r.reserves) : 'N/D') },
+          { key: 'reserves_pmbc', label: 'PMBC', num: true, fmt: (r) => (r.product === 'VGBL' ? money(r.reserves_pmbc) : 'N/D') },
+          { key: 'reserves_other', label: L('Outras provisões', 'Other reserves'), num: true, fmt: (r) => (r.product === 'VGBL' ? money(r.reserves_other) : 'N/D') },
           { key: 'participants', label: L('Participantes', 'Participants'), num: true, fmt: (r) => int(r.participants) },
         ];
         const ufCols = [
           { key: '_rank', label: '#', sortable: false },
-          { key: 'uf', label: 'UF', fmt: (r) => `<strong>${esc(r.uf)}</strong>`, sortVal: (r) => r.uf },
+          { key: 'uf', label: 'UF', fmt: (r) => nameCell(r.uf), sortVal: (r) => r.uf },
           { key: 'contributions', label: L('Contribuições', 'Contributions'), num: true, fmt: (r) => money(r.contributions) },
           { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => pct(r.share_pct, 2) },
           { key: 'pgbl', label: 'PGBL', num: true, fmt: (r) => money(r.pgbl) },
           { key: 'trad', label: L('Tradicional', 'Traditional'), num: true, fmt: (r) => money(r.trad) },
         ];
         return `<div class="charts-grid-2">
-            ${panel(L('Contribuições x resgates por produto', 'Contributions vs surrenders by product'), periodLbl(), '<div id="seg-chart-a" class="echart-box echart-medium"></div>')}
+            ${panel(L('Contribuições, resgates e captação por produto', 'Contributions, surrenders and net inflow by product'), periodLbl(), '<div id="seg-chart-a" class="echart-box echart-medium"></div>')}
             ${panel(L('Contribuições por UF', 'Contributions by state'), L('PGBL e tradicional. O SES não abre VGBL por UF.', 'PGBL and traditional. SES has no state split for VGBL.'), '<div id="seg-chart-b" class="echart-box echart-medium"></div>')}
           </div>
-          ${table('prev-products', L('Produtos', 'Products'), L('Fluxos somados no ano até o mês escolhido. Provisões e participantes no fim do mês.', 'Flows summed year to date. Reserves and participants at month end.'), cols, d.by_product, { sortKey: 'contributions' })}
-          ${table('prev-uf', L('Contribuições por UF', 'Contributions by state'), L('PGBL e tradicional', 'PGBL and traditional'), ufCols, d.by_uf, { sortKey: 'contributions' })}`;
+          ${rankTable('prev-products', L('Produtos', 'Products'), L('Fluxos somados no ano até o mês escolhido. Provisões e participantes no fim do mês.', 'Flows summed year to date. Reserves and participants at month end.'), cols, d.by_product, { sortKey: 'contributions' })}
+          ${rankTable('prev-uf', L('Contribuições por UF', 'Contributions by state'), L('PGBL e tradicional', 'PGBL and traditional'), ufCols, d.by_uf, { sortKey: 'contributions', limit: 15 })}`;
       },
       charts() {
         const d = seg.data;
         const pal = IA().chartPalette();
         const a = chart('seg-chart-a');
         if (a) {
-          a.setOption(
-            {
-              ...baseOpt(pal),
-              tooltip: { ...baseOpt(pal).tooltip, formatter: moneyTip },
-              xAxis: axisCat(pal, d.by_product.map((p) => productLbl(p.product))),
-              yAxis: axisMoney(pal),
-              series: [
-                { name: L('Contribuições', 'Contributions'), type: 'bar', data: d.by_product.map((p) => p.contributions), itemStyle: { color: pal.violet }, barMaxWidth: 34 },
-                { name: L('Resgates', 'Surrenders'), type: 'bar', data: d.by_product.map((p) => p.surrenders), itemStyle: { color: pal.coral }, barMaxWidth: 34 },
-                { name: L('Captação líquida', 'Net inflow'), type: 'bar', data: d.by_product.map((p) => p.net_flow), itemStyle: { color: pal.emerald }, barMaxWidth: 34 },
-              ],
-            },
-            true
-          );
+          const ser = [
+            ['contributions', L('Contribuições', 'Contributions'), pal.gold],
+            ['surrenders', L('Resgates', 'Surrenders'), pal.coral],
+            ['net_flow', L('Captação líquida', 'Net inflow'), pal.emerald],
+          ];
+          a.setOption({
+            backgroundColor: 'transparent',
+            tooltip: { ...tooltipBase(pal), valueFormatter: (v) => `${v} bi` },
+            legend: legendBase(pal, ser.map((s) => `${s[1]} (R$ bi)`)),
+            grid: { left: 8, right: 8, top: 40, bottom: 18, containLabel: true },
+            xAxis: { type: 'category', data: d.by_product.map((p) => productLbl(p.product)), axisLabel: { color: pal.text, fontSize: 11 } },
+            yAxis: { type: 'value', name: 'R$ bi', axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+            series: ser.map(([k, lbl, c]) => ({ name: `${lbl} (R$ bi)`, type: 'bar', barMaxWidth: 30, itemStyle: { color: c, borderRadius: [3, 3, 0, 0] }, data: d.by_product.map((p) => bi(p[k])) })),
+          }, true);
         }
-        hbar('seg-chart-b', d.by_uf, 'uf', 'contributions', (r, p) => p.gold);
+        hbar('seg-chart-b', d.by_uf, (r) => r.uf, 'contributions');
       },
     },
     entity: {
@@ -581,54 +830,70 @@
         if (!ents.some((e) => e.coenti === sel)) sel = ents[0].coenti;
         seg.selected.pension = sel;
         const e = ents.find((x) => x.coenti === sel);
-        const opts = ents.map((x) => `<option value="${esc(x.coenti)}" ${x.coenti === sel ? 'selected' : ''}>${esc(x.entity_name)}</option>`).join('');
         const cards = [
           { label: L('Contribuições', 'Contributions'), val: money(e.contributions), hl: true, sub: `${deltaPill(e.contributions_yoy_pct, vsPrior)} <span>${L('Participação', 'Share')} ${pct(e.share_contributions_pct, 2)}</span>` },
-          { label: L('Resgates', 'Surrenders'), val: money(e.surrenders), sub: `<span>${pct(e.surrender_rate_pct)} ${L('das contribuições', 'of contributions')}</span>` },
-          { label: L('Captação líquida', 'Net inflow'), val: money(e.net_flow), cls: signCls(e.net_flow), sub: `<span>${L('Benefícios', 'Benefits')}: ${money(e.benefits)}</span>` },
-          { label: L('Provisões PGBL e VGBL', 'PGBL and VGBL reserves'), val: money(e.reserves), sub: `${deltaPill(e.reserves_yoy_pct, vsPrior)} <span>${L('Participação', 'Share')} ${pct(e.share_reserves_pct, 2)}</span>` },
+          { label: L('Resgates', 'Surrenders'), val: money(e.surrenders), sub: `<span>${ratio(e.surrender_rate_pct)} ${L('das contribuições', 'of contributions')}</span>` },
+          { label: L('Captação líquida', 'Net inflow'), val: money(e.net_flow), cls: signCls(e.net_flow), sub: `<span>${L('Benefícios pagos', 'Benefits paid')}: ${money(e.benefits)}</span>` },
+          { label: L('PMBAC de VGBL e PGBL', 'VGBL and PGBL PMBAC'), val: money(e.reserves), sub: `${deltaPill(e.reserves_yoy_pct, vsPrior)} <span>${L('Participação', 'Share')} ${pct(e.share_reserves_pct, 2)}</span>` },
         ];
         const prodRows = Object.entries(e.products || {}).map(([p, v]) => ({ product: p, ...v }));
         const cols = [
-          { key: 'product', label: L('Produto', 'Product'), fmt: (r) => nameCell(productLbl(r.product)) },
+          { key: '_rank', label: '#', sortable: false },
+          { key: 'product', label: L('Produto', 'Product'), fmt: (r) => nameCell(productLbl(r.product)), sortVal: (r) => r.product },
           { key: 'contributions', label: L('Contribuições', 'Contributions'), num: true, fmt: (r) => money(r.contributions) },
           { key: 'surrenders', label: L('Resgates', 'Surrenders'), num: true, fmt: (r) => money(r.surrenders) },
-          { key: 'benefits', label: L('Benefícios', 'Benefits'), num: true, fmt: (r) => money(r.benefits) },
+          { key: 'surrender_rate_pct', label: L('Resgates / contribuições %', 'Surrenders / contributions %'), num: true, fmt: (r) => ratio(r.surrender_rate_pct), pill: (r) => ratioPill(r.surrender_rate_pct) },
+          { key: 'benefits', label: L('Benefícios pagos', 'Benefits paid'), num: true, fmt: (r) => money(r.benefits) },
           { key: 'net_flow', label: L('Captação líquida', 'Net inflow'), num: true, fmt: (r) => money(r.net_flow), cls: (r) => signCls(r.net_flow) },
-          { key: 'portability_r', label: 'Portab. R', num: true, fmt: (r) => money(r.portability_r) },
-          { key: 'portability_d', label: 'Portab. D', num: true, fmt: (r) => money(r.portability_d) },
-          { key: 'reserves', label: L('Provisões', 'Reserves'), num: true, fmt: (r) => ((r.reserves || 0) > 0 ? money(r.reserves) : 'N/D') },
+          { key: 'portability_net', label: L('Portabilidade recebida menos cedida', 'Portability received minus transferred'), num: true, fmt: (r) => money(r.portability_net), cls: (r) => signCls(r.portability_net) },
+          { key: 'reserves', label: 'PMBAC', num: true, fmt: (r) => ((r.reserves || 0) > 0 ? money(r.reserves) : 'N/D') },
           { key: 'participants', label: L('Participantes', 'Participants'), num: true, fmt: (r) => int(r.participants) },
         ];
-        return `<section class="panel-card seg-entity-head">
-            <div class="panel-head"><div><h2 class="panel-title">${esc(e.entity_name)}</h2>
-            <p class="panel-sub">SUSEP ${esc(e.coenti)}${e.group_name && e.group_name !== e.entity_name ? ` · ${esc(e.group_name)}` : ''} · ${esc(periodLbl())}</p></div>
-            <select id="seg-entity-select" class="filter-select seg-entity-select" aria-label="${L('Companhia', 'Company')}">${opts}</select></div>
-          </section>
+        const sub = `SUSEP ${e.coenti}${e.group_name && e.group_name !== e.entity_name ? ` · ${clean(e.group_name)}` : ''} · ${periodLbl()}`;
+        const options = ents.map((x) => ({ id: x.coenti, label: x.entity_name }));
+        return `${entityHeader(e.entity_name, sub, options, sel, insuranceLink(e.coenti))}
           <div class="kpi-grid-4">${cards.map(kpiCard).join('')}</div>
-          ${panel(L('Histórico mensal', 'Monthly history'), L('Contribuições, resgates e provisões', 'Contributions, surrenders and reserves'), '<div id="seg-chart-a" class="echart-box echart-medium"></div>', L('24 meses', '24 months'))}
-          ${table('prev-entity-products', L('Carteira por produto', 'Portfolio by product'), periodLbl(), cols, prodRows, { sortKey: 'contributions' })}`;
+          ${bridgePanel('seg-wf', L('Ponte da previdência', 'Pension bridge'), clean(e.entity_name), pensionBridgeGroups(e.bridge))}
+          <div class="charts-grid-2">
+            ${panel(L('Histórico mensal', 'Monthly history'), L('Contribuições do mês e resgates / contribuições (%)', 'Monthly contributions and surrenders / contributions (%)'), '<div id="seg-chart-a" class="echart-box echart-medium"></div>', L('24 meses', '24 months'))}
+            ${panel(L('Carteira por produto', 'Portfolio by product'), L('Contribuições, resgates e PMBAC', 'Contributions, surrenders and PMBAC'), '<div id="seg-chart-b" class="echart-box echart-medium"></div>')}
+          </div>
+          ${rankTable('prev-entity-products', L('Carteira por produto', 'Portfolio by product'), periodLbl(), cols, prodRows, { sortKey: 'contributions' })}`;
       },
       charts() {
         const d = seg.data;
-        const pal = IA().chartPalette();
-        const s = d.entity_monthly[seg.selected.pension] || [];
-        const a = chart('seg-chart-a');
-        if (!a) return;
-        a.setOption(
-          {
-            ...baseOpt(pal),
-            tooltip: { ...baseOpt(pal).tooltip, formatter: moneyTip },
-            xAxis: axisCat(pal, s.map((r) => monthLbl(r[0]))),
-            yAxis: [axisMoney(pal), { ...axisMoney(pal), splitLine: { show: false } }],
-            series: [
-              { name: L('Contribuições', 'Contributions'), type: 'bar', data: s.map((r) => r[1]), itemStyle: { color: pal.violet } },
-              { name: L('Resgates', 'Surrenders'), type: 'bar', data: s.map((r) => r[2]), itemStyle: { color: pal.coral } },
-              { name: L('Provisões', 'Reserves'), type: 'line', yAxisIndex: 1, data: s.map((r) => r[4]), itemStyle: { color: pal.gold }, symbolSize: 4 },
-            ],
-          },
-          true
-        );
+        const e = d.ranking_entities.find((x) => x.coenti === seg.selected.pension);
+        if (!e) return;
+        drawBridge('seg-wf', pensionBridgeSteps(e.bridge));
+        const s = (d.entity_monthly[seg.selected.pension] || []).map((r) => ({ anomes: r[0], contributions: r[1], surrenders: r[2] }));
+        trendChart('seg-chart-a', s, { label: L('Contribuições', 'Contributions'), get: (r) => r.contributions }, [
+          { label: L('Resgates / contribuições %', 'Surrenders / contributions %'), get: (r) => (r.contributions > 0 ? (r.surrenders / r.contributions) * 100 : null) },
+        ]);
+        const prods = Object.entries(e.products || {}).map(([p, v]) => ({ product: p, ...v }));
+        const tot = (key) => prods.reduce((a, p) => a + Math.max(0, p[key] || 0), 0) || 1;
+        const keys = [['contributions', L('Contribuições', 'Contributions')], ['surrenders', L('Resgates', 'Surrenders')], ['reserves', 'PMBAC']];
+        const colors = { VGBL: (p) => p.violet, PGBL: (p) => p.gold, TRAD: (p) => p.emerald };
+        mixChart('seg-chart-b', keys.map((x) => x[1]).reverse(), prods.map((p) => ({
+          name: productLbl(p.product),
+          color: colors[p.product],
+          data: keys.map(([k]) => ({ value: (Math.max(0, p[k] || 0) / tot(k)) * 100, raw: p[k] })).reverse(),
+        })));
+      },
+    },
+    validations: {
+      html() {
+        const d = seg.data;
+        const k = d.kpis;
+        const sum = (rows, key) => rows.reduce((a, r) => a + (num(r[key], 0) || 0), 0);
+        const checks = [
+          [L('Contribuições: soma dos produtos', 'Contributions: sum of products'), sum(d.by_product, 'contributions'), k.contributions],
+          [L('Contribuições: soma das companhias', 'Contributions: sum of companies'), sum(d.ranking_entities, 'contributions'), k.contributions],
+          [L('Resgates: soma dos produtos', 'Surrenders: sum of products'), sum(d.by_product, 'surrenders'), k.surrenders],
+          [L('PMBAC: soma dos produtos', 'PMBAC: sum of products'), sum(d.by_product, 'reserves'), k.reserves],
+          [L('Captação líquida: contribuições menos resgates e benefícios', 'Net inflow: contributions minus surrenders and benefits'), (k.contributions || 0) - (k.surrenders || 0) - (k.benefits || 0), k.net_flow],
+          [L('PMBAC: saldo de dezembro mais a variação do ano', 'PMBAC: December balance plus the change of the year'), (k.bridge.reserves_open || 0) + (k.bridge.reserves_change || 0), k.bridge.reserves_close],
+        ];
+        return validationsHtml(d.susep_reconciliation, checks, L('Sem valores de referência da SUSEP para esta competência. Hoje há referência para dez/2025 e set/2026.', 'No SUSEP reference values for this period. References exist for Dec/2025 and Sep/2026.'));
       },
     },
     report: {
@@ -636,29 +901,31 @@
         const d = seg.data;
         const k = d.kpis;
         const rows = pensionRows().sort((a, b) => (b.contributions || 0) - (a.contributions || 0));
-        const top = rows.slice(0, 1);
         const vgbl = d.by_product.find((p) => p.product === 'VGBL') || {};
         const bullets = [
-          L(
-            `Contribuições de ${money(k.contributions)} (${yoy(k.contributions_yoy_pct)} ${vsPrior}). VGBL responde por ${pct(vgbl.share_contributions_pct)}.`,
-            `Contributions of ${money(k.contributions)} (${yoy(k.contributions_yoy_pct)} ${vsPrior}). VGBL accounts for ${pct(vgbl.share_contributions_pct)}.`
-          ),
-          L(
-            `Resgates de ${money(k.surrenders)}, ${pct(k.surrender_rate_pct)} das contribuições. Captação líquida de ${money(k.net_flow)}.`,
-            `Surrenders of ${money(k.surrenders)}, ${pct(k.surrender_rate_pct)} of contributions. Net inflow of ${money(k.net_flow)}.`
-          ),
-          L(
-            `Provisões de PGBL e VGBL em ${money(k.reserves)} (${yoy(k.reserves_yoy_pct)} em 12 meses).`,
-            `PGBL and VGBL reserves at ${money(k.reserves)} (${yoy(k.reserves_yoy_pct)} over 12 months).`
-          ),
-          top[0]
-            ? L(
-                `Maior posição: ${IA().cleanText(top[0]._name)}, com ${pct(top[0].share_contributions_pct)} das contribuições.`,
-                `Largest player: ${IA().cleanText(top[0]._name)}, with ${pct(top[0].share_contributions_pct)} of contributions.`
-              )
-            : '',
+          L(`Contribuições de ${money(k.contributions)} (${yoy(k.contributions_yoy_pct)} ${vsPrior}). VGBL responde por ${pct(vgbl.share_contributions_pct)}.`,
+            `Contributions of ${money(k.contributions)} (${yoy(k.contributions_yoy_pct)} ${vsPrior}). VGBL accounts for ${pct(vgbl.share_contributions_pct)}.`),
+          L(`Resgates de ${money(k.surrenders)}, ${pct(k.surrender_rate_pct)} das contribuições. Captação líquida de ${money(k.net_flow)}.`,
+            `Surrenders of ${money(k.surrenders)}, ${pct(k.surrender_rate_pct)} of contributions. Net inflow of ${money(k.net_flow)}.`),
+          L(`PMBAC de VGBL e PGBL em ${money(k.reserves)} (${yoy(k.reserves_yoy_pct)} em 12 meses).`, `VGBL and PGBL PMBAC at ${money(k.reserves)} (${yoy(k.reserves_yoy_pct)} over 12 months).`),
+          rows[0] ? L(`Maior posição: ${clean(rows[0]._name)}, com ${pct(rows[0].share_contributions_pct)} das contribuições.`, `Largest player: ${clean(rows[0]._name)}, with ${pct(rows[0].share_contributions_pct)} of contributions.`) : '',
         ].filter(Boolean);
-        return summaryHtml(L('Previdência', 'Pensions'), bullets, pensionRanking('prev-summary-ranking'));
+        const sections = [
+          { id: 'segrep-rank', title: 'Ranking', html: pensionRanking('prev-summary-ranking') },
+          { id: 'segrep-kpis', title: L('Indicadores', 'Indicators'), html: PENSION.overview.html().split('<section class="panel-card dre-bridge-panel">')[0] },
+          { id: 'segrep-trend', title: L('Tendência mensal', 'Monthly trend'), badge: trendRange(d.monthly_trend), html: '<div id="seg-chart-rep-trend" class="echart-box echart-tall"></div>' },
+          { id: 'segrep-bridge', title: L('Ponte da previdência', 'Pension bridge'), html: `<div class="dre-overview-layout"><div class="dre-steps-strip">${REP().stepsStripHtml(pensionBridgeGroups(k.bridge))}</div><div id="seg-wf-rep" class="echart-box echart-dre-compact"></div></div>` },
+          { id: 'segrep-lob', title: L('Por produto', 'By product'), html: PENSION.lob.html().split('<section class="table-card">').slice(1, 2).map((x) => `<section class="table-card">${x}`).join('') },
+          { id: 'segrep-valid', title: L('Validação', 'Validation'), html: reconciliationHtml(d.susep_reconciliation, L('Sem referência da SUSEP para esta competência.', 'No SUSEP reference for this period.')) },
+        ];
+        return summaryShell(L('Previdência', 'Pensions'), bullets, sections);
+      },
+      charts() {
+        const d = seg.data;
+        trendChart('seg-chart-rep-trend', d.monthly_trend, { label: L('Contribuições', 'Contributions'), get: (r) => r.contributions }, [
+          { label: L('Resgates / contribuições %', 'Surrenders / contributions %'), get: (r) => (r.contributions > 0 ? (r.surrenders / r.contributions) * 100 : null) },
+        ]);
+        drawBridge('seg-wf-rep', pensionBridgeSteps(d.kpis.bridge));
       },
     },
   };
@@ -666,267 +933,289 @@
   // Um único ranking por segmento: Overview e Summary usam esta mesma tabela.
   function pensionRanking(id = 'prev-ranking') {
     const rows = pensionRows();
-    const maxShare = Math.max(...rows.map((r) => IA().num(r.share_contributions_pct, 0)), 1);
+    const maxShare = Math.max(...rows.map((r) => num(r.share_contributions_pct, 0)), 1);
     const cols = [
       { key: '_rank', label: '#', sortable: false },
-      { key: '_name', label: isGroups() ? L('Grupo', 'Group') : L('Companhia', 'Company'), fmt: (r) => nameCell(r._name, r._sub), sortVal: (r) => r._name },
+      { key: '_name', label: isGroups() ? L('Grupo', 'Group') : L('Companhia', 'Company'), fmt: (r) => nameCell(r._name, r._sub), sortVal: (r) => clean(r._name) },
       { key: 'contributions', label: L('Contribuições', 'Contributions'), num: true, fmt: (r) => money(r.contributions) },
       { key: 'share_contributions_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => shareCell(r.share_contributions_pct, maxShare) },
       { key: 'contributions_yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (r) => yoy(r.contributions_yoy_pct), cls: (r) => signCls(r.contributions_yoy_pct) },
       { key: 'surrenders', label: L('Resgates', 'Surrenders'), num: true, fmt: (r) => money(r.surrenders) },
-      { key: 'surrender_rate_pct', label: L('Resgates / contribuições %', 'Surrenders / contributions %'), num: true, fmt: (r) => pct(r.surrender_rate_pct) },
+      { key: 'surrender_rate_pct', label: L('Resgates / contribuições %', 'Surrenders / contributions %'), num: true, fmt: (r) => ratio(r.surrender_rate_pct), pill: (r) => ratioPill(r.surrender_rate_pct) },
       { key: 'net_flow', label: L('Captação líquida', 'Net inflow'), num: true, fmt: (r) => money(r.net_flow), cls: (r) => signCls(r.net_flow) },
-      { key: 'reserves', label: L('Provisões', 'Reserves'), num: true, fmt: (r) => money(r.reserves) },
-      { key: 'share_reserves_pct', label: L('Participação nas provisões %', 'Share of reserves %'), num: true, fmt: (r) => pct(r.share_reserves_pct, 2) },
+      { key: 'reserves', label: 'PMBAC', num: true, fmt: (r) => money(r.reserves) },
+      { key: 'share_reserves_pct', label: L('Participação no PMBAC %', 'Share of PMBAC %'), num: true, fmt: (r) => pct(r.share_reserves_pct, 2) },
     ];
-    return table(
-      id,
-      `${L('Ranking de', 'Ranking of')} ${aggTitle()}`,
-      isGroups() ? '' : L('Clique numa linha para abrir a companhia.', 'Click a row to open the company.'),
-      cols,
-      rows,
-      { sortKey: 'contributions', limit: 15, rowKey: isGroups() ? null : '_id' }
-    );
-  }
-
-  function summaryHtml(title, bullets, rankingHtml) {
-    return `<section class="panel-card seg-summary">
-        <div class="panel-head"><div><h2 class="panel-title">${esc(title)} · ${esc(periodLbl())}</h2>
-        <p class="panel-sub">${L('Acumulado de janeiro até o mês escolhido.', 'Year to date up to the chosen month.')}</p></div></div>
-        <ul class="seg-bullets">${bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
-      </section>
-      ${rankingHtml}`;
+    return rankTable(id, `${L('Ranking de', 'Ranking of')} ${aggTitle()}`, L('Clique numa linha para ver todos os dados da companhia.', 'Click a row to see all the company data.'), cols, rows, {
+      sortKey: 'contributions',
+      limit: 15,
+      rowKey: (r) => r._id,
+    });
   }
 
   // ------------------------------------------------------------------ Resseguro
   const SRC_CESS = 'SUSEP, SES: Ses_cessoes_recebidas (quadros 51 e 51R).';
-  const SRC_OPS = L(
-    'SUSEP, SES: SES_ValoresResMovGrupos (quadros 327 e 329) e Quadro 23 dos resseguradores locais.',
-    'SUSEP, SES: SES_ValoresResMovGrupos (tables 327 and 329) and Table 23 of the local reinsurers.'
-  );
-  const localTag = (isLocal) =>
-    `<span class="seg-tag ${isLocal ? 'is-local' : ''}">${isLocal ? L('Local', 'Local') : L('Exterior', 'Foreign')}</span>`;
+  const SRC_OPS = L('SUSEP, SES: SES_ValoresResMovGrupos (quadros 327 e 329) e Quadro 23 dos resseguradores locais.', 'SUSEP, SES: SES_ValoresResMovGrupos (tables 327 and 329) and Table 23 of the local reinsurers.');
+  const REINS_TOP15 = [
+    { key: 'ceded', label: L('Prêmio cedido', 'Ceded premium'), color: (p) => p.gold },
+    { key: 'recovered', label: L('Recuperações', 'Recoveries'), color: (p) => p.emerald },
+    { key: 'cession_result', label: L('Resultado das cessões', 'Cession result'), color: (p) => p.violet },
+  ];
+  const REINS_RATIO = { key: 'recovery_rate_pct', label: L('Recuperado / cedido', 'Recovered / ceded') };
+  const REINS_MEMBERS = [L('resseguradora', 'reinsurer'), L('resseguradoras', 'reinsurers')];
+  const localTag = (isLocal) => `<span class="seg-tag ${isLocal ? 'is-local' : ''}">${isLocal ? L('Local', 'Local') : L('Exterior', 'Foreign')}</span>`;
 
   function cessRows() {
     const d = seg.data;
-    if (!isGroups()) {
-      return d.cessionaires.map((r) => ({ ...r, _id: r.coenti, _name: r.entity_name, _sub: `SUSEP ${r.coenti}` }));
-    }
-    return d.ranking_groups.map((r) => ({
+    const src = isGroups() ? d.ranking_groups : d.cessionaires;
+    return src.map((r) => ({
       ...r,
-      _id: r.group_id,
-      _name: r.group_name,
-      _sub: `${int(r.members)} ${r.members === 1 ? L('cessionária', 'reinsurer') : L('cessionárias', 'reinsurers')}`,
+      cession_result: r.cession_result !== undefined ? r.cession_result : (r.ceded || 0) - (r.recovered || 0) - (r.commission || 0),
+      _id: r.coenti || r.group_id,
+      _name: r.coenti ? r.entity_name : r.group_name,
+      _sub: rowSub(r, REINS_MEMBERS),
+      _share: r.share_pct,
     }));
   }
 
+  function cessionSteps(c) {
+    const comm = num(c.commission, 0) || 0;
+    return [
+      [L('Prêmio cedido', 'Ceded premium'), c.ceded, 'total'],
+      [L('Recuperações de sinistros', 'Claims recovered'), -(num(c.recovered, 0) || 0), 'delta'],
+      [L('Comissão de resseguro', 'Reinsurance commission'), -comm, 'delta'],
+      [L('Resultado das cessões', 'Cession result'), (num(c.ceded, 0) || 0) - (num(c.recovered, 0) || 0) - comm, 'total'],
+    ];
+  }
+
+  function cessionGroup(c) {
+    const base = num(c.ceded, 0) || 0;
+    const shareOf = (v) => (base ? `${pct((Math.abs(num(v, 0)) / base) * 100)} ${L('do cedido', 'of ceded')}` : '');
+    return {
+      title: L('Cessões das seguradoras aos resseguradores', 'Cessions from insurers to reinsurers'),
+      tech: true,
+      boxes: cessionSteps(c).map(([lbl, v], i) => [`C${i + 1}`, lbl, v, i === 0 ? L('somado no ano', 'year to date') : shareOf(v), i === 3 ? 'is-final-net' : '']),
+    };
+  }
+
+  const isNetBasis = () => IA().state.basis === 'net';
+  // DRE do ressegurador local: a mesma ponte (quadros e cascata) da DRE de Seguros
+  function dreGroups(ladder) {
+    if (!ladder || !REP()) return '';
+    return REP().dreStripHtml(ladder, isNetBasis());
+  }
+
   const REINS = {
+    largestMember(groupId) {
+      const m = seg.data.cessionaires.filter((e) => e.group_id === groupId).sort((a, b) => (b.ceded || 0) - (a.ceded || 0))[0];
+      return m ? m.coenti : '';
+    },
     overview: {
       html() {
         const d = seg.data;
         const k = d.kpis;
         const lo = k.local;
+        const conc = concentration(cessRows(), 'ceded');
         const cards = [
-          {
-            label: L('Prêmio cedido em resseguro', 'Premium ceded to reinsurers'),
-            val: money(k.ceded),
-            hl: true,
-            sub: `${deltaPill(k.ceded_yoy_pct, vsPrior)} <span>${int(k.cessionaires_count)} ${L('cessionárias', 'reinsurers')}</span>`,
-            tip: tip(L('Cessões das seguradoras a resseguradores locais, admitidos e eventuais (quadro 51), de janeiro ao mês escolhido.', 'Cessions from insurers to local, admitted and occasional reinsurers (table 51), January to the chosen month.'), SRC_CESS),
-          },
-          {
-            label: L('Recuperações', 'Recoveries'),
-            val: money(k.recovered),
-            sub: `<span>${pct(k.recovery_rate_pct)} ${L('do cedido', 'of ceded')}</span>`,
-            tip: tip(L('Sinistros recuperados dos resseguradores dividido pelo prêmio cedido.', 'Claims recovered from reinsurers divided by ceded premium.'), SRC_CESS),
-          },
-          {
-            label: L('Comissão de resseguro', 'Reinsurance commission'),
-            val: pct(k.commission_rate_pct),
-            sub: `<span>${L('do prêmio cedido', 'of ceded premium')}</span>`,
-            tip: tip(L('Comissão recebida pelas cedentes dividido pelo prêmio cedido.', 'Commission received by cedants divided by ceded premium.'), SRC_CESS),
-          },
-          {
-            label: L('Participação dos locais', 'Local reinsurers share'),
-            val: pct(k.local_share_pct),
+          { label: L('Prêmio cedido em resseguro', 'Premium ceded to reinsurers'), val: money(k.ceded), hl: true,
+            sub: `${deltaPill(k.ceded_yoy_pct, vsPrior)} <span>${int(k.cessionaires_count)} ${L('resseguradoras', 'reinsurers')}</span>`,
+            tip: tip(L('Cessões das seguradoras a resseguradores locais, admitidos e eventuais (quadro 51), de janeiro ao mês escolhido.', 'Cessions from insurers to local, admitted and occasional reinsurers (table 51), January to the chosen month.'), SRC_CESS) },
+          { label: L('Recuperações de sinistros', 'Claims recovered'), val: money(k.recovered),
+            sub: `<span>${ratio(k.recovery_rate_pct)} ${L('do cedido', 'of ceded')}</span>`,
+            tip: tip(L('Sinistros recuperados dos resseguradores dividido pelo prêmio cedido.', 'Claims recovered from reinsurers divided by ceded premium.'), SRC_CESS) },
+          { label: L('Comissão de resseguro', 'Reinsurance commission'), val: money(k.commission),
+            sub: `<span>${pct(k.commission_rate_pct)} ${L('do prêmio cedido', 'of ceded premium')}</span>`,
+            tip: tip(L('Comissão recebida pelas cedentes, somada no ano.', 'Commission received by cedants, year to date.'), SRC_CESS) },
+          { label: L('Participação dos locais', 'Local reinsurers share'), val: pct(k.local_share_pct),
             sub: `<span>${int(lo.reinsurers_count)} ${L('resseguradores locais', 'local reinsurers')}</span>`,
-            tip: tip(L('Parte do prêmio cedido que foi para resseguradores locais.', 'Share of ceded premium placed with local reinsurers.'), SRC_CESS),
-          },
-          {
-            label: L('Prêmio emitido dos locais', 'Local reinsurers written premium'),
-            val: money(lo.issued_premium),
+            tip: tip(L('Parte do prêmio cedido que foi para resseguradores locais.', 'Share of ceded premium placed with local reinsurers.'), SRC_CESS) },
+          { label: L('Prêmio emitido dos locais', 'Local reinsurers written premium'), val: money(lo.issued_premium),
             sub: `${deltaPill(lo.issued_premium_yoy_pct, vsPrior)} <span>${L('Retenção', 'Retention')} ${pct(lo.retention_pct)}</span>`,
-            tip: tip(L('Prêmio emitido pelos resseguradores locais. Retenção = prêmio retido / emitido, depois da retrocessão.', 'Premium written by local reinsurers. Retention = retained / written premium, after retrocession.'), SRC_OPS),
-          },
-          {
-            label: L('Sinistralidade retida dos locais', 'Local reinsurers net loss ratio'),
-            val: pct(lo.retained_loss_ratio_pct),
-            sub: `<span>${L('Bruta', 'Gross')}: ${pct(lo.loss_ratio_pct)}</span>`,
-            tip: tip(L('Sinistros retidos dividido pelo prêmio ganho retido (ganho menos despesa com retrocessão).', 'Net claims divided by net earned premium (earned minus retrocession expense).'), SRC_OPS),
-          },
-          {
-            label: L('Índice combinado dos locais', 'Local reinsurers combined ratio'),
-            val: pct(lo.combined_ratio_pct),
-            sub: `<span>${L('Resultado técnico', 'Technical result')}: ${money(lo.technical_result)}</span>`,
-            tip: tip(L('Prêmio ganho retido menos o resultado técnico depois das despesas administrativas e tributos, dividido pelo prêmio ganho retido.', 'Net earned premium minus the technical result after administrative expenses and taxes, divided by net earned premium.'), SRC_OPS),
-          },
-          {
-            label: L('ROE dos locais', 'Local reinsurers ROE'),
-            val: pct(lo.roe_pct),
-            cls: signCls(lo.roe_pct),
-            sub: `<span>${L('Lucro líquido', 'Net income')}: ${money(lo.net_income)} · ${L('Solvência', 'Solvency')} ${pct((lo.solvency_ratio || 0) * 100, 0)}</span>`,
-            tip: tip(L('Lucro anualizado dividido pelo patrimônio líquido médio. Solvência = PLA / CMR.', 'Annualized net income divided by average equity. Solvency = adjusted equity / minimum required capital.'), 'SUSEP, SES: Quadro 23, Ses_pl_margem.'),
-          },
+            tip: tip(L('Prêmio emitido pelos resseguradores locais. Retenção = prêmio retido / emitido, depois da retrocessão.', 'Premium written by local reinsurers. Retention = retained / written premium, after retrocession.'), SRC_OPS) },
+          { label: L('Sinistralidade retida dos locais', 'Local reinsurers net loss ratio'), val: ratio(lo.retained_loss_ratio_pct),
+            sub: `<span>${L('Bruta', 'Gross')}: ${ratio(lo.loss_ratio_pct)}</span>`,
+            tip: tip(L('Sinistros retidos dividido pelo prêmio ganho retido (ganho menos despesa com retrocessão).', 'Net claims divided by net earned premium (earned minus retrocession expense).'), SRC_OPS) },
+          { label: L('Índice combinado dos locais', 'Local reinsurers combined ratio'), val: ratio(lo.combined_ratio_pct),
+            sub: `<span>${L('Resultado técnico', 'Underwriting result')}: ${money(lo.technical_result)}</span>`,
+            tip: tip(L('Prêmio ganho retido menos o resultado técnico depois das despesas administrativas e tributos, dividido pelo prêmio ganho retido.', 'Net earned premium minus the underwriting result after administrative expenses and taxes, divided by net earned premium.'), SRC_OPS) },
+          { label: L('Concentração', 'Concentration'), val: `Top 5: ${pct(conc.top5)}`,
+            sub: `<span>HHI ${int(conc.hhi)} · ${aggTitle()}</span>`,
+            tip: tip(L('Participação dos 5 maiores no prêmio cedido e soma dos quadrados das participações (HHI).', 'Share of the 5 largest in ceded premium and sum of squared shares (HHI).'), SRC_CESS) },
         ];
+        const metric = REINS_TOP15.find((m) => m.key === seg.top15.reinsurance) || REINS_TOP15[0];
+        const lad = lo.dre_ladder;
+        const strip = `${REP().stepsStripHtml([cessionGroup(k)])}${dreGroups(lad)}`;
         return `<div class="kpi-grid-8">${cards.map(kpiCard).join('')}</div>
+          <section class="panel-card dre-bridge-panel">
+            <div class="panel-head"><div><h2 class="panel-title">${L('Ponte do resseguro', 'Reinsurance bridge')}</h2>
+            <p class="panel-sub">${L(`Cessões do mercado e DRE somada dos ${int(lo.reinsurers_count)} resseguradores locais, acumulado até ${periodLbl()}.`, `Market cessions and the summed income statement of the ${int(lo.reinsurers_count)} local reinsurers, year to date up to ${periodLbl()}.`)}</p></div>
+            <span class="panel-badge">${L('Acumulado no ano', 'Year to date')}</span></div>
+            <div class="dre-overview-layout"><div class="dre-steps-strip">${strip}</div><div id="seg-wf" class="echart-box echart-dre-compact"></div></div>
+          </section>
           <div class="charts-grid-3">
-            ${panel(L('Evolução mensal', 'Monthly trend'), L('Cedido, recuperado e sinistralidade dos locais', 'Ceded, recovered and local loss ratio'), '<div id="seg-chart-a" class="echart-box echart-tall"></div>', L('24 meses', '24 months'))}
-            ${panel(`Top 15 · ${aggTitle()}`, L('Prêmio cedido recebido · roxo local, dourado exterior', 'Ceded premium received · purple local, gold foreign'), '<div id="seg-chart-b" class="echart-box echart-tall"></div>')}
-            ${panel(L('Cedido por grupo de ramo', 'Ceded by line group'), periodLbl(), '<div id="seg-chart-c" class="echart-box echart-tall"></div>')}
+            ${panel(`Top 15 ${nounPlural()} · ${metric.label} ${L('e', 'and')} ${REINS_RATIO.label.toLowerCase()}`, '', '<div id="seg-chart-top" class="echart-box echart-tall"></div>', '', top15Buttons(REINS_TOP15, metric.key))}
+            ${panel(L('Evolução mensal', 'Monthly trend'), L('Prêmio cedido do mês, recuperado / cedido e sinistralidade dos locais (%)', 'Monthly ceded premium, recovered / ceded and local loss ratio (%)'), '<div id="seg-chart-trend" class="echart-box echart-tall"></div>', trendRange(d.monthly_trend))}
+            ${panel(L('Cedido por grupo de ramo', 'Ceded by line group'), periodLbl(), '<div id="seg-chart-mix" class="echart-box echart-tall"></div>')}
           </div>
           ${cessRanking()}`;
       },
       charts() {
         const d = seg.data;
-        const pal = IA().chartPalette();
-        const t = d.monthly_trend;
-        const a = chart('seg-chart-a');
-        if (a) {
-          a.setOption(
-            {
-              ...baseOpt(pal),
-              tooltip: { ...baseOpt(pal).tooltip, formatter: moneyTip },
-              xAxis: axisCat(pal, t.map((r) => monthLbl(r.anomes))),
-              yAxis: [axisMoney(pal), axisPct(pal)],
-              series: [
-                { name: L('Cedido', 'Ceded'), type: 'bar', data: t.map((r) => r.ceded || 0), itemStyle: { color: pal.violet } },
-                { name: L('Recuperado', 'Recovered'), type: 'bar', data: t.map((r) => r.recovered || 0), itemStyle: { color: pal.gold } },
-                { name: L('Sinistralidade dos locais %', 'Local loss ratio %'), type: 'line', yAxisIndex: 1, data: t.map((r) => (r.local_loss_ratio_pct !== null && r.local_loss_ratio_pct >= 0 && r.local_loss_ratio_pct <= 400 ? r.local_loss_ratio_pct : null)), itemStyle: { color: pal.coral }, symbolSize: 4 },
-              ],
-            },
-            true
-          );
-        }
-        hbar('seg-chart-b', cessRows().sort((x, y) => (y.ceded || 0) - (x.ceded || 0)), '_name', 'ceded', (r, p) => (r.is_local ? p.violet : p.gold));
-        hbar('seg-chart-c', d.by_lob_group, 'name', 'ceded', (r, p) => p.violet);
+        const lad = d.kpis.local.dre_ladder;
+        if (lad && REP()) drawBridge('seg-wf', REP().dreLadder(lad, isNetBasis()).map((s) => [s.label, s.value, s.kind === 'final' ? 'total' : s.kind]));
+        const metric = REINS_TOP15.find((m) => m.key === seg.top15.reinsurance) || REINS_TOP15[0];
+        top15Chart('seg-chart-top', cessRows(), metric, REINS_RATIO);
+        trendChart('seg-chart-trend', d.monthly_trend, { label: L('Prêmio cedido', 'Ceded premium'), get: (r) => r.ceded }, [
+          { label: L('Recuperado / cedido %', 'Recovered / ceded %'), get: (r) => (r.ceded > 0 ? (r.recovered / r.ceded) * 100 : null) },
+          { label: L('Sinistralidade dos locais %', 'Local loss ratio %'), get: (r) => r.local_loss_ratio_pct },
+        ]);
+        hbar('seg-chart-mix', d.by_lob_group, (r) => r.name, 'ceded');
       },
     },
-    groups: {
+    lob: {
       html() {
         const d = seg.data;
-        const maxShare = Math.max(...d.by_lob_group.map((r) => IA().num(r.share_pct, 0)), 1);
+        const maxShare = Math.max(...d.by_lob_group.map((r) => num(r.share_pct, 0)), 1);
         const cols = [
+          { key: '_rank', label: '#', sortable: false },
           { key: 'name', label: L('Grupo de ramo', 'Line group'), fmt: (r) => nameCell(r.name), sortVal: (r) => r.code },
-          { key: 'ceded', label: L('Cedido', 'Ceded'), num: true, fmt: (r) => money(r.ceded) },
+          { key: 'ceded', label: L('Prêmio cedido', 'Ceded premium'), num: true, fmt: (r) => money(r.ceded) },
           { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => shareCell(r.share_pct, maxShare) },
           { key: 'ceded_yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (r) => yoy(r.ceded_yoy_pct), cls: (r) => signCls(r.ceded_yoy_pct) },
-          { key: 'recovered', label: L('Recuperado', 'Recovered'), num: true, fmt: (r) => money(r.recovered) },
-          { key: 'recovery_rate_pct', label: L('Recuperado / cedido %', 'Recovered / ceded %'), num: true, fmt: (r) => ratio(r.recovery_rate_pct) },
+          { key: 'recovered', label: L('Recuperações de sinistros', 'Claims recovered'), num: true, fmt: (r) => money(r.recovered) },
+          { key: 'recovery_rate_pct', label: L('Recuperado / cedido %', 'Recovered / ceded %'), num: true, fmt: (r) => ratio(r.recovery_rate_pct), pill: (r) => ratioPill(r.recovery_rate_pct) },
           { key: 'commission_rate_pct', label: L('Comissão / cedido %', 'Commission / ceded %'), num: true, fmt: (r) => pct(r.commission_rate_pct) },
-          { key: 'retro_ceded', label: L('Retrocessão cedida', 'Retroceded'), num: true, fmt: (r) => money(r.retro_ceded) },
+          { key: 'retro_ceded', label: L('Retrocessão cedida', 'Retroceded premium'), num: true, fmt: (r) => money(r.retro_ceded) },
           { key: 'local_issued_premium', label: L('Prêmio emitido dos locais', 'Local reinsurers written premium'), num: true, fmt: (r) => money(r.local_issued_premium) },
-          { key: 'local_loss_ratio_pct', label: L('Sinistralidade dos locais %', 'Local reinsurers loss ratio %'), num: true, fmt: (r) => ratio(r.local_loss_ratio_pct) },
+          { key: 'local_loss_ratio_pct', label: L('Sinistralidade dos locais %', 'Local reinsurers loss ratio %'), num: true, fmt: (r) => ratio(r.local_loss_ratio_pct), pill: (r) => ratioPill(r.local_loss_ratio_pct) },
         ];
-        return `${panel(L('Cedido x recuperado por grupo de ramo', 'Ceded vs recovered by line group'), periodLbl(), '<div id="seg-chart-a" class="echart-box echart-medium"></div>')}
-          ${table('ress-groups', L('Grupos de ramo', 'Line groups'), L('Resseguro (quadro 51), retrocessão (51R) e operação dos resseguradores locais.', 'Reinsurance (table 51), retrocession (51R) and local reinsurers operations.'), cols, d.by_lob_group, { sortKey: 'ceded' })}`;
+        return `<div class="charts-grid-2">
+            ${panel(L('Cedido e recuperado por grupo de ramo', 'Ceded and recovered by line group'), periodLbl(), '<div id="seg-chart-a" class="echart-box echart-medium"></div>')}
+            ${panel(L('Prêmio emitido dos locais por grupo de ramo', 'Local reinsurers written premium by line group'), periodLbl(), '<div id="seg-chart-b" class="echart-box echart-medium"></div>')}
+          </div>
+          ${rankTable('ress-groups', L('Grupos de ramo', 'Line groups'), L('Resseguro (quadro 51), retrocessão (51R) e operação dos resseguradores locais.', 'Reinsurance (table 51), retrocession (51R) and local reinsurers operations.'), cols, d.by_lob_group, { sortKey: 'ceded' })}`;
       },
       charts() {
         const d = seg.data;
         const pal = IA().chartPalette();
-        const rows = d.by_lob_group.slice(0, 14);
+        const rows = d.by_lob_group.slice(0, 12);
         const a = chart('seg-chart-a');
-        if (!a) return;
-        a.setOption(
-          {
-            ...baseOpt(pal),
-            tooltip: { ...baseOpt(pal).tooltip, formatter: moneyTip },
-            xAxis: axisCat(pal, rows.map((r) => IA().cleanText(r.name).replace(/^\d+\s*-\s*/, '')), 30),
-            yAxis: [axisMoney(pal), axisPct(pal)],
-            series: [
-              { name: L('Cedido', 'Ceded'), type: 'bar', data: rows.map((r) => r.ceded), itemStyle: { color: pal.violet }, barMaxWidth: 26 },
-              { name: L('Recuperado', 'Recovered'), type: 'bar', data: rows.map((r) => r.recovered), itemStyle: { color: pal.gold }, barMaxWidth: 26 },
-              { name: L('Recup. / cedido %', 'Recov. / ceded %'), type: 'line', yAxisIndex: 1, data: rows.map((r) => r.recovery_rate_pct), itemStyle: { color: pal.coral }, symbolSize: 5 },
+        if (a) {
+          a.setOption({
+            backgroundColor: 'transparent',
+            tooltip: { ...tooltipBase(pal) },
+            legend: legendBase(pal, [`${L('Prêmio cedido', 'Ceded premium')} (R$ bi)`, `${L('Recuperações de sinistros', 'Claims recovered')} (R$ bi)`, L('Recuperado / cedido %', 'Recovered / ceded %')]),
+            grid: { left: 8, right: 8, top: 46, bottom: 8, containLabel: true },
+            xAxis: { type: 'category', data: rows.map((r) => clean(r.name).replace(/^\d+\s*-\s*/, '')), axisLabel: { color: pal.muted, fontSize: 9, interval: 0, width: 70, overflow: 'break', lineHeight: 11 } },
+            yAxis: [
+              { type: 'value', name: 'R$ bi', axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+              { type: 'value', name: '%', axisLabel: { color: pal.muted, fontSize: 10, formatter: '{value}%' }, splitLine: { show: false } },
             ],
-          },
-          true
-        );
+            series: [
+              { name: `${L('Prêmio cedido', 'Ceded premium')} (R$ bi)`, type: 'bar', barMaxWidth: 22, itemStyle: { color: pal.gold, borderRadius: [3, 3, 0, 0] }, data: rows.map((r) => bi(r.ceded)) },
+              { name: `${L('Recuperações de sinistros', 'Claims recovered')} (R$ bi)`, type: 'bar', barMaxWidth: 22, itemStyle: { color: pal.emerald, borderRadius: [3, 3, 0, 0] }, data: rows.map((r) => bi(r.recovered)) },
+              { name: L('Recuperado / cedido %', 'Recovered / ceded %'), type: 'line', yAxisIndex: 1, symbolSize: 5, itemStyle: { color: pal.cyan }, data: rows.map((r) => { const v = num(r.recovery_rate_pct); return v === null || v < 0 || v > 400 ? null : v; }) },
+            ],
+          }, true);
+        }
+        hbar('seg-chart-b', [...d.by_lob_group].sort((x, y) => (y.local_issued_premium || 0) - (x.local_issued_premium || 0)), (r) => r.name, 'local_issued_premium', (r, p) => p.violet);
       },
     },
     entity: {
-      html() {
+      list() {
         const d = seg.data;
-        const rs = d.reinsurers;
-        if (!rs.length) return `<div class="seg-empty">${L('Sem resseguradores locais no período.', 'No local reinsurers in the period.')}</div>`;
+        const map = new Map();
+        d.cessionaires.forEach((c) => map.set(c.coenti, { coenti: c.coenti, entity_name: c.entity_name, group_name: c.group_name, cess: c, reins: null }));
+        d.reinsurers.forEach((r) => {
+          const e = map.get(r.coenti) || { coenti: r.coenti, entity_name: r.entity_name, group_name: r.group_name, cess: null };
+          e.reins = r;
+          map.set(r.coenti, e);
+        });
+        return [...map.values()].sort((a, b) => ((b.cess && b.cess.ceded) || 0) - ((a.cess && a.cess.ceded) || 0));
+      },
+      html() {
+        const list = REINS.entity.list();
+        if (!list.length) return `<div class="seg-empty">${L('Sem resseguradoras no período.', 'No reinsurers in the period.')}</div>`;
         let sel = seg.selected.reinsurance;
-        if (!rs.some((e) => e.coenti === sel)) sel = rs[0].coenti;
+        if (!list.some((e) => e.coenti === sel)) sel = list[0].coenti;
         seg.selected.reinsurance = sel;
-        const e = rs.find((x) => x.coenti === sel);
-        const maxShare = Math.max(...rs.map((r) => IA().num(r.share_pct, 0)), 1);
-        const opts = rs.map((x) => `<option value="${esc(x.coenti)}" ${x.coenti === sel ? 'selected' : ''}>${esc(x.entity_name)}</option>`).join('');
-        const rankCols = [
-          { key: '_rank', label: '#', sortable: false },
-          { key: 'entity_name', label: L('Ressegurador local', 'Local reinsurer'), fmt: (r) => nameCell(r.entity_name, `SUSEP ${r.coenti}`) },
-          { key: 'issued_premium', label: L('Prêmio emitido', 'Written premium'), num: true, fmt: (r) => money(r.issued_premium) },
-          { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => shareCell(r.share_pct, maxShare) },
-          { key: 'issued_premium_yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (r) => yoy(r.issued_premium_yoy_pct), cls: (r) => signCls(r.issued_premium_yoy_pct) },
-          { key: 'retention_pct', label: L('Retenção %', 'Retention %'), num: true, fmt: (r) => pct(r.retention_pct) },
-          { key: 'loss_ratio_pct', label: L('Sinistralidade bruta %', 'Gross loss ratio %'), num: true, fmt: (r) => ratio(r.loss_ratio_pct) },
-          { key: 'retained_loss_ratio_pct', label: L('Sinistralidade retida %', 'Net loss ratio %'), num: true, fmt: (r) => ratio(r.retained_loss_ratio_pct) },
-          { key: 'combined_ratio_pct', label: L('Índice combinado %', 'Combined ratio %'), num: true, fmt: (r) => ratio(r.combined_ratio_pct) },
-          { key: 'net_income', label: L('Lucro líquido', 'Net income'), num: true, fmt: (r) => money(r.net_income), cls: (r) => signCls(r.net_income) },
-          { key: 'roe_pct', label: 'ROE', num: true, fmt: (r) => pct(r.roe_pct), cls: (r) => signCls(r.roe_pct) },
-          { key: 'solvency_ratio', label: L('Solvência %', 'Solvency %'), num: true, fmt: (r) => pct((r.solvency_ratio || 0) * 100, 0) },
-        ];
+        const e = list.find((x) => x.coenti === sel);
+        const c = e.cess || { ceded: 0, recovered: 0, commission: 0, by_lob_group: [] };
+        const r = e.reins;
         const cards = [
-          { label: L('Prêmio emitido', 'Written premium'), val: money(e.issued_premium), hl: true, sub: `${deltaPill(e.issued_premium_yoy_pct, vsPrior)} <span>${L('Participação', 'Share')} ${pct(e.share_pct, 2)}</span>` },
-          { label: L('Sinistralidade retida', 'Net loss ratio'), val: ratio(e.retained_loss_ratio_pct), sub: `<span>${L('Bruta', 'Gross')}: ${ratio(e.loss_ratio_pct)} · ${L('Retenção', 'Retention')} ${pct(e.retention_pct)}</span>` },
-          { label: L('Índice combinado', 'Combined ratio'), val: ratio(e.combined_ratio_pct), sub: `<span>${L('Resultado técnico', 'Technical result')}: ${money(e.technical_result)}</span>` },
-          { label: 'ROE', val: pct(e.roe_pct), cls: signCls(e.roe_pct), sub: `<span>${L('Lucro líquido', 'Net income')}: ${money(e.net_income)} · ${L('Solvência', 'Solvency')} ${pct((e.solvency_ratio || 0) * 100, 0)}</span>` },
+          { label: L('Prêmio cedido recebido', 'Ceded premium received'), val: money(c.ceded), hl: true, sub: `${deltaPill(c.ceded_yoy_pct, vsPrior)} <span>${L('Participação', 'Share')} ${pct(c.share_pct, 2)}</span>` },
+          { label: L('Recuperações de sinistros', 'Claims recovered'), val: money(c.recovered), sub: `<span>${ratio(c.recovery_rate_pct)} ${L('do cedido', 'of ceded')} · ${L('comissão', 'commission')} ${pct(c.commission_rate_pct)}</span>` },
+          r
+            ? { label: L('Índice combinado', 'Combined ratio'), val: ratio(r.combined_ratio_pct), sub: `<span>${L('Sinistralidade retida', 'Net loss ratio')} ${ratio(r.retained_loss_ratio_pct)} · ${L('Retenção', 'Retention')} ${pct(r.retention_pct)}</span>` }
+            : { label: L('Tipo', 'Type'), val: L('Exterior', 'Foreign'), sub: `<span>${L('Sem DRE na SUSEP', 'No income statement at SUSEP')}</span>` },
+          r
+            ? { label: 'ROE', val: pct(r.roe_pct), cls: signCls(r.roe_pct), sub: `<span>${L('Lucro líquido', 'Net income')}: ${money(r.net_income)} · ${L('Solvência', 'Solvency')} ${pct((r.solvency_ratio || 0) * 100, 0)}</span>` }
+            : { label: L('Resultado das cessões', 'Cession result'), val: money(c.cession_result), sub: `<span>${L('cedido menos recuperações e comissão', 'ceded minus recoveries and commission')}</span>` },
         ];
         const lobCols = [
-          { key: 'name', label: L('Grupo de ramo', 'Line group'), fmt: (r) => nameCell(r.name) },
-          { key: 'issued_premium', label: L('Prêmio emitido', 'Written premium'), num: true, fmt: (r) => money(r.issued_premium) },
-          { key: 'retention_pct', label: L('Retenção %', 'Retention %'), num: true, fmt: (r) => pct(r.retention_pct) },
-          { key: 'earned_premium', label: L('Prêmio ganho', 'Earned premium'), num: true, fmt: (r) => money(r.earned_premium) },
-          { key: 'incurred_claims', label: L('Sinistros ocorridos', 'Incurred claims'), num: true, fmt: (r) => money(r.incurred_claims) },
-          { key: 'loss_ratio_pct', label: L('Sinistralidade bruta %', 'Gross loss ratio %'), num: true, fmt: (r) => ratio(r.loss_ratio_pct) },
-          { key: 'retained_loss_ratio_pct', label: L('Sinistralidade retida %', 'Net loss ratio %'), num: true, fmt: (r) => ratio(r.retained_loss_ratio_pct) },
+          { key: '_rank', label: '#', sortable: false },
+          { key: 'name', label: L('Grupo de ramo', 'Line group'), fmt: (x) => nameCell(x.name), sortVal: (x) => x.code },
+          { key: 'ceded', label: L('Prêmio cedido', 'Ceded premium'), num: true, fmt: (x) => money(x.ceded) },
+          { key: 'recovered', label: L('Recuperações de sinistros', 'Claims recovered'), num: true, fmt: (x) => money(x.recovered) },
+          { key: 'recovery_rate_pct', label: L('Recuperado / cedido %', 'Recovered / ceded %'), num: true, fmt: (x) => ratio(x.recovery_rate_pct), pill: (x) => ratioPill(x.recovery_rate_pct) },
+          { key: 'commission_rate_pct', label: L('Comissão / cedido %', 'Commission / ceded %'), num: true, fmt: (x) => pct(x.commission_rate_pct) },
         ];
-        return `${table('ress-reinsurers', L('Resseguradores locais', 'Local reinsurers'), L('Clique numa linha para ver o detalhe.', 'Click a row for the detail.'), rankCols, rs, { sortKey: 'issued_premium', rowKey: 'coenti' })}
-          <section class="panel-card seg-entity-head">
-            <div class="panel-head"><div><h2 class="panel-title">${esc(e.entity_name)}</h2>
-            <p class="panel-sub">SUSEP ${esc(e.coenti)}${e.group_name && e.group_name !== e.entity_name ? ` · ${esc(e.group_name)}` : ''} · ${esc(periodLbl())}</p></div>
-            <select id="seg-entity-select" class="filter-select seg-entity-select" aria-label="${L('Ressegurador', 'Reinsurer')}">${opts}</select></div>
-          </section>
+        const opsCols = [
+          { key: '_rank', label: '#', sortable: false },
+          { key: 'name', label: L('Grupo de ramo', 'Line group'), fmt: (x) => nameCell(x.name), sortVal: (x) => x.code },
+          { key: 'issued_premium', label: L('Prêmio emitido', 'Written premium'), num: true, fmt: (x) => money(x.issued_premium) },
+          { key: 'retention_pct', label: L('Retenção %', 'Retention %'), num: true, fmt: (x) => pct(x.retention_pct) },
+          { key: 'earned_premium', label: L('Prêmio ganho', 'Earned premium'), num: true, fmt: (x) => money(x.earned_premium) },
+          { key: 'incurred_claims', label: L('Sinistros ocorridos', 'Incurred claims'), num: true, fmt: (x) => money(x.incurred_claims) },
+          { key: 'loss_ratio_pct', label: L('Sinistralidade bruta %', 'Gross loss ratio %'), num: true, fmt: (x) => ratio(x.loss_ratio_pct), pill: (x) => ratioPill(x.loss_ratio_pct) },
+          { key: 'retained_loss_ratio_pct', label: L('Sinistralidade retida %', 'Net loss ratio %'), num: true, fmt: (x) => ratio(x.retained_loss_ratio_pct), pill: (x) => ratioPill(x.retained_loss_ratio_pct) },
+        ];
+        const sub = `SUSEP ${e.coenti}${e.group_name && e.group_name !== e.entity_name ? ` · ${clean(e.group_name)}` : ''} · ${r ? L('Ressegurador local', 'Local reinsurer') : L('Ressegurador do exterior', 'Foreign reinsurer')} · ${periodLbl()}`;
+        const options = list.map((x) => ({ id: x.coenti, label: x.entity_name }));
+        const strip = `${REP().stepsStripHtml([cessionGroup(c)])}${r && r.dre_ladder ? dreGroups(r.dre_ladder) : ''}`;
+        return `${entityHeader(e.entity_name, sub, options, sel, insuranceLink(e.coenti))}
           <div class="kpi-grid-4">${cards.map(kpiCard).join('')}</div>
+          <section class="panel-card dre-bridge-panel">
+            <div class="panel-head"><div><h2 class="panel-title">${L('Ponte do resseguro', 'Reinsurance bridge')}</h2><p class="panel-sub">${esc(clean(e.entity_name))}</p></div>
+            <span class="panel-badge">${L('Acumulado no ano', 'Year to date')}</span></div>
+            <div class="dre-overview-layout"><div class="dre-steps-strip">${strip}</div><div id="seg-wf" class="echart-box echart-dre-compact"></div></div>
+          </section>
           <div class="charts-grid-2">
-            ${panel(L('Histórico mensal', 'Monthly history'), L('Prêmio emitido e sinistralidade bruta', 'Written premium and gross loss ratio'), '<div id="seg-chart-a" class="echart-box echart-medium"></div>', L('24 meses', '24 months'))}
-            ${panel(L('Carteira por grupo de ramo', 'Portfolio by line group'), periodLbl(), '<div id="seg-chart-b" class="echart-box echart-medium"></div>')}
+            ${panel(L('Histórico mensal', 'Monthly history'), L('Prêmio cedido recebido no mês e recuperado / cedido (%)', 'Monthly ceded premium received and recovered / ceded (%)'), '<div id="seg-chart-a" class="echart-box echart-medium"></div>', L('24 meses', '24 months'))}
+            ${panel(L('Carteira por grupo de ramo', 'Portfolio by line group'), L('Prêmio cedido recebido', 'Ceded premium received'), '<div id="seg-chart-b" class="echart-box echart-medium"></div>')}
           </div>
-          ${table('ress-entity-lob', L('Carteira por grupo de ramo', 'Portfolio by line group'), periodLbl(), lobCols, e.by_lob_group || [], { sortKey: 'issued_premium' })}`;
+          ${rankTable('ress-entity-lob', L('Cessões recebidas por grupo de ramo', 'Cessions received by line group'), periodLbl(), lobCols, c.by_lob_group || [], { sortKey: 'ceded' })}
+          ${r ? rankTable('ress-entity-ops', L('Operação do ressegurador local por grupo de ramo', 'Local reinsurer operations by line group'), periodLbl(), opsCols, r.by_lob_group || [], { sortKey: 'issued_premium' }) : ''}`;
       },
       charts() {
         const d = seg.data;
-        const pal = IA().chartPalette();
-        const e = d.reinsurers.find((x) => x.coenti === seg.selected.reinsurance);
-        const s = d.entity_monthly[seg.selected.reinsurance] || [];
-        const a = chart('seg-chart-a');
-        if (a) {
-          a.setOption(
-            {
-              ...baseOpt(pal),
-              tooltip: { ...baseOpt(pal).tooltip, formatter: moneyTip },
-              xAxis: axisCat(pal, s.map((r) => monthLbl(r[0]))),
-              yAxis: [axisMoney(pal), axisPct(pal)],
-              series: [
-                { name: L('Prêmio emitido', 'Written premium'), type: 'bar', data: s.map((r) => r[1]), itemStyle: { color: pal.violet } },
-                { name: L('Sinistralidade bruta %', 'Gross loss ratio %'), type: 'line', yAxisIndex: 1, data: s.map((r) => (r[2] !== null && r[2] >= 0 && r[2] <= 400 ? r[2] : null)), itemStyle: { color: pal.coral }, symbolSize: 4 },
-              ],
-            },
-            true
-          );
-        }
-        if (e) hbar('seg-chart-b', e.by_lob_group || [], 'name', 'issued_premium');
+        const e = REINS.entity.list().find((x) => x.coenti === seg.selected.reinsurance);
+        if (!e) return;
+        const c = e.cess || { ceded: 0, recovered: 0, commission: 0, by_lob_group: [] };
+        const steps = e.reins && e.reins.dre_ladder
+          ? REP().dreLadder(e.reins.dre_ladder, isNetBasis()).map((s) => [s.label, s.value, s.kind === 'final' ? 'total' : s.kind])
+          : cessionSteps(c);
+        drawBridge('seg-wf', steps);
+        const s = (d.cessionaire_monthly[e.coenti] || []).map((x) => ({ anomes: x[0], ceded: x[1], recovered: x[2] }));
+        trendChart('seg-chart-a', s, { label: L('Prêmio cedido', 'Ceded premium'), get: (x) => x.ceded }, [
+          { label: L('Recuperado / cedido %', 'Recovered / ceded %'), get: (x) => (x.ceded > 0 ? (x.recovered / x.ceded) * 100 : null) },
+        ]);
+        hbar('seg-chart-b', c.by_lob_group || [], (x) => x.name, 'ceded');
+      },
+    },
+    validations: {
+      html() {
+        const d = seg.data;
+        const k = d.kpis;
+        const sum = (rows, key) => rows.reduce((a, r) => a + (num(r[key], 0) || 0), 0);
+        const checks = [
+          [L('Prêmio cedido: soma dos grupos de ramo', 'Ceded premium: sum of line groups'), sum(d.by_lob_group, 'ceded'), k.ceded],
+          [L('Prêmio cedido: soma das resseguradoras', 'Ceded premium: sum of reinsurers'), sum(d.cessionaires, 'ceded'), k.ceded],
+          [L('Recuperações: soma das resseguradoras', 'Recoveries: sum of reinsurers'), sum(d.cessionaires, 'recovered'), k.recovered],
+          [L('Prêmio emitido dos locais: soma das companhias', 'Local written premium: sum of companies'), sum(d.reinsurers, 'issued_premium'), k.local.issued_premium],
+          [L('Resultado das cessões: cedido menos recuperações e comissão', 'Cession result: ceded minus recoveries and commission'), (k.ceded || 0) - (k.recovered || 0) - (k.commission || 0), k.cession_result],
+        ];
+        return validationsHtml(d.susep_reconciliation, checks, L('O Painel de Inteligência da SUSEP não tem aba de resseguro. A referência vem do Boletim SUSEP e ainda não foi cadastrada para esta competência.', 'The SUSEP Intelligence Panel has no reinsurance tab. The reference comes from the SUSEP Bulletin and is not yet registered for this period.'));
       },
     },
     report: {
@@ -937,48 +1226,80 @@
         const g0 = d.by_lob_group[0];
         const best = [...d.reinsurers].filter((r) => r.issued_premium > 0).sort((a, b) => (b.issued_premium || 0) - (a.issued_premium || 0))[0];
         const bullets = [
-          L(
-            `Prêmio cedido em resseguro de ${money(k.ceded)} (${yoy(k.ceded_yoy_pct)} ${vsPrior}), com ${pct(k.recovery_rate_pct)} recuperados em sinistros.`,
-            `Premium ceded of ${money(k.ceded)} (${yoy(k.ceded_yoy_pct)} ${vsPrior}), with ${pct(k.recovery_rate_pct)} recovered in claims.`
-          ),
-          L(
-            `Resseguradores locais ficaram com ${pct(k.local_share_pct)} do cedido.`,
-            `Local reinsurers took ${pct(k.local_share_pct)} of ceded premium.`
-          ),
-          g0 ? L(`Grupo de ramo com mais cessão: ${IA().cleanText(g0.name)}, com ${pct(g0.share_pct)}.`, `Largest ceded line group: ${IA().cleanText(g0.name)}, with ${pct(g0.share_pct)}.`) : '',
-          L(
-            `Locais: prêmio emitido de ${money(lo.issued_premium)}, sinistralidade retida de ${pct(lo.retained_loss_ratio_pct)}, índice combinado de ${pct(lo.combined_ratio_pct)} e ROE de ${pct(lo.roe_pct)}.`,
-            `Local reinsurers: written premium of ${money(lo.issued_premium)}, net loss ratio of ${pct(lo.retained_loss_ratio_pct)}, combined ratio of ${pct(lo.combined_ratio_pct)} and ROE of ${pct(lo.roe_pct)}.`
-          ),
-          best ? L(`Maior ressegurador local: ${IA().cleanText(best.entity_name)}, com ${pct(best.share_pct)} do prêmio dos locais.`, `Largest local reinsurer: ${IA().cleanText(best.entity_name)}, with ${pct(best.share_pct)} of local premium.`) : '',
+          L(`Prêmio cedido em resseguro de ${money(k.ceded)} (${yoy(k.ceded_yoy_pct)} ${vsPrior}), com ${pct(k.recovery_rate_pct)} recuperados em sinistros.`,
+            `Premium ceded of ${money(k.ceded)} (${yoy(k.ceded_yoy_pct)} ${vsPrior}), with ${pct(k.recovery_rate_pct)} recovered in claims.`),
+          L(`Resseguradores locais ficaram com ${pct(k.local_share_pct)} do cedido.`, `Local reinsurers took ${pct(k.local_share_pct)} of ceded premium.`),
+          g0 ? L(`Grupo de ramo com mais cessão: ${clean(g0.name)}, com ${pct(g0.share_pct)}.`, `Largest ceded line group: ${clean(g0.name)}, with ${pct(g0.share_pct)}.`) : '',
+          L(`Locais: prêmio emitido de ${money(lo.issued_premium)}, sinistralidade retida de ${pct(lo.retained_loss_ratio_pct)}, índice combinado de ${pct(lo.combined_ratio_pct)} e ROE de ${pct(lo.roe_pct)}.`,
+            `Local reinsurers: written premium of ${money(lo.issued_premium)}, net loss ratio of ${pct(lo.retained_loss_ratio_pct)}, combined ratio of ${pct(lo.combined_ratio_pct)} and ROE of ${pct(lo.roe_pct)}.`),
+          best ? L(`Maior ressegurador local: ${clean(best.entity_name)}, com ${pct(best.share_pct)} do prêmio dos locais.`, `Largest local reinsurer: ${clean(best.entity_name)}, with ${pct(best.share_pct)} of local premium.`) : '',
         ].filter(Boolean);
-        return summaryHtml(L('Resseguro', 'Reinsurance'), bullets, cessRanking('ress-summary-ranking'));
+        const strip = `${REP().stepsStripHtml([cessionGroup(k)])}${dreGroups(lo.dre_ladder)}`;
+        const sections = [
+          { id: 'segrep-rank', title: 'Ranking', html: cessRanking('ress-summary-ranking') },
+          { id: 'segrep-kpis', title: L('Indicadores', 'Indicators'), html: REINS.overview.html().split('<section class="panel-card dre-bridge-panel">')[0] },
+          { id: 'segrep-trend', title: L('Tendência mensal', 'Monthly trend'), badge: trendRange(d.monthly_trend), html: '<div id="seg-chart-rep-trend" class="echart-box echart-tall"></div>' },
+          { id: 'segrep-bridge', title: L('Ponte do resseguro', 'Reinsurance bridge'), html: `<div class="dre-overview-layout"><div class="dre-steps-strip">${strip}</div><div id="seg-wf-rep" class="echart-box echart-dre-compact"></div></div>` },
+          { id: 'segrep-lob', title: L('Por grupo de ramo', 'By line group'), html: REINS.lob.html().split('<section class="table-card">').slice(1, 2).map((x) => `<section class="table-card">${x}`).join('') },
+          { id: 'segrep-locals', title: L('Resseguradores locais', 'Local reinsurers'), html: localsRanking() },
+          { id: 'segrep-valid', title: L('Validação', 'Validation'), html: reconciliationHtml(d.susep_reconciliation, L('Sem referência da SUSEP para esta competência.', 'No SUSEP reference for this period.')) },
+        ];
+        return summaryShell(L('Resseguro', 'Reinsurance'), bullets, sections);
+      },
+      charts() {
+        const d = seg.data;
+        trendChart('seg-chart-rep-trend', d.monthly_trend, { label: L('Prêmio cedido', 'Ceded premium'), get: (r) => r.ceded }, [
+          { label: L('Recuperado / cedido %', 'Recovered / ceded %'), get: (r) => (r.ceded > 0 ? (r.recovered / r.ceded) * 100 : null) },
+          { label: L('Sinistralidade dos locais %', 'Local loss ratio %'), get: (r) => r.local_loss_ratio_pct },
+        ]);
+        const lad = d.kpis.local.dre_ladder;
+        if (lad) drawBridge('seg-wf-rep', REP().dreLadder(lad, isNetBasis()).map((s) => [s.label, s.value, s.kind === 'final' ? 'total' : s.kind]));
       },
     },
   };
 
   function cessRanking(id = 'ress-ranking') {
     const rows = cessRows();
-    const maxShare = Math.max(...rows.map((r) => IA().num(r.share_pct, 0)), 1);
+    const maxShare = Math.max(...rows.map((r) => num(r.share_pct, 0)), 1);
     const cols = [
       { key: '_rank', label: '#', sortable: false },
-      { key: '_name', label: isGroups() ? L('Grupo', 'Group') : L('Companhia', 'Company'), fmt: (r) => nameCell(r._name, r._sub), sortVal: (r) => r._name },
-      { key: 'is_local', label: L('Tipo', 'Type'), fmt: (r) => localTag(r.is_local), sortVal: (r) => (r.is_local ? 1 : 0) },
-      { key: 'ceded', label: L('Cedido', 'Ceded'), num: true, fmt: (r) => money(r.ceded) },
+      { key: '_name', label: isGroups() ? L('Grupo', 'Group') : L('Companhia', 'Company'), fmt: (r) => nameCell(r._name, r._sub), sortVal: (r) => clean(r._name) },
+      { key: 'ceded', label: L('Prêmio cedido', 'Ceded premium'), num: true, fmt: (r) => money(r.ceded) },
       { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => shareCell(r.share_pct, maxShare) },
       { key: 'ceded_yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (r) => yoy(r.ceded_yoy_pct), cls: (r) => signCls(r.ceded_yoy_pct) },
-      { key: 'recovered', label: L('Recuperado', 'Recovered'), num: true, fmt: (r) => money(r.recovered) },
-      { key: 'recovery_rate_pct', label: L('Recuperado / cedido %', 'Recovered / ceded %'), num: true, fmt: (r) => ratio(r.recovery_rate_pct) },
+      { key: 'is_local', label: L('Tipo', 'Type'), fmt: (r) => localTag(r.is_local), sortVal: (r) => (r.is_local ? 1 : 0) },
+      { key: 'recovered', label: L('Recuperações de sinistros', 'Claims recovered'), num: true, fmt: (r) => money(r.recovered) },
+      { key: 'recovery_rate_pct', label: L('Recuperado / cedido %', 'Recovered / ceded %'), num: true, fmt: (r) => ratio(r.recovery_rate_pct), pill: (r) => ratioPill(r.recovery_rate_pct) },
       { key: 'commission_rate_pct', label: L('Comissão / cedido %', 'Commission / ceded %'), num: true, fmt: (r) => pct(r.commission_rate_pct) },
+      { key: 'cession_result', label: L('Resultado das cessões', 'Cession result'), num: true, fmt: (r) => money(r.cession_result), cls: (r) => signCls(r.cession_result) },
     ];
-    return table(
-      id,
-      `${L('Ranking de', 'Ranking of')} ${isGroups() ? aggTitle() : L('cessionárias', 'reinsurers')}`,
-      L('Resseguradores que receberam as cessões das seguradoras.', 'Reinsurers that received the insurers cessions.'),
-      cols,
-      rows,
-      { sortKey: 'ceded', limit: 15, rowKey: isGroups() ? null : '_id' }
-    );
+    return rankTable(id, `${L('Ranking de', 'Ranking of')} ${isGroups() ? aggTitle() : L('resseguradoras', 'reinsurers')}`, L('Clique numa linha para ver todos os dados da companhia.', 'Click a row to see all the company data.'), cols, rows, {
+      sortKey: 'ceded',
+      limit: 15,
+      rowKey: (r) => r._id,
+    });
+  }
+
+  function localsRanking() {
+    const rs = seg.data.reinsurers;
+    const maxShare = Math.max(...rs.map((r) => num(r.share_pct, 0)), 1);
+    const cols = [
+      { key: '_rank', label: '#', sortable: false },
+      { key: 'entity_name', label: L('Companhia', 'Company'), fmt: (r) => nameCell(r.entity_name, `SUSEP ${r.coenti}`), sortVal: (r) => clean(r.entity_name) },
+      { key: 'issued_premium', label: L('Prêmio emitido', 'Written premium'), num: true, fmt: (r) => money(r.issued_premium) },
+      { key: 'share_pct', label: L('Participação %', 'Share %'), num: true, fmt: (r) => shareCell(r.share_pct, maxShare) },
+      { key: 'issued_premium_yoy_pct', label: L('Variação anual %', 'Year-on-year change %'), num: true, fmt: (r) => yoy(r.issued_premium_yoy_pct), cls: (r) => signCls(r.issued_premium_yoy_pct) },
+      { key: 'retention_pct', label: L('Retenção %', 'Retention %'), num: true, fmt: (r) => pct(r.retention_pct) },
+      { key: 'retained_loss_ratio_pct', label: L('Sinistralidade retida %', 'Net loss ratio %'), num: true, fmt: (r) => ratio(r.retained_loss_ratio_pct), pill: (r) => ratioPill(r.retained_loss_ratio_pct) },
+      { key: 'combined_ratio_pct', label: L('Índice combinado operacional %', 'Operating combined ratio %'), num: true, fmt: (r) => ratio(r.combined_ratio_pct), pill: (r) => combinedPill(r.combined_ratio_pct) },
+      { key: 'net_income', label: L('Lucro líquido', 'Net income'), num: true, fmt: (r) => money(r.net_income), cls: (r) => signCls(r.net_income) },
+      { key: 'roe_pct', label: 'ROE', num: true, fmt: (r) => pct(r.roe_pct), cls: (r) => signCls(r.roe_pct) },
+      { key: 'solvency_ratio', label: L('Solvência %', 'Solvency %'), num: true, fmt: (r) => pct((r.solvency_ratio || 0) * 100, 0) },
+    ];
+    return rankTable('ress-locals', L('Ranking de resseguradores locais', 'Ranking of local reinsurers'), L('Clique numa linha para ver todos os dados da companhia.', 'Click a row to see all the company data.'), cols, rs, {
+      sortKey: 'issued_premium',
+      rowKey: (r) => r.coenti,
+    });
   }
 
   // ------------------------------------------------------------------ switching
@@ -1004,15 +1325,21 @@
     const ws = workspace();
     if (main) main.hidden = !isIns;
     if (ws) ws.hidden = isIns;
-    // Insurance-only controls
+    // Filtros só de Seguros
     ['filter-macro-lob', 'filter-coramo', 'filter-search'].forEach((id) => {
       const el = document.getElementById(id);
       const field = el && el.closest('.filter-field');
       if (field) field.hidden = !isIns;
     });
+    // Bruto e retido valem para Seguros e para a DRE dos resseguradores locais
     const basis = document.querySelector('.basis-switcher');
-    if (basis) basis.hidden = !isIns;
+    if (basis) basis.hidden = seg.segment === 'pension';
   }
+
+  const normTab = (t) => {
+    const x = TAB_ALIASES[t] || t;
+    return TABS.some((tb) => tb[0] === x) ? x : 'overview';
+  };
 
   async function switchSegment(next, opts = {}) {
     if (!SEGMENTS[next]) next = 'insurance';
@@ -1024,11 +1351,12 @@
       /* no storage */
     }
     if (changed) {
-      seg.tab = opts.tab && SEGMENTS[next].tabs && SEGMENTS[next].tabs.some((t) => t[0] === opts.tab) ? opts.tab : 'overview';
+      seg.tab = opts.tab ? normTab(opts.tab) : 'overview';
       seg.data = null;
       seg.loadedKey = '';
-      seg.showAll = false;
+      seg.showAll = {};
     }
+    if (opts.coenti) seg.selected[next] = opts.coenti;
     applySegmentChrome();
     writeHash();
     if (next === 'insurance') {
@@ -1051,7 +1379,6 @@
         const tabBtn = ev.target.closest('[data-seg-tab]');
         if (tabBtn) {
           seg.tab = tabBtn.getAttribute('data-seg-tab');
-          seg.showAll = false;
           ws.querySelectorAll('[data-seg-tab]').forEach((b) => {
             const on = b === tabBtn;
             b.classList.toggle('is-active', on);
@@ -1062,7 +1389,7 @@
           return;
         }
         const th = ev.target.closest('[data-sort-table]');
-        if (th && th.classList.contains('sortable')) {
+        if (th) {
           const id = th.getAttribute('data-sort-table');
           const key = th.getAttribute('data-sort-key');
           const st = seg.sort[id] || {};
@@ -1070,8 +1397,10 @@
           renderTab();
           return;
         }
-        if (ev.target.closest('[data-seg-showall]')) {
-          seg.showAll = !seg.showAll;
+        const more = ev.target.closest('[data-seg-showall]');
+        if (more) {
+          const id = more.getAttribute('data-seg-showall');
+          seg.showAll[id] = !seg.showAll[id];
           renderTab();
           return;
         }
@@ -1080,16 +1409,35 @@
           exportCsv(csvBtn.getAttribute('data-seg-csv'));
           return;
         }
+        const t15 = ev.target.closest('[data-seg-top15]');
+        if (t15) {
+          seg.top15[seg.segment] = t15.getAttribute('data-seg-top15');
+          renderTab();
+          return;
+        }
+        const jump = ev.target.closest('[data-seg-jump]');
+        if (jump) {
+          ev.preventDefault();
+          const el = document.getElementById(jump.getAttribute('data-seg-jump'));
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        if (ev.target.closest('[data-seg-print]')) {
+          window.print();
+          return;
+        }
+        const goIns = ev.target.closest('[data-seg-goto-insurance]');
+        if (goIns) {
+          const co = goIns.getAttribute('data-seg-goto-insurance');
+          switchSegment('insurance').then(() => IA().selectEntity(co));
+          return;
+        }
         const row = ev.target.closest('[data-row-select]');
         if (row) {
-          seg.selected[seg.segment] = row.getAttribute('data-row-select');
-          if (seg.tab !== 'entity') {
-            seg.tab = 'entity';
-            renderShell();
-            writeHash();
-          }
-          renderTab();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          const id = row.getAttribute('data-row-select');
+          const src = seg.segment === 'pension' ? pensionRows() : cessRows();
+          const r = src.find((x) => x._id === id) || { coenti: id };
+          openRow(r);
         }
       });
       ws.addEventListener('change', (ev) => {
@@ -1104,6 +1452,12 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', () => setTimeout(refresh, 0));
     });
+    // Bruto e retido: a DRE dos resseguradores locais muda de base
+    document.querySelectorAll('[data-basis]').forEach((b) =>
+      b.addEventListener('click', () => setTimeout(() => {
+        if (seg.segment === 'reinsurance') renderTab();
+      }, 0))
+    );
 
     // Theme changes re-colour the charts
     new MutationObserver(() => setTimeout(redrawCharts, 30)).observe(document.documentElement, {
@@ -1118,13 +1472,22 @@
     if (!spec) return;
     const cols = spec.cols.filter((c) => c.key !== '_rank');
     const val = (r, c) => {
-      if (c.key === '_name') return r._name;
+      if (c.key === '_name') return clean(r._name);
       const v = r[c.key];
       return v === null || v === undefined ? '' : v;
     };
     const lines = [cols.map((c) => `"${String(c.label).replace(/"/g, '""')}"`).join(';')];
-    spec.rows.forEach((r) => lines.push(cols.map((c) => `"${String(val(r, c)).replace(/"/g, '""')}"`).join(';')));
-    const blob = new Blob([`﻿${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    spec.rows.forEach((r) =>
+      lines.push(
+        cols
+          .map((c) => {
+            const v = val(r, c);
+            return typeof v === 'number' ? String(v).replace('.', ',') : `"${String(v).replace(/"/g, '""')}"`;
+          })
+          .join(';')
+      )
+    );
+    const blob = new Blob([`﻿${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `${id}_${(seg.data && seg.data.period) || ''}.csv`;
@@ -1151,7 +1514,7 @@
       tab = hm[2] || '';
     }
     if (saved !== 'insurance') {
-      // wait for app.js to load the metadata (period list) first
+      // espera o app.js carregar os metadados (lista de competências)
       const wait = setInterval(() => {
         if (IA() && IA().state && IA().state.meta) {
           clearInterval(wait);
@@ -1164,18 +1527,19 @@
     }
   }
 
-  // A link or a typed address that only changes the hash does not reload the page
+  // Um link ou endereço digitado que só muda o hash não recarrega a página
   window.addEventListener('hashchange', () => {
     const hm = window.location.hash.match(/^#(previdencia|resseguro)(?:\/(\w+))?/);
     if (!hm) return;
     const next = hm[1] === 'previdencia' ? 'pension' : 'reinsurance';
-    if (next === seg.segment && (!hm[2] || hm[2] === seg.tab)) return;
-    if (next === seg.segment && hm[2]) {
-      const btn = document.querySelector(`[data-seg-tab="${hm[2]}"]`);
+    const tab = hm[2] ? normTab(hm[2]) : '';
+    if (next === seg.segment && (!tab || tab === seg.tab)) return;
+    if (next === seg.segment && tab) {
+      const btn = document.querySelector(`[data-seg-tab="${tab}"]`);
       if (btn) btn.click();
       return;
     }
-    switchSegment(next, { tab: hm[2] || '' });
+    switchSegment(next, { tab });
   });
 
   window.IASegments = { switchSegment, state: seg, refresh };

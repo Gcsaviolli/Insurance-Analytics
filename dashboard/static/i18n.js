@@ -150,6 +150,8 @@
     'Receitas operacionais': 'Operating revenue',
     'DRE do mercado': 'Market income statement',
     'Acumulado no ano': 'Year to date',
+    'DRE da companhia': 'Company income statement',
+    'DRE da companhia comparada': 'Compared company income statement',
     'Prêmio': 'Premium',
     'Margem': 'Margin',
     'Lucro': 'Profit',

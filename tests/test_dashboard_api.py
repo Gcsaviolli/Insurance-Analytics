@@ -237,6 +237,12 @@ def test_api_entity_head_to_head_compare_and_roi_card(live_api: str) -> None:
     assert cmp_ent["roi_card"]["roi_annualized_pct"] is not None
     assert cmp_ent["dre_ladder"]["dre_technical_result"] is not None
 
+    # Ponte da DRE na Entity Analytics: a abertura do técnico (Quadro 23) vem para as duas companhias
+    for lad in (data["dre_ladder"], cmp_ent["dre_ladder"]):
+        for key in ("q23_seg_issued_premium", "q23_seg_earned_premium", "q23_seg_claims", "q23_seg_acquisition"):
+            assert key in lad
+        assert lad["dre_net_income"] is not None
+
     with pytest.raises(urllib.error.HTTPError) as exc_info:
         _get_json(live_api, "/api/entity?coenti=99998&period=2025-12")
     assert exc_info.value.code == 404

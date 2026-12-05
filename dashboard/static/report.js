@@ -578,16 +578,21 @@
   }
 
   // DRE waterfall used by the Report (section 03) and by the Overview bridge panel
-  function drawDreWaterfall(domId) {
+  function drawDreWaterfall(domId, kk) {
     const ia = IA();
-    const ov = ia.state.overview;
-    if (!ov) return;
+    const k = kk || (ia.state.overview && ia.state.overview.kpis);
+    if (!k || k.dre_scope_applicable === false) return;
+    drawStepsWaterfall(domId, dreWaterfallSteps(k, ia.state.basis === 'net'));
+  }
+
+  // Cascata genérica: [rótulo, valor, 'total' | 'delta']. A mesma usada na DRE do mercado,
+  // na DRE da companhia e nas pontes da previdência e do resseguro.
+  function drawStepsWaterfall(domId, steps, getChart) {
+    const ia = IA();
     const pal = ia.chartPalette();
     const axisLabel = { color: pal.muted, fontFamily: 'JetBrains Mono' };
-    const dre = ia.getOrInitChart(domId);
-    if (dre && ov.kpis && ov.kpis.dre_scope_applicable !== false) {
-      const k = ov.kpis;
-      const steps = dreWaterfallSteps(k, ia.state.basis === 'net');
+    const dre = getChart ? getChart(domId) : ia.getOrInitChart(domId);
+    if (dre && steps && steps.length) {
       let run = 0;
       const base = [];
       const pos = [];
@@ -741,11 +746,28 @@
       return;
     }
     const isNet = ia.state.basis === 'net';
-    const open = technicalOpening(k, isNet);
-    const box = ([num, label, val, sub, cls]) => `<div class="dre-step-box ${cls}">
+    strip.innerHTML = dreStripHtml(k, isNet);
+    const sub = document.getElementById('overview-dre-sub');
+    if (sub) sub.textContent = `Soma das DREs de ${ia.fmtInt(k.cias_count)} seguradoras do mercado de seguros de danos e pessoas, acumulado até ${ia.currentPeriodLabel()}. Mesmo escopo do Painel de Inteligência da SUSEP.`;
+    drawDreWaterfall('chart-overview-dre-waterfall');
+  }
+
+  const stepBox = ([num, label, val, sub, cls]) => `<div class="dre-step-box ${cls || ''}">
       <span class="dre-step-num">${num} · <span>${esc(label)}</span></span>
-      <strong class="dre-step-val">${money(val)}</strong>
-      <span class="dre-step-sub">${esc(sub)}</span></div>`;
+      <strong class="dre-step-val">${typeof val === 'string' ? esc(val) : money(val)}</strong>
+      <span class="dre-step-sub">${esc(sub || '')}</span></div>`;
+
+  // Quadros da ponte: [{ title, tech, boxes: [[num, rótulo, valor, sub, classe]] }]
+  function stepsStripHtml(groups) {
+    return groups
+      .filter((g) => g.boxes && g.boxes.length)
+      .map((g) => `<div class="dre-steps-group"><span class="dre-steps-group-title">${esc(g.title)}</span><div class="dre-steps-row ${g.tech ? 'is-tech' : ''}">${g.boxes.map(stepBox).join('')}</div></div>`)
+      .join('');
+  }
+
+  // Quadros da DRE (abertura do técnico e do técnico ao lucro): mercado, companhia e resseguradores
+  function dreStripHtml(k, isNet) {
+    const open = technicalOpening(k, isNet);
     const earnedBase = open ? open[0][1] : null;
     const shareOf = (v) => (earnedBase ? `${pct((Math.abs(n(v) || 0) / Math.abs(earnedBase)) * 100)} do prêmio ganho` : '');
     const ladderAll = dreLadder(k, isNet);
@@ -763,11 +785,10 @@
       .filter((s) => !s.tech && (open ? s.key !== 'technical' : true))
       .map((s) => ['', s.label, s.value, subOf[s.key] || '', s.kind === 'final' ? 'is-final-net' : '']);
     const ladder = ladderRaw.map((b, i) => [String(i + 1).padStart(2, '0'), ...b.slice(1)]);
-    strip.innerHTML = `${techBoxes.length ? `<div class="dre-steps-group"><span class="dre-steps-group-title">Abertura do resultado técnico · ${isNet ? 'retido' : 'bruto'}</span><div class="dre-steps-row is-tech">${techBoxes.map(box).join('')}</div></div>` : ''}
-      <div class="dre-steps-group"><span class="dre-steps-group-title">Do resultado técnico ao lucro</span><div class="dre-steps-row">${ladder.map(box).join('')}</div></div>`;
-    const sub = document.getElementById('overview-dre-sub');
-    if (sub) sub.textContent = `Soma das DREs de ${ia.fmtInt(k.cias_count)} seguradoras do mercado de seguros de danos e pessoas, acumulado até ${ia.currentPeriodLabel()}. Mesmo escopo do Painel de Inteligência da SUSEP.`;
-    drawDreWaterfall('chart-overview-dre-waterfall');
+    return stepsStripHtml([
+      { title: `Abertura do resultado técnico · ${isNet ? 'retido' : 'bruto'}`, tech: true, boxes: techBoxes },
+      { title: 'Do resultado técnico ao lucro', boxes: ladder },
+    ]);
   }
 
   // LoB tab: the 3-column card (gross, reinsurance effect, retained) for the current filter
@@ -838,8 +859,31 @@
   }
 
   // Entity Analytics: return card and reinsurance card for the chosen company
+  // Entity Analytics: a mesma ponte da DRE do Overview, para a companhia e para a comparada
+  function renderEntityDreBridge(d) {
+    const ia = IA();
+    const isNet = ia.state.basis === 'net';
+    const one = (data, stripId, chartId, titleId, panelId) => {
+      const panel = document.getElementById(panelId);
+      const strip = document.getElementById(stripId);
+      if (!panel || !strip) return;
+      const lad = data && data.dre_ladder;
+      const has = lad && lad.dre_net_income !== null && lad.dre_net_income !== undefined;
+      panel.hidden = !has;
+      if (!has) return;
+      const k = { ...lad, roi_annualized_pct: data.roi_card ? data.roi_card.roi_annualized_pct : null };
+      const title = document.getElementById(titleId);
+      if (title) title.textContent = data.profile ? ia.cleanText(data.profile.entity_name) : '';
+      strip.innerHTML = dreStripHtml(k, isNet);
+      requestAnimationFrame(() => drawDreWaterfall(chartId, k));
+    };
+    one(d, 'entity-dre-steps', 'chart-entity-dre-waterfall', 'entity-dre-bridge-title', 'entity-dre-bridge-panel');
+    one(d && d.compare_entity, 'entity-dre-steps-cmp', 'chart-entity-dre-waterfall-cmp', 'entity-dre-bridge-title-cmp', 'entity-dre-bridge-panel-cmp');
+  }
+
   function renderEntityPanels(d) {
     const ia = IA();
+    renderEntityDreBridge(d);
     const reins = document.getElementById('entity-reins-bridge-container');
     if (reins) {
       reins.className = 'three-col-bridge-grid';
@@ -873,5 +917,8 @@
       <div class="kpi-head"><span class="kpi-label">${esc(l)}</span></div><strong class="kpi-val">${esc(v)}</strong><div class="kpi-sub">${esc(s2)}</div></article>`).join('')}</div>`;
   }
 
-  window.IAReport = { render, renderCharts, renderOverviewDre, renderLobBridge, renderEntityPanels, periodFromHash };
+  window.IAReport = {
+    render, renderCharts, renderOverviewDre, renderLobBridge, renderEntityPanels, periodFromHash,
+    dreStripHtml, stepsStripHtml, drawStepsWaterfall, drawDreWaterfall, dreLadder, technicalOpening,
+  };
 })();

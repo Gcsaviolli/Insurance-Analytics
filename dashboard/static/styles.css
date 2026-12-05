@@ -2974,3 +2974,9 @@ html[data-theme='light'] .segment-btn.is-active {
   overflow-wrap: anywhere;
 }
 .entity-select-wrap .filter-select { text-overflow: clip; }
+
+/* Segmentos: resumo em tópicos e cabeçalho da companhia */
+.seg-bullets { margin: 0 0 16px; padding: 14px 18px 14px 34px; display: grid; gap: 6px; color: var(--text); font-size: 13.5px; line-height: 1.5; }
+.seg-entity-head .panel-head { align-items: center; gap: 12px; flex-wrap: wrap; }
+.seg-entity-select { min-width: 260px; max-width: 420px; }
+.seg-content > * + * { margin-top: 16px; }
