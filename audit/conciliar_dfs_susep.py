@@ -373,7 +373,7 @@ def main() -> None:
             continue
         info["sha256"] = hashlib.sha256(pdf.read_bytes()).hexdigest()
         text = pdf_text(pdf)
-        if len(text.strip()) < 2000:
+        if len(text.strip()) < 8000:  # DFs com texto têm dezenas de milhares de caracteres
             info["status"] = "PDF_SEM_TEXTO"
             info["note"] = (
                 "A DF publicada não tem camada de texto (o conteúdo foi gravado como desenho). "
