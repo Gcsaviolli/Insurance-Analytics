@@ -727,7 +727,7 @@
         const cards = [
           { label: L('Contribuições', 'Contributions'), val: money(k.contributions), hl: true,
             sub: `${deltaPill(k.contributions_yoy_pct, vsPrior)} <span>VGBL ${pct(prod.VGBL && prod.VGBL.share_contributions_pct)}</span>`,
-            tip: tip(L('Contribuições e prêmios de VGBL, PGBL e planos tradicionais, somados de janeiro ao mês escolhido.', 'VGBL, PGBL and traditional plan contributions, summed from January to the chosen month.'), 'SUSEP, SES: Ses_Contrib_Benef.') },
+            tip: tip(L('Contribuições e prêmios de VGBL, PGBL e planos tradicionais, somados no período escolhido.', 'VGBL, PGBL and traditional plan contributions, summed over the chosen period.'), 'SUSEP, SES: Ses_Contrib_Benef.') },
           { label: L('Resgates', 'Surrenders'), val: money(k.surrenders),
             sub: `${deltaPill(k.surrenders_yoy_pct, vsPrior, true)} <span>${pct(k.surrender_rate_pct)} ${L('das contribuições', 'of contributions')}</span>`,
             tip: tip(L('Resgates totais, parciais e pagamentos programados.', 'Full and partial surrenders and scheduled payments.'), 'SUSEP, SES: ses_vgbl_resgates, ses_pgbl_resgates, ses_prev_trad_resgates.') },
@@ -739,7 +739,7 @@
             tip: tip(L('Provisão matemática de benefícios a conceder de PGBL e VGBL no fim do mês. Bate com o Painel de Inteligência da SUSEP.', 'Mathematical reserve for benefits to be granted of PGBL and VGBL at month end. Matches the SUSEP Intelligence Panel.'), 'SUSEP, SES: ses_pgbl_fundos, ses_vgbl_fundos.') },
           { label: L('Benefícios pagos', 'Benefits paid'), val: money(k.benefits),
             sub: `${deltaPill(k.benefits_yoy_pct, vsPrior, true)} <span>${int(k.beneficiaries)} ${L('beneficiários', 'beneficiaries')}</span>`,
-            tip: tip(L('Benefícios pagos (rendas e pecúlios), somados de janeiro ao mês escolhido.', 'Benefits paid (annuities and lump sums), summed from January to the chosen month.'), 'SUSEP, SES: Ses_Contrib_Benef.') },
+            tip: tip(L('Benefícios pagos (rendas e pecúlios), somados no período escolhido.', 'Benefits paid (annuities and lump sums), summed over the chosen period.'), 'SUSEP, SES: Ses_Contrib_Benef.') },
           { label: L('Provisões técnicas', 'Technical reserves'), val: money(k.reserves_total),
             sub: `${deltaPill(k.reserves_total_yoy_pct, vsPrior)} <span>PMBC ${money(k.reserves_pmbc)} · ${L('outras', 'other')} ${money(k.reserves_other)}</span>`,
             tip: tip(L('PMBAC de VGBL e PGBL mais PMBC e outras provisões do VGBL. A base SES não abre por produto o PMBC e as outras provisões do PGBL, nem as provisões do tradicional.', 'VGBL and PGBL PMBAC plus VGBL PMBC and other reserves. The SES base has no product split for PGBL PMBC and other reserves, nor for traditional plan reserves.'), 'SUSEP, SES: ses_pgbl_fundos, ses_vgbl_fundos, ses_provramos (ramos 1392 e 0994).') },
@@ -1034,7 +1034,7 @@
         const cards = [
           { label: L('Prêmio cedido em resseguro', 'Premium ceded to reinsurers'), val: money(k.ceded), hl: true,
             sub: `${deltaPill(k.ceded_yoy_pct, vsPrior)} <span>${int(k.cessionaires_count)} ${L('resseguradoras', 'reinsurers')}</span>`,
-            tip: tip(L('Cessões das seguradoras a resseguradores locais, admitidos e eventuais (quadro 51), de janeiro ao mês escolhido.', 'Cessions from insurers to local, admitted and occasional reinsurers (table 51), January to the chosen month.'), SRC_CESS) },
+            tip: tip(L('Cessões das seguradoras a resseguradores locais, admitidos e eventuais (quadro 51), no período escolhido.', 'Cessions from insurers to local, admitted and occasional reinsurers (table 51), over the chosen period.'), SRC_CESS) },
           { label: L('Recuperações de sinistros', 'Claims recovered'), val: money(k.recovered),
             sub: `<span>${ratio(k.recovery_rate_pct)} ${L('do cedido', 'of ceded')}</span>`,
             tip: tip(L('Sinistros recuperados dos resseguradores dividido pelo prêmio cedido.', 'Claims recovered from reinsurers divided by ceded premium.'), SRC_CESS) },

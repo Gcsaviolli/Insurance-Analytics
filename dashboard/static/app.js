@@ -861,8 +861,8 @@
             : cededPrem !== null ? `<span>Cedido: ${fmtCurrencyCompact(cededPrem)}</span>` : ''
         }`,
         tip: isNet
-          ? { calc: 'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado de janeiro ao mês escolhido.', fonte: 'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).' }
-          : { calc: 'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado de janeiro ao mês escolhido.', fonte: 'SUSEP, SES: Ses_seguros.' },
+          ? { calc: 'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado no período escolhido (mês, acumulado no ano ou 12 meses).', fonte: 'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).' }
+          : { calc: 'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado no período escolhido (mês, acumulado no ano ou 12 meses).', fonte: 'SUSEP, SES: Ses_seguros.' },
       },
       {
         label: `Margem de contribuição ${basisWord}`,
