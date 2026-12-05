@@ -11,7 +11,7 @@ Para retomar:
 
 ## Pendências abertas
 
-**Status em 05/12/2026, 17h (Brasília). Próximo passo exato:** rodar `insurance-analytics site`, conferir em `site-preview` (Mercado Geral, Regiões e os botões Mês | Acumulado no ano | Últimos 12 meses) e rodar `site-publish`. Depois, item 10 (checklist final).
+**Status em 05/12/2026, 17h40 (Brasília).** PR #4 com merge na `main`; site público gerado (3.972 arquivos, 99,6 MB, nenhum recorte faltando) e publicado. **Próximo passo exato:** reiniciar o painel completo (`insurance-analytics serve`), porque o processo que estava aberto desde 11h40 roda o código antigo e não tem o botão Mercado Geral; depois, item 10 (checklist final: demonstrações financeiras e outliers).
 
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Para retomar:
 | 12 | Mercado Geral (Danos, Pessoas, VGBL, Previdência, Capitalização) | IA | Feito em 05/12 |
 | 13 | Regiões por UF (mapa, regiões, estados) | IA | Feito em 05/12, dentro de Mercado Geral, um segmento por vez |
 | 14 | Previdência e Resseguro com os blocos de Seguros; Entity com a DRE igual à do Overview | IA | Feito em 05/12 (`018ea33`) |
-| 15 | Site público com as janelas novas | IA | Código pronto (`etl/static_site.py`). Falta rodar `site` e `site-publish` |
+| 15 | Site público com as janelas novas | IA | Feito em 05/12 (`site` e `site-publish`; prévia clicada nas 3 janelas e 4 segmentos) |
 
 ---
 
@@ -46,9 +46,9 @@ Para retomar:
 - Site público (`etl/static_site.py`): Overview do mercado total, segmentos, Mercado Geral e Regiões nas três janelas para cada competência; companhias nas três janelas só na competência mais recente.
 - Testado no navegador com os dados reais (porta 8796), em PT e EN.
 
-**Para o PC (próximo passo):** `git pull`, `insurance-analytics site`, conferir em `site-preview`, `site-publish`.
+**Publicado:** PR #4 com merge (`e4f10e4`), `site` em 6,7 min (3.972 arquivos, 99,6 MB), prévia clicada (3 janelas, Mercado Geral, Regiões, Seguros, Previdência, Resseguro) e `site-publish`.
 
-**Não verificado:** tempo e tamanho do novo `site` (mais arquivos por competência).
+**Observação:** o painel completo que estava aberto na porta 8795 foi iniciado às 11h40 com o código antigo. Reiniciar para ver o Mercado Geral.
 
 ---
 
