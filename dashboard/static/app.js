@@ -13,6 +13,15 @@
     year: null,
     period: '', // e.g. '2025-12', '2026-06', '2026-09'
     basis: 'gross', // 'gross' | 'net'
+    // Janela dos fluxos: 'month' (Mês), 'ytd' (Acumulado no ano), '12m' (Últimos 12 meses)
+    window: (() => {
+      try {
+        const w = sessionStorage.getItem('ia_window');
+        return w === 'month' || w === '12m' ? w : 'ytd';
+      } catch (e) {
+        return 'ytd';
+      }
+    })(),
     aggregation: 'curated', // 'entities' | 'curated' | 'as_reported'
     lobGroup: '',
     coramo: '',
@@ -422,8 +431,21 @@
     7: 'Jul', 8: 'Ago', 9: 'Set', 10: 'Out', 11: 'Nov', 12: 'Dez',
   };
 
+  // Rótulo do mês de referência com a janela escolhida: "Set/2026 (mês)", "Set/2026 (12 meses)"
+  function windowSuffixLabel(pid) {
+    const s = cleanText(pid || '');
+    const yr = Number(s.slice(0, 4));
+    const mm = Number(s.slice(5, 7));
+    const mName = MONTH_NAMES_PT[mm] || s.slice(5, 7);
+    return state.window === 'month' ? `${mName}/${yr} (mês)` : `${mName}/${yr} (12 meses)`;
+  }
+
   function formatPeriodLabel(p) {
     if (!p) return String(state.year || 2025);
+    if (state.window && state.window !== 'ytd') {
+      const pid = typeof p === 'object' ? p.period_id : p;
+      if (/^\d{4}-\d{2}$/.test(cleanText(pid || ''))) return windowSuffixLabel(pid);
+    }
     if (typeof p === 'object') {
       if (p.label) return cleanText(p.label);
       const pid = cleanText(p.period_id || '');
@@ -557,6 +579,49 @@
         .join('');
   }
 
+  // Parâmetro da janela nas consultas. O acumulado no ano é o padrão e não vai no endereço
+  // (assim os arquivos da versão pública continuam com o mesmo nome).
+  function windowParam() {
+    return state.window && state.window !== 'ytd' ? `&window=${encodeURIComponent(state.window)}` : '';
+  }
+
+  const WINDOW_TEXT = {
+    month: ['Mês', 'Month'],
+    ytd: ['Acumulado no ano', 'Year to date'],
+    '12m': ['Últimos 12 meses', 'Last 12 months'],
+  };
+
+  // Nome curto da janela, no idioma da página
+  function windowLabel() {
+    const t = WINDOW_TEXT[state.window] || WINDOW_TEXT.ytd;
+    return window.IALang === 'en' ? t[1] : t[0];
+  }
+
+  // Frase da janela para textos: "acumulado até Set/2026", "no mês de Set/2026", "nos 12 meses até Set/2026"
+  function windowPhrase() {
+    const en = window.IALang === 'en';
+    const pid = state.period || '';
+    const yr = Number(pid.slice(0, 4));
+    const mm = Number(pid.slice(5, 7));
+    const ptM = MONTH_NAMES_PT[mm] || '';
+    const enM = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mm] || '';
+    if (state.window === 'month') return en ? `in ${enM}/${yr}` : `no mês de ${ptM}/${yr}`;
+    if (state.window === '12m') return en ? `in the 12 months through ${enM}/${yr}` : `nos 12 meses até ${ptM}/${yr}`;
+    return en ? `year to date through ${enM}/${yr}` : `acumulado até ${ptM}/${yr}`;
+  }
+
+  function syncWindowControls() {
+    document.querySelectorAll('[data-window]').forEach((b) => {
+      const on = b.getAttribute('data-window') === state.window;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.js-window-badge').forEach((el) => {
+      el.textContent = windowLabel();
+    });
+    document.body.setAttribute('data-window', state.window);
+  }
+
   function currentGroupModeParam() {
     return state.aggregation === 'as_reported' ? 'as_reported' : 'curated';
   }
@@ -572,6 +637,8 @@
     const cr = window.IAStatic ? '' : overrides.coramo !== undefined ? overrides.coramo : state.coramo;
     if (lg) params.set('lob_group', lg);
     if (cr) params.set('coramo', cr);
+    const win = overrides.window !== undefined ? overrides.window : state.window;
+    if (win && win !== 'ytd') params.set('window', win);
     return `/api/overview?${params.toString()}`;
   }
 
@@ -794,8 +861,8 @@
             : cededPrem !== null ? `<span>Cedido: ${fmtCurrencyCompact(cededPrem)}</span>` : ''
         }`,
         tip: isNet
-          ? { calc: 'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado de janeiro ao mês escolhido.', fonte: 'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).' }
-          : { calc: 'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado de janeiro ao mês escolhido.', fonte: 'SUSEP, SES: Ses_seguros.' },
+          ? { calc: 'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado no período escolhido (mês, acumulado no ano ou 12 meses).', fonte: 'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).' }
+          : { calc: 'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado no período escolhido (mês, acumulado no ano ou 12 meses).', fonte: 'SUSEP, SES: Ses_seguros.' },
       },
       {
         label: `Margem de contribuição ${basisWord}`,
@@ -1898,7 +1965,7 @@
       const cmp = state.compareCoenti && state.compareCoenti !== target ? state.compareCoenti : '';
       const cParam = cmp ? `&compare_coenti=${encodeURIComponent(cmp)}` : '';
       const data = await apiGet(
-        `/api/entity?coenti=${encodeURIComponent(target)}&year=${encodeURIComponent(state.year || 2025)}${pParam}${cParam}&basis=${encodeURIComponent(state.basis)}`
+        `/api/entity?coenti=${encodeURIComponent(target)}&year=${encodeURIComponent(state.year || 2025)}${pParam}${cParam}&basis=${encodeURIComponent(state.basis)}${windowParam()}`
       );
       state.entityData = data;
       renderEntityTabContent();
@@ -2351,7 +2418,7 @@
     try {
       const pParam = state.period ? `&period=${encodeURIComponent(state.period)}` : '';
       const data = await apiGet(
-        `/api/entity?coenti=${encodeURIComponent(coenti)}&year=${encodeURIComponent(state.year || 2025)}${pParam}&basis=${encodeURIComponent(state.basis)}`
+        `/api/entity?coenti=${encodeURIComponent(coenti)}&year=${encodeURIComponent(state.year || 2025)}${pParam}&basis=${encodeURIComponent(state.basis)}${windowParam()}`
       );
       state.drawerEntityData = data;
       state.entityData = data;
@@ -3447,6 +3514,29 @@
       });
     });
 
+    // Janela: Mês | Acumulado no ano | Últimos 12 meses (vale para todos os segmentos)
+    document.querySelectorAll('[data-window]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const next = btn.getAttribute('data-window');
+        if (!WINDOW_TEXT[next] || next === state.window) return;
+        state.window = next;
+        try {
+          sessionStorage.setItem('ia_window', next);
+        } catch (e) {
+          /* sem sessionStorage */
+        }
+        syncWindowControls();
+        populateMetaControls();
+        // Em outro segmento, o Overview de Seguros é refeito quando o usuário volta para ele
+        const segNow = document.body.getAttribute('data-segment');
+        if (segNow && segNow !== 'insurance') {
+          state.overviewStale = true;
+          return;
+        }
+        await refreshOverview();
+      });
+    });
+
     // Mode switcher
     document.querySelectorAll('[data-app-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3826,6 +3916,9 @@
     fmtAnomes,
     formatPeriodLabel,
     currentPeriodLabel,
+    windowLabel,
+    windowPhrase,
+    windowParam,
     combinedRatioClass,
     solvencyClass,
     showErrorBanner,
@@ -3863,6 +3956,7 @@
     tab: state.activeTab,
     period: state.period,
     basis: state.basis,
+    window: state.window,
     aggregation: state.aggregation,
     lobGroup: state.lobGroup,
     coramo: state.coramo,
@@ -3880,6 +3974,7 @@
     if (!snap || typeof snap !== 'object') return null;
     if (snap.period) state.period = String(snap.period);
     if (snap.basis === 'net' || snap.basis === 'gross') state.basis = snap.basis;
+    if (snap.window === 'month' || snap.window === 'ytd' || snap.window === '12m') state.window = snap.window;
     if (snap.aggregation) state.aggregation = String(snap.aggregation);
     if (typeof snap.lobGroup === 'string') state.lobGroup = snap.lobGroup;
     if (typeof snap.coramo === 'string') state.coramo = snap.coramo;
@@ -3899,6 +3994,7 @@
     try {
       state.meta = await apiGet('/api/meta');
       const restore = takeRestoreSnapshot();
+      syncWindowControls();
       populateMetaControls();
       const deepLinked = applyReportDeepLink();
       await refreshOverview();

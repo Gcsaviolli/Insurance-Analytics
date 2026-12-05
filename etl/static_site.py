@@ -166,10 +166,17 @@ class _Fetcher:
         return payload
 
 
-def _overview_path(period: str, basis: str, group_mode: str, lob_group: str = "") -> str:
+# Janelas além do acumulado no ano (o acumulado é o padrão e não entra no nome do arquivo)
+EXTRA_WINDOWS = ("month", "12m")
+REGION_SEGMENTS = ("mercado", "danos", "pessoas", "vgbl", "previdencia", "capitalizacao")
+
+
+def _overview_path(period: str, basis: str, group_mode: str, lob_group: str = "", window: str = "") -> str:
     q = {"period": period, "year": period[:4], "basis": basis, "group_mode": group_mode}
     if lob_group:
         q["lob_group"] = lob_group
+    if window and window != "ytd":
+        q["window"] = window
     return "/api/overview?" + urllib.parse.urlencode(q)
 
 
@@ -278,21 +285,45 @@ def build_public_site(
             t_p = time.time()
             coentis = save_overviews(pid)
             fetch.save(f"/api/validations?period={pid}&year={pid[:4]}")
-            # Fase 5: segmentos Previdência e Resseguro, um arquivo por competência e agrupamento
-            for seg_ep in ("pension", "reinsurance"):
+            # Janelas Mês e Últimos 12 meses: Overview do mercado total (o recorte por macro-ramo
+            # fica na versão completa, como o ramo a ramo)
+            for win in EXTRA_WINDOWS:
+                for basis in ("gross", "net"):
+                    for mode in ("curated", "as_reported"):
+                        try:
+                            fetch.save(_overview_path(pid, basis, mode, "", win))
+                        except urllib.error.URLError as exc:
+                            missing.append(f"overview {pid} {basis} {mode} {win}: {exc}")
+            # Segmentos Previdência, Resseguro e Mercado Geral, por agrupamento e janela
+            for seg_ep in ("pension", "reinsurance", "market"):
                 for mode in ("curated", "as_reported"):
+                    for win in ("", *EXTRA_WINDOWS):
+                        suffix = f"&window={win}" if win else ""
+                        try:
+                            fetch.save(f"/api/{seg_ep}?group_mode={mode}&period={pid}{suffix}")
+                        except urllib.error.URLError as exc:
+                            missing.append(f"{seg_ep} {pid} {mode} {win or 'ytd'}: {exc}")
+            # Regiões por UF: um arquivo por segmento e janela
+            for region in REGION_SEGMENTS:
+                for win in ("", *EXTRA_WINDOWS):
+                    suffix = f"&window={win}" if win else ""
                     try:
-                        fetch.save(f"/api/{seg_ep}?group_mode={mode}&period={pid}")
+                        fetch.save(f"/api/regions?period={pid}&segment={region}{suffix}")
                     except urllib.error.URLError as exc:
-                        missing.append(f"{seg_ep} {pid} {mode}: {exc}")
+                        missing.append(f"regions {pid} {region} {win or 'ytd'}: {exc}")
             if include_entities:
+                # Companhias: acumulado no ano em todas as competências; Mês e 12 meses só na mais recente
+                windows = ("", *EXTRA_WINDOWS) if n == 1 else ("",)
                 for basis in ("gross", "net"):
                     for coenti in coentis:
-                        path = f"/api/entity?coenti={coenti}&year={pid[:4]}&period={pid}&basis={basis}"
-                        try:
-                            fetch.save(path)
-                        except urllib.error.URLError as exc:
-                            missing.append(f"entity {pid} {basis} {coenti}: {exc}")
+                        for win in windows:
+                            path = f"/api/entity?coenti={coenti}&year={pid[:4]}&period={pid}&basis={basis}"
+                            if win:
+                                path += f"&window={win}"
+                            try:
+                                fetch.save(path)
+                            except urllib.error.URLError as exc:
+                                missing.append(f"entity {pid} {basis} {coenti} {win or 'ytd'}: {exc}")
             log(f"[site] {n}/{len(public)} {pid}: {len(coentis)} companhias, {time.time() - t_p:.0f}s")
 
         for pid in priors:  # only for the "same month last year" columns of the Report

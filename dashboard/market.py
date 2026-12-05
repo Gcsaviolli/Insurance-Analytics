@@ -24,6 +24,8 @@ import math
 from pathlib import Path
 from typing import Any
 
+from dashboard.windows import window_label
+
 REF_PATH = Path(__file__).resolve().parents[1] / "config" / "susep_sintese.json"
 
 SEGMENTS = ("danos", "pessoas", "vgbl", "previdencia", "capitalizacao")
@@ -317,12 +319,18 @@ def get_market(
     year: int | None = None,
     group_mode: str = "curated",
     ranking_limit: int | None = None,
+    window: str = "ytd",
 ) -> dict[str, Any]:
     """Payload JSON da página Mercado Geral (Síntese do Painel da SUSEP).
 
     `wh_or_con` pode ser o ReadOnlyWarehouse do servidor ou uma conexão DuckDB (somente leitura).
     `period` no formato AAAA-MM. Sem período, usa o padrão do servidor ou o último mês com dados.
+    `window` (month, ytd ou 12m) escolhe a janela do ranking de companhias e grupos. Os
+    indicadores trazem as três janelas sempre.
     """
+    win = {"month": "month", "mes": "month", "12m": "m12", "m12": "m12", "ltm": "m12"}.get(
+        str(window or "ytd").strip().lower(), "ytd"
+    )
     mode = "as_reported" if group_mode == "as_reported" else "curated"
     wh = wh_or_con
     cur = wh.cursor() if hasattr(wh, "_get_entity_dim_map") else wh
@@ -425,18 +433,20 @@ def get_market(
     dim = _dim_map(wh, cur)
     names = _cia_names(cur)
     ents: dict[str, dict[str, float]] = {}
+    rank_key = {"month": ("month", "same_month_ly"), "ytd": ("ytd", "ytd_ly"), "m12": ("m12", "m12_ly")}[win]
+    (r_a, r_b), (p_a, p_b) = windows[rank_key[0]], windows[rank_key[1]]
     for (anomes, coenti, seg), v in data.items():
-        if start <= anomes <= ref:
-            k = seg
-        elif start - 100 <= anomes <= ref - 100:
-            k = "prior"
-        else:
-            continue
-        e = ents.setdefault(coenti, {})
-        e[k] = e.get(k, 0.0) + v
+        e = None
+        if r_a <= anomes <= r_b:
+            e = ents.setdefault(coenti, {})
+            e[seg] = e.get(seg, 0.0) + v
+        if p_a <= anomes <= p_b:
+            e = ents.setdefault(coenti, {})
+            e["prior"] = e.get("prior", 0.0) + v
         if anomes == ref:
+            e = ents.setdefault(coenti, {})
             e["month"] = e.get("month", 0.0) + v
-    tot_ytd = raw["total"]["ytd"]
+    tot_ytd = raw["total"][rank_key[0]]
 
     def ent_row(vals: dict[str, float]) -> dict[str, Any]:
         t = sum(vals.get(s, 0.0) for s in SEGMENTS)
@@ -495,7 +505,10 @@ def get_market(
         "period_label_en": f"{MONTHS_EN[m_idx]} {ref_year}",
         "year": ref_year,
         "ref_month": f"{ref_month:02d}",
-        "window": {"start_anomes": start, "end_anomes": ref},
+        "window": {"start_anomes": windows[rank_key[0]][0], "end_anomes": ref},
+        "ranking_window": {"ytd": "ytd", "month": "month", "m12": "12m"}[win],
+        "window_label": window_label(ref_year, ref_month, {"ytd": "ytd", "month": "month", "m12": "12m"}[win], "pt"),
+        "window_label_en": window_label(ref_year, ref_month, {"ytd": "ytd", "month": "month", "m12": "12m"}[win], "en"),
         "windows": {k: {"start_anomes": a, "end_anomes": b} for k, (a, b) in windows.items()},
         "segments": [{"key": s, "label": SEGMENT_LABEL[s][0], "label_en": SEGMENT_LABEL[s][1]} for s in SEGMENTS],
         "kpis": kpis,

@@ -11,17 +11,44 @@ Para retomar:
 
 ## Pendências abertas
 
+**Status em 05/12/2026, 17h (Brasília). Próximo passo exato:** rodar `insurance-analytics site`, conferir em `site-preview` (Mercado Geral, Regiões e os botões Mês | Acumulado no ano | Últimos 12 meses) e rodar `site-publish`. Depois, item 10 (checklist final).
+
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
 | 1 | Merge do PR #1 na `main` | Saviolli | Feito em 04/12 (`715ef24`) |
-| 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito em 04/12 e de novo em 05/12 depois do PR #3 (`models`, `validate`, `site`) |
-| 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Feito em 05/12: merge, regeneração, cliques em PT e EN e `site-publish` |
-| 4 | 04 Cascos e 08 Crédito fora do filtro de macro-ramo | IA | Feito em 05/12 (regra: sem prêmio positivo nos últimos 3 anos, 15 macro-ramos) |
-| 6 | Confirmar com a SUSEP o sentido de `tipotransf` D e R na portabilidade. Hoje o painel mostra os dois volumes sem chamar de entrada ou saída | Saviolli | Aberto |
-| 7 | Copiar do Painel de Inteligência da SUSEP os totais das abas Previdência e Resseguros para `config/susep_painel_inteligencia.json` e conferir na aba Validations | IA | Aberto |
-| 9 | Conferir o carrossel completo (`linkedin`) com a regra de nomes inteiros. Os slides 01, 04, 05 e 06 foram conferidos em imagem, o kit não foi gerado | Saviolli | Aberto |
-| 8 | Atualizar os 2 testes de `tests/test_dashboard_api.py` que esperam números de antes do PR #2 | IA | Feito em 05/12 (41 testes passam) |
-| 5 | Conferir o painel depois da regeneração: Bridge aberta (valores do Quadro 23), contagem de seguradoras na DRE (companhias só de VGBL devem ficar fora), "Outros técnicos" bem menor que antes e ramo 1392 fora do filtro | Saviolli e IA | Depois do item 2 |
+| 2 | Regenerar o armazém e o site com os dados reais | Saviolli | Feito em 04/12 e 05/12 |
+| 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Feito em 05/12 |
+| 4 | 04 Cascos e 08 Crédito fora do filtro de macro-ramo | IA | Feito em 05/12 |
+| 5 | Conferir o painel depois da regeneração | Saviolli e IA | Feito em 05/12 |
+| 6 | Confirmar com a SUSEP o sentido de `tipotransf` D e R na portabilidade | Saviolli | Aberto |
+| 7 | Totais de Previdência, Resseguro e Síntese contra a SUSEP | IA | Feito em 05/12: Previdência 27 de 27 itens, Resseguro contra o Boletim de set/2026, Síntese 12 de 12 (2026-09) |
+| 8 | Testes de `tests/test_dashboard_api.py` com números reais | IA | Feito em 05/12 (49 testes passam) |
+| 9 | Conferir o carrossel completo (`linkedin`) | Saviolli | Aberto |
+| 10 | Checklist final: demonstrações financeiras, outliers (perguntar ao Saviolli antes de citar no site), todos os botões e filtros, PT/EN 100% com tooltips | IA | Em andamento. Botões e PT/EN das telas novas testados em 05/12 |
+| 11 | Janela Mês, Acumulado no ano e Últimos 12 meses | IA | Feito em 05/12 (API e painel) |
+| 12 | Mercado Geral (Danos, Pessoas, VGBL, Previdência, Capitalização) | IA | Feito em 05/12 |
+| 13 | Regiões por UF (mapa, regiões, estados) | IA | Feito em 05/12, dentro de Mercado Geral, um segmento por vez |
+| 14 | Previdência e Resseguro com os blocos de Seguros; Entity com a DRE igual à do Overview | IA | Feito em 05/12 (`018ea33`) |
+| 15 | Site público com as janelas novas | IA | Código pronto (`etl/static_site.py`). Falta rodar `site` e `site-publish` |
+
+---
+
+## 05/12/2026 (fim da tarde), Claude (Dory), janelas, Mercado Geral e Regiões
+
+**Branch:** `claude/project-thread-qn1pu1`, PR #4 (merge na `main` autorizado pelo Saviolli).
+
+**Achado ao retomar:** o PC tinha trabalho sem commit desde 11h50 (`dashboard/windows.py`, `market.py`, `regions.py`, rotas e `tests/test_market.py`). A `main` já importava `dashboard.windows` sem o arquivo no Git. Tudo foi conferido (49 testes passam) e enviado em `7cc723a`.
+
+**Feito:**
+- API: `window=month|ytd|12m` em Overview, Entity, LoB, Previdência e Resseguro. Fluxos somam a janela; saldos ficam no mês de referência; comparação com a mesma janela um ano antes. A DRE do Quadro 23 vira mês ou 12 meses a partir do acumulado. Validations continua no acumulado.
+- `/api/market` (Mercado Geral, como a Síntese da SUSEP) e `/api/regions` (UF e macrorregião por segmento). Síntese de 2026-09: 12 de 12 itens batem (Danos 111,79 bi, Pessoas 62,37, VGBL 105,36, Previdência 12,04, Capitalização 23,64, total 315,20 bi no acumulado).
+- Painel: botões Mês | Acumulado no ano | Últimos 12 meses no topo (valem para todos os segmentos e ficam na troca de idioma), seletor "Mês de referência", botão Mercado Geral com abas Overview, Regiões e Validations. Regiões: mapa do Brasil (malha do IBGE), regiões e estados, para Mercado Geral, Danos, Pessoas, VGBL, Previdência e Capitalização.
+- Site público (`etl/static_site.py`): Overview do mercado total, segmentos, Mercado Geral e Regiões nas três janelas para cada competência; companhias nas três janelas só na competência mais recente.
+- Testado no navegador com os dados reais (porta 8796), em PT e EN.
+
+**Para o PC (próximo passo):** `git pull`, `insurance-analytics site`, conferir em `site-preview`, `site-publish`.
+
+**Não verificado:** tempo e tamanho do novo `site` (mais arquivos por competência).
 
 ---
 

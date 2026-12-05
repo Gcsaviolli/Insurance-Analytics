@@ -21,12 +21,12 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/styles.css?v=2026-12-05e" />
+    <link rel="stylesheet" href="/static/styles.css?v=2026-12-05f" />
     <script
       src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
       onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
     ></script>
-    <script src="/static/i18n.js?v=2026-12-05e"></script>
+    <script src="/static/i18n.js?v=2026-12-05f"></script>
   </head>
   <body>
     <header class="command-bar" id="top-command-bar">
@@ -55,6 +55,7 @@
 
           <div class="command-actions">
             <div class="segment-switcher" role="tablist" aria-label="Segmento">
+              <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="market">Mercado Geral</button>
               <button type="button" role="tab" class="segment-btn is-active" aria-selected="true" data-segment="insurance">Seguros</button>
               <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="pension">Previdência</button>
               <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="reinsurance">Resseguro</button>
@@ -101,8 +102,17 @@
         </div>
 
         <div class="filters-bar" role="region" aria-label="Filtros analíticos globais">
+          <div class="filter-field window-filter-field">
+            <span class="filter-label" title="Fluxos somados na janela escolhida. Saldos de balanço e provisões são os do fim do mês de referência.">Período</span>
+            <div class="segmented window-switcher" role="tablist" aria-label="Período">
+              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-window="month">Mês</button>
+              <button type="button" role="tab" class="seg-btn is-active" aria-selected="true" data-window="ytd">Acumulado no ano</button>
+              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-window="12m">Últimos 12 meses</button>
+            </div>
+          </div>
+
           <div class="filter-field period-filter-field">
-            <label for="filter-year" class="filter-label" title="Acumulado de janeiro até o mês escolhido. Saldos de balanço são os do fim do mês.">Mês de referência (acumulado no ano)</label>
+            <label for="filter-year" class="filter-label" title="Fim da janela escolhida. Saldos de balanço são os do fim do mês.">Mês de referência</label>
             <select id="filter-year" class="filter-select"></select>
           </div>
 
@@ -236,7 +246,7 @@
                 Conciliação integral das DREs societárias individuais acumuladas até a competência selecionada (Seguradoras, EAPCs, Capitalização e Resseguradoras Locais).
               </p>
             </div>
-            <span class="panel-badge" id="overview-dre-badge">Acumulado no ano</span>
+            <span class="panel-badge js-window-badge" id="overview-dre-badge">Acumulado no ano</span>
           </div>
           <div class="dre-overview-layout">
             <div class="dre-steps-strip" id="overview-dre-steps"></div>
@@ -463,7 +473,7 @@
               <h3 class="panel-title">DRE da companhia</h3>
               <p class="panel-sub" id="entity-dre-bridge-title"></p>
             </div>
-            <span class="panel-badge">Acumulado no ano</span>
+            <span class="panel-badge js-window-badge">Acumulado no ano</span>
           </div>
           <div class="dre-overview-layout">
             <div class="dre-steps-strip" id="entity-dre-steps"></div>
@@ -476,7 +486,7 @@
               <h3 class="panel-title">DRE da companhia comparada</h3>
               <p class="panel-sub" id="entity-dre-bridge-title-cmp"></p>
             </div>
-            <span class="panel-badge">Acumulado no ano</span>
+            <span class="panel-badge js-window-badge">Acumulado no ano</span>
           </div>
           <div class="dre-overview-layout">
             <div class="dre-steps-strip" id="entity-dre-steps-cmp"></div>
@@ -829,11 +839,11 @@
       <div class="drawer-body" id="drawer-body-content"></div>
     </aside>
 
-    <script src="/static/static-api.js?v=2026-12-05e" defer></script>
-    <script src="/static/app.js?v=2026-12-05e" defer></script>
-    <script src="/static/report.js?v=2026-12-05e" defer></script>
-    <script src="/static/controls.js?v=2026-12-05e" defer></script>
-    <script src="/static/validations.js?v=2026-12-05e" defer></script>
-    <script src="/static/segments.js?v=2026-12-05e" defer></script>
+    <script src="/static/static-api.js?v=2026-12-05f" defer></script>
+    <script src="/static/app.js?v=2026-12-05f" defer></script>
+    <script src="/static/report.js?v=2026-12-05f" defer></script>
+    <script src="/static/controls.js?v=2026-12-05f" defer></script>
+    <script src="/static/validations.js?v=2026-12-05f" defer></script>
+    <script src="/static/segments.js?v=2026-12-05f" defer></script>
   </body>
 </html>

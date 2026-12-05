@@ -61,9 +61,9 @@
     // "?" dos indicadores do Overview: cálculo e fonte
     'Cálculo': 'Calculation',
     'Fonte': 'Source',
-    'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado de janeiro ao mês escolhido.': 'Gross written premium minus premium ceded to reinsurers. Summed from January to the chosen month.',
+    'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado no período escolhido (mês, acumulado no ano ou 12 meses).': 'Gross written premium minus premium ceded to reinsurers. Summed over the chosen period (month, year to date or 12 months).',
     'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).': 'SUSEP, SES: Ses_seguros and SES_ValoresMovRamos (account 12045 + capitalization premium).',
-    'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado de janeiro ao mês escolhido.': 'Written premium (premio_emitido2) plus premium written under the capitalization regime (premio_emitido_cap), excluding VGBL. Summed from January to the chosen month.',
+    'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado no período escolhido (mês, acumulado no ano ou 12 meses).': 'Written premium (premio_emitido2) plus premium written under the capitalization regime (premio_emitido_cap), excluding VGBL. Summed over the chosen period (month, year to date or 12 months).',
     'SUSEP, SES: Ses_seguros.': 'SUSEP, SES: Ses_seguros.',
     'Prêmio ganho menos sinistros ocorridos, custos de aquisição e outras despesas técnicas. Não inclui despesas administrativas, tributos nem resultado financeiro.': 'Earned premium minus incurred claims, acquisition costs and other technical expenses. Excludes administrative expenses, taxes and investment income.',
     'SUSEP, SES: Ses_seguros (premio_ganho, sinistro_ocorrido, desp_com, sinistros_ocorridos_cap, despesa_resseguros, receita_resseguro).': 'SUSEP, SES: Ses_seguros (premio_ganho, sinistro_ocorrido, desp_com, sinistros_ocorridos_cap, despesa_resseguros, receita_resseguro).',
@@ -127,6 +127,13 @@
     'Tema Escuro': 'Dark theme',
     'Filtros': 'Filters',
     'Mês de referência (acumulado no ano)': 'Reference month (year to date)',
+    'Mês de referência': 'Reference month',
+    'Período': 'Period',
+    'Mês': 'Month',
+    'Últimos 12 meses': 'Last 12 months',
+    'Mercado Geral': 'Total market',
+    'Fluxos somados na janela escolhida. Saldos de balanço e provisões são os do fim do mês de referência.': 'Flows summed over the chosen window. Balance sheet items and reserves are reference month-end balances.',
+    'Fim da janela escolhida. Saldos de balanço são os do fim do mês.': 'End of the chosen window. Balance sheet figures are month-end balances.',
     'Agrupamento': 'Grouping',
     'Grupos econômicos': 'Economic groups',
     'Grupos SUSEP (oficial)': 'SUSEP groups (official)',
@@ -553,6 +560,7 @@
     if (!/[a-zà-ú]/.test(t)) return s; // only capitals and numbers: names and codes
     t = t.replace(/\b(Jan|Fev|Mar|Abr|Mai|Jun|Jul|Ago|Set|Out|Nov|Dez)\/(\d{4})/g, (m, a, y) => `${MONTH[a]}/${y}`);
     t = t.replace(/\(YTD (\d+)m\)/g, '(YTD $1m)');
+    t = t.replace(/\(mês\)/g, '(month)').replace(/\(12 meses\)/g, '(12 months)');
     const coded = t.match(/^(\d{2}) - (.+)$/);
     if (coded && Object.prototype.hasOwnProperty.call(EXACT, coded[2])) return `${lead}${coded[1]} - ${EXACT[coded[2]]}${tail}`;
     const ex = t.replace(/^[▸·\s]+/, '');

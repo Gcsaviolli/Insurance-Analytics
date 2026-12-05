@@ -748,7 +748,13 @@
     const isNet = ia.state.basis === 'net';
     strip.innerHTML = dreStripHtml(k, isNet);
     const sub = document.getElementById('overview-dre-sub');
-    if (sub) sub.textContent = `Soma das DREs de ${ia.fmtInt(k.cias_count)} seguradoras do mercado de seguros de danos e pessoas, acumulado até ${ia.currentPeriodLabel()}. Mesmo escopo do Painel de Inteligência da SUSEP.`;
+    if (sub) {
+      sub.textContent = ia.state.window && ia.state.window !== 'ytd'
+        ? (window.IALang === 'en'
+          ? `Sum of the income statements of ${ia.fmtInt(k.cias_count)} property, casualty and life insurers, ${ia.windowPhrase()}. Same scope as the SUSEP Intelligence Panel.`
+          : `Soma das DREs de ${ia.fmtInt(k.cias_count)} seguradoras do mercado de seguros de danos e pessoas, ${ia.windowPhrase()}. Mesmo escopo do Painel de Inteligência da SUSEP.`)
+        : `Soma das DREs de ${ia.fmtInt(k.cias_count)} seguradoras do mercado de seguros de danos e pessoas, acumulado até ${ia.currentPeriodLabel()}. Mesmo escopo do Painel de Inteligência da SUSEP.`;
+    }
     drawDreWaterfall('chart-overview-dre-waterfall');
   }
 
@@ -892,7 +898,7 @@
     const dreBody = document.getElementById('entity-dre-tbody');
     const dreHead = document.getElementById('entity-dre-thead');
     const L = (d && d.dre_ladder) || {};
-    if (dreHead) dreHead.innerHTML = '<tr><th>Linha</th><th class="num-col">Acumulado</th><th class="num-col">% do prêmio ganho</th></tr>';
+    if (dreHead) dreHead.innerHTML = `<tr><th>Linha</th><th class="num-col">${window.IA && window.IA.windowLabel ? window.IA.windowLabel() : 'Acumulado'}</th><th class="num-col">% do prêmio ganho</th></tr>`;
     if (dreBody) {
       const base = n(L.q23_seg_earned_premium);
       const share = (v) => (base && n(v) !== null ? pct((n(v) / base) * 100) : '');
