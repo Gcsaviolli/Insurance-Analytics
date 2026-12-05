@@ -17,6 +17,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from dashboard.reconciliation import pension_reconciliation, reinsurance_reconciliation
+
 PRODUCTS = ("VGBL", "PGBL", "TRAD")
 PRODUCT_LABEL = {"VGBL": "VGBL", "PGBL": "PGBL", "TRAD": "Tradicional"}
 TREND_MONTHS = 24
@@ -140,7 +142,7 @@ def _period_payload(period: dict[str, Any], start: int, end: int) -> dict[str, A
 # Previdência
 # ---------------------------------------------------------------------------------------
 FLOW = ("contributions", "benefits", "surrenders", "portability_d", "portability_r")
-STOCK = ("reserves", "participants", "beneficiaries")
+STOCK = ("reserves", "reserves_pmbc", "reserves_other", "participants", "beneficiaries")
 
 
 def _pension_rows(cur: Any, start: int, end: int) -> dict[tuple[str, str], dict[str, float]]:
@@ -153,7 +155,7 @@ def _pension_rows(cur: Any, start: int, end: int) -> dict[tuple[str, str], dict[
         WHERE anomes BETWEEN ? AND ?
         GROUP BY 1, 2
         """,
-        [end, end, end, start, end],
+        [*([end] * len(STOCK)), start, end],
     ).fetchall()
     out: dict[tuple[str, str], dict[str, float]] = {}
     for r in rows:
@@ -173,7 +175,15 @@ def _pension_metrics(acc: dict[str, float]) -> dict[str, Any]:
         "net_flow": _r(c - s - b),
         "portability_r": _r(acc.get("portability_r", 0.0)),
         "portability_d": _r(acc.get("portability_d", 0.0)),
+        # PMBAC (fundos) de VGBL e PGBL. PMBC e outras provisões só existem por produto no
+        # VGBL (ses_provramos). O total soma as três.
         "reserves": _r(acc.get("reserves", 0.0)),
+        "reserves_pmbc": _r(acc.get("reserves_pmbc", 0.0)),
+        "reserves_other": _r(acc.get("reserves_other", 0.0)),
+        "reserves_total": _r(
+            acc.get("reserves", 0.0) + acc.get("reserves_pmbc", 0.0) + acc.get("reserves_other", 0.0)
+        ),
+        "portability_net": _r(acc.get("portability_r", 0.0) - acc.get("portability_d", 0.0)),
         "participants": _r(acc.get("participants", 0.0), 0),
         "beneficiaries": _r(acc.get("beneficiaries", 0.0), 0),
         "surrender_rate_pct": _pct(s, c),
@@ -197,6 +207,9 @@ def get_pension(
 
     now = _pension_rows(cur, start, end)
     prior = _pension_rows(cur, pstart, pend)
+    # Saldo de dezembro do ano anterior: ponto de partida da variação das provisões no ano
+    dec = (start // 100 - 1) * 100 + 12
+    dec_rows = _pension_rows(cur, dec, dec)
 
     def by(
         keyfn: Any, data: dict[tuple[str, str], dict[str, float]]
@@ -213,6 +226,32 @@ def get_pension(
     ent_now = by(lambda c, pr: c, now)
     ent_prior = by(lambda c, pr: c, prior)
     ent_prod = {(c, pr): v for (c, pr), v in now.items()}
+    market_dec = by(lambda c, pr: "all", dec_rows).get("all", {})
+    prod_dec = by(lambda c, pr: pr, dec_rows)
+    ent_dec = by(lambda c, pr: c, dec_rows)
+
+    def bridge(acc: dict[str, float], acc_dec: dict[str, float]) -> dict[str, Any]:
+        """Ponte da previdência: fluxos do ano e variação do PMBAC desde dezembro."""
+        c = acc.get("contributions", 0.0)
+        s_ = acc.get("surrenders", 0.0)
+        b = acc.get("benefits", 0.0)
+        port = acc.get("portability_r", 0.0) - acc.get("portability_d", 0.0)
+        res_open = acc_dec.get("reserves", 0.0)
+        res_close = acc.get("reserves", 0.0)
+        net_port = c - s_ - b + port
+        return {
+            "contributions": _r(c),
+            "surrenders": _r(-s_),
+            "benefits": _r(-b),
+            "net_flow": _r(c - s_ - b),
+            "portability_net": _r(port),
+            "net_flow_with_portability": _r(net_port),
+            "reserves_open": _r(res_open),
+            "reserves_close": _r(res_close),
+            "reserves_change": _r(res_close - res_open),
+            "reserves_other_change": _r(res_close - res_open - net_port),
+            "dec_anomes": dec,
+        }
 
     tot_c = market.get("contributions", 0.0)
     tot_res = market.get("reserves", 0.0)
@@ -241,6 +280,14 @@ def get_pension(
         }
     )
     kpis["net_flow_yoy_pct"] = _signed_yoy(kpis["net_flow"], kpis["net_flow_prior"])
+    kpis["reserves_total_yoy_pct"] = _yoy(
+        market.get("reserves", 0.0) + market.get("reserves_pmbc", 0.0) + market.get("reserves_other", 0.0),
+        market_prior.get("reserves", 0.0)
+        + market_prior.get("reserves_pmbc", 0.0)
+        + market_prior.get("reserves_other", 0.0),
+    )
+    kpis["benefits_yoy_pct"] = _yoy(market.get("benefits"), market_prior.get("benefits"))
+    kpis["bridge"] = bridge(market, market_dec)
 
     by_product = []
     for pr in PRODUCTS:
@@ -252,6 +299,10 @@ def get_pension(
             vals.get("contributions"), prod_prior.get(pr, {}).get("contributions")
         )
         row["reserves_yoy_pct"] = _yoy(vals.get("reserves"), prod_prior.get(pr, {}).get("reserves"))
+        row["surrenders_yoy_pct"] = _yoy(
+            vals.get("surrenders"), prod_prior.get(pr, {}).get("surrenders")
+        )
+        row["bridge"] = bridge(vals, prod_dec.get(pr, {}))
         by_product.append(row)
 
     entities = []
@@ -278,6 +329,7 @@ def get_pension(
         row["reserves_yoy_pct"] = _yoy(
             vals.get("reserves"), ent_prior.get(coenti, {}).get("reserves")
         )
+        row["bridge"] = bridge(vals, ent_dec.get(coenti, {}))
         row["products"] = {
             pr: _pension_metrics(ent_prod.get((coenti, pr), {}))
             for pr in PRODUCTS
@@ -395,6 +447,7 @@ def get_pension(
         "filters": {"period": p["period_id"], "group_mode": mode},
         **_period_payload(p, start, end),
         "kpis": kpis,
+        "susep_reconciliation": pension_reconciliation(cur, p["period_id"]),
         "by_product": by_product,
         "ranking_entities": entities,
         "ranking_groups": ranking_groups,
@@ -532,6 +585,88 @@ def _cess_metrics(c: dict[str, float]) -> dict[str, Any]:
     }
 
 
+def _dre_ladders(
+    wh: Any, cur: Any, period_id: str, prior_id: str, coentis: set[str]
+) -> dict[str, dict[str, Any]]:
+    """DRE do Quadro 23 por companhia, com as mesmas chaves da DRE da aba Entity de Seguros."""
+    from dashboard.server import _build_dre_and_roi_fields  # noqa: PLC0415 - evita import circular
+
+    try:
+        now = wh._get_dre_period_map(cur, period_id)
+        prior = wh._get_dre_period_map(cur, prior_id)
+    except Exception:  # noqa: BLE001 - tabela opcional em bases antigas
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for c in coentis:
+        rec = now.get(c)
+        if rec is None:
+            continue
+        b = _build_dre_and_roi_fields(rec, prior.get(c))
+        out[c] = {
+            **b["dre_ladder"],
+            "roi_annualized_pct": b["roi_annualized_pct"],
+            "avg_equity": b["avg_equity"],
+            "_prior": prior.get(c),
+        }
+    return out
+
+
+DRE_SUM_KEYS = (
+    "dre_technical_result",
+    "dre_other_operational_do",
+    "dre_admin_expenses_da",
+    "dre_tax_expenses",
+    "dre_technical_post_da_do_trib",
+    "dre_financial_result",
+    "dre_equity_result",
+    "dre_financial_and_equity_result",
+    "dre_operating_result",
+    "dre_lair",
+    "dre_income_taxes_and_part",
+    "dre_net_income",
+)
+
+
+def _sum_ladders(ladders: list[dict[str, Any]], ann: float) -> dict[str, Any]:
+    out: dict[str, Any] = {k: 0.0 for k in DRE_SUM_KEYS}
+    p_tech = 0.0
+    p_net = 0.0
+    eq = 0.0
+    for lad in ladders:
+        for k in DRE_SUM_KEYS:
+            out[k] += _f(lad.get(k))
+        pr = lad.get("_prior") or {}
+        p_tech += _f(pr.get("dre_technical_result"))
+        p_net += _f(pr.get("dre_net_income"))
+        eq += _f(lad.get("avg_equity"))
+    out = {k: _r(v) for k, v in out.items()}
+    out["dre_technical_result_yoy_pct"] = _signed_yoy(out["dre_technical_result"], p_tech)
+    out["dre_net_income_yoy_pct"] = _signed_yoy(out["dre_net_income"], p_net)
+    out["roi_annualized_pct"] = _pct(_f(out["dre_net_income"]) * ann, eq) if eq > 0 else None
+    return out
+
+
+def _reinsurer_opening(o: dict[str, float]) -> dict[str, Any]:
+    """Abertura do resultado técnico de um ressegurador local, nas chaves da DRE de Seguros.
+
+    Para o ressegurador, o resseguro cedido é a retrocessão: despesa com retrocessão menos
+    sinistros recuperados da retrocessão.
+    """
+    earned = o.get("earned_premium", 0.0)
+    incurred = o.get("incurred_claims", 0.0)
+    retro_exp = o.get("retro_expense", 0.0)
+    retro_rec = incurred - o.get("retained_claims", 0.0)
+    return {
+        "q23_seg_issued_premium": _r(o.get("issued_premium", 0.0)),
+        "q23_seg_earned_premium": _r(earned),
+        "q23_seg_claims": _r(-incurred),
+        "q23_seg_acquisition": _r(-o.get("acquisition_costs", 0.0)),
+        "q23_seg_reinsurance_net": _r(retro_rec - retro_exp),
+        "q23_seg_ceded_gross": _r(-retro_exp),
+        "q23_seg_reins_commission": 0.0,
+    }
+
+
 def get_reinsurance(
     wh: Any, period: str = "", year: int | None = None, group_mode: str = "curated"
 ) -> dict[str, Any]:
@@ -633,7 +768,18 @@ def get_reinsurance(
             }
         ),
         "local": local_kpis,
+        "commission": _r(reins.get("commission", 0.0)),
+        # Ponte das cessões: o que sobra para os resseguradores depois de recuperações e comissões
+        "cession_result": _r(
+            reins.get("ceded", 0.0) - reins.get("recovered", 0.0) - reins.get("commission", 0.0)
+        ),
+        "retro_commission": _r(retro.get("commission", 0.0)),
     }
+    prior_id = f"{int(p['year']) - 1}-{str(p['ref_month']).zfill(2)}"
+    ladders = _dre_ladders(wh, cur, p["period_id"], prior_id, set(locals_))
+    local_ladder = _sum_ladders(list(ladders.values()), ann)
+    local_ladder.update(_reinsurer_opening(ops_all))
+    local_kpis["dre_ladder"] = local_ladder
 
     # By group of lines
     g_cess = sum_by(cess, lambda k: (k[1], k[2]))
@@ -694,6 +840,17 @@ def get_reinsurance(
         row["ceded_yoy_pct"] = _yoy(
             r.get("ceded"), c_ent_prior.get((coenti, "RESSEGURO"), {}).get("ceded")
         )
+        row["cession_result"] = _r(
+            r.get("ceded", 0.0) - r.get("recovered", 0.0) - r.get("commission", 0.0)
+        )
+        row["by_lob_group"] = sorted(
+            (
+                {"code": k[2], "name": _lob_label(lob_names, k[2]), **_cess_metrics(v)}
+                for k, v in cess.items()
+                if k[0] == coenti and k[1] == "RESSEGURO" and abs(v.get("ceded", 0.0)) > 0.5
+            ),
+            key=lambda x: -(x["ceded"] or 0.0),
+        )
         cessionaires.append(row)
     cessionaires.sort(key=lambda r: -(r["ceded"] or 0.0))
 
@@ -719,6 +876,11 @@ def get_reinsurance(
         )
         rc = c_ent.get((coenti, "RESSEGURO"), {})
         row["ceded_received"] = _r(rc.get("ceded", 0.0))
+        lad = dict(ladders.get(coenti) or {})
+        lad.pop("_prior", None)
+        lad.pop("avg_equity", None)
+        lad.update(_reinsurer_opening(o))
+        row["dre_ladder"] = lad if coenti in ladders else None
         row["by_lob_group"] = [
             {"code": code, "name": _lob_label(lob_names, code), **_ops_metrics(v)}
             for (c, code), v in sorted(
@@ -797,11 +959,22 @@ def get_reinsurance(
     ).fetchall():
         ent_series.setdefault(str(coenti), []).append([int(anomes), _r(ip), _pct(_f(ic), _f(ep))])
 
+    cess_series: dict[str, list[list[Any]]] = {}
+    for coenti, anomes, ceded, rec in cur.execute(
+        """
+        SELECT coenti, anomes, SUM(ceded), SUM(recovered) FROM gold.gold_reinsurance_cessions_monthly
+        WHERE cession_type = 'RESSEGURO' AND anomes BETWEEN ? AND ? GROUP BY 1, 2 ORDER BY 2
+        """,
+        [tstart, ref],
+    ).fetchall():
+        cess_series.setdefault(str(coenti), []).append([int(anomes), _r(ceded), _r(rec)])
+
     return {
         "segment": "reinsurance",
         "filters": {"period": p["period_id"], "group_mode": mode},
         **_period_payload(p, start, end),
         "kpis": kpis,
+        "susep_reconciliation": reinsurance_reconciliation(kpis, p["period_id"]),
         "by_lob_group": by_lob_group,
         "reinsurers": reinsurers,
         "cessionaires": cessionaires,
@@ -809,4 +982,6 @@ def get_reinsurance(
         "monthly_trend": monthly_trend,
         "entity_monthly_columns": ["anomes", "issued_premium", "loss_ratio_pct"],
         "entity_monthly": ent_series,
+        "cessionaire_monthly_columns": ["anomes", "ceded", "recovered"],
+        "cessionaire_monthly": cess_series,
     }

@@ -80,9 +80,17 @@ PENSION_COLUMNS = (
     "portability_d",
     "portability_r",
     "reserves",
+    "reserves_pmbc",
+    "reserves_other",
     "participants",
     "beneficiaries",
 )
+
+# Ramos SUSEP do VGBL no Quadro de provisões por ramo (ses_provramos). A soma de 1392 e 0994
+# bate com o PMBAC de VGBL do Painel de Inteligência da SUSEP.
+VGBL_PROV_RAMOS = ("1392", "0994")
+# Provisões que não são PMBAC nem PMBC: o Painel chama de "outras provisões".
+OTHER_PROV_COLS = ("ppng", "pip", "psl", "ibnr", "ibner", "pda", "pcp", "outras", "pdr", "pcc")
 
 
 def _pension_parts(con: duckdb.DuckDBPyConnection) -> list[str]:
@@ -120,6 +128,20 @@ def _pension_parts(con: duckdb.DuckDBPyConnection) -> list[str]:
     for table, product in (("ses_vgbl_fundos", "'VGBL'"), ("ses_pgbl_fundos", "'PGBL'")):
         if _has_columns(con, table, ["coenti", "damesano", "fundos"]):
             parts.append(row(table, product, {"reserves": _num("fundos")}))
+    if _has_columns(con, "ses_provramos", ["coenti", "damesano", "coramo", "provbenefconcedido"]):
+        other = [c for c in OTHER_PROV_COLS if _has_columns(con, "ses_provramos", [c])]
+        ramos = ", ".join(f"'{r}'" for r in VGBL_PROV_RAMOS)
+        parts.append(
+            row(
+                "ses_provramos",
+                "'VGBL'",
+                {
+                    "reserves_pmbc": _num("provbenefconcedido"),
+                    "reserves_other": " + ".join(_num(c) for c in other) if other else "0.0",
+                },
+                where=f"LPAD(TRIM(CAST(coramo AS VARCHAR)), 4, '0') IN ({ramos})",
+            )
+        )
     if _has_columns(
         con,
         "ses_transferenciasexternas",

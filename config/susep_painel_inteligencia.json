@@ -4,11 +4,14 @@
   "atualizado_pela_susep_em": "2026-11-30",
   "consultado_em": "2026-12-04",
   "escopo": "Seguros de danos e de pessoas, sem VGBL. Valores acumulados no ano, em reais. Pessoas = total menos danos.",
-  "tolerancia_pct": {"premio": 0.5, "sinistro": 0.1},
+  "tolerancia_pct": {
+    "premio": 0.5,
+    "sinistro": 0.1
+  },
   "competencias": {
     "2025-12": {
       "premio_total": 223287010632.25,
-      "premio_danos": 145700095377.30,
+      "premio_danos": 145700095377.3,
       "sinistro_total": 79181886054.18,
       "sinistro_danos": 62731761007.48
     },
@@ -17,6 +20,101 @@
       "premio_danos": 111788702581.53,
       "sinistro_total": 62139358796.59,
       "sinistro_danos": 49165807588.48
+    }
+  },
+  "previdencia": {
+    "fonte": "Painel de Inteligência do Mercado de Seguros da SUSEP, páginas VGBL (Detalhes) e Previdência (Detalhes)",
+    "url": "https://www2.susep.gov.br/safe/menuestatistica/pims.html",
+    "atualizado_pela_susep_em": "2026-11-30",
+    "consultado_em": "2026-12-05",
+    "escopo": "Valores acumulados no ano, em reais. Provisões no fim do mês: PMBAC, PMBC e outras provisões.",
+    "tolerancia_pct": 0.1,
+    "competencias": {
+      "2025-12": {
+        "VGBL": {
+          "contribuicoes": 139314406428.31,
+          "resgates": 135801162653.45
+        },
+        "PGBL": {
+          "contribuicoes": 15535422647.88,
+          "resgates": 14341979020.28,
+          "pmbac": 274573532650.85,
+          "pmbc": 9887291866.72,
+          "outras": 587629103.09
+        },
+        "TRAD": {
+          "contribuicoes": 2991258856.8,
+          "resgates": 3189570192.83,
+          "pmbac": 29216335319.25,
+          "pmbc": 18127110612.01,
+          "outras": 6506778359.23
+        }
+      },
+      "2026-09": {
+        "VGBL": {
+          "contribuicoes": 105356166899.11,
+          "resgates": 96397731616.7,
+          "pmbac": 1561186494453.02,
+          "pmbc": 2471901448.53,
+          "outras": 2510618999.06
+        },
+        "PGBL": {
+          "contribuicoes": 9853243410.02,
+          "resgates": 10579646455.85,
+          "pmbac": 301429130762.89,
+          "pmbc": 10481339751.24,
+          "outras": 603058710.02
+        },
+        "TRAD": {
+          "contribuicoes": 2189695763.28,
+          "resgates": 1707713162.29,
+          "pmbac": 28096372090.81,
+          "pmbc": 18335243044.63,
+          "outras": 6219860608.27
+        }
+      }
+    },
+    "companhias": {
+      "2026-09": {
+        "04707": {
+          "nome": "Brasilprev",
+          "produto": "VGBL",
+          "contribuicoes": 36822210607.1,
+          "resgates": 29313211145.49,
+          "pmbac": 444724120931.88
+        },
+        "06866": {
+          "nome": "Bradesco Vida e Previdência",
+          "produto": "VGBL",
+          "contribuicoes": 22192765029.49,
+          "resgates": 23464112269.84,
+          "pmbac": 323739670720.71
+        },
+        "08141": {
+          "nome": "Caixa Vida e Previdência",
+          "produto": "VGBL",
+          "contribuicoes": 19468617659.61,
+          "resgates": 14576559698.83,
+          "pmbac": 210620368964.41
+        },
+        "05096": {
+          "nome": "Itaú Vida e Previdência",
+          "produto": "VGBL",
+          "contribuicoes": 9701402451.97,
+          "resgates": 12074327442.66,
+          "pmbac": 282095329726.51
+        }
+      }
+    },
+    "sintese": {
+      "2026-09": {
+        "danos": 111788702582,
+        "pessoas": 62372716050,
+        "vgbl": 105356166899,
+        "previdencia": 12042939173,
+        "capitalizacao": 23643101120,
+        "total": 315203625824
+      }
     }
   }
 }

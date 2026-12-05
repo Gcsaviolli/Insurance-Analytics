@@ -103,5 +103,22 @@ def main() -> None:
             print(f"  {co}  {(nm or '').strip()[:45]:45} {bi(v):>9}")
 
 
+def previdencia() -> None:
+    """Contribuições, resgates e provisões por produto contra as páginas VGBL e Previdência do Painel."""
+    from dashboard.reconciliation import pension_reconciliation
+
+    con = duckdb.connect(str(DUCKDB_PATH), read_only=True)
+    for period in sorted((_REF.get("previdencia") or {}).get("competencias") or {}):
+        rec = pension_reconciliation(con, period)
+        print()
+        print(f"=== Previdência {period} (R$ bi) ===")
+        print(f"{'grupo':38} {'item':34} {'SUSEP':>12} {'nosso':>12} {'dif.':>9}  situação")
+        for r in rec["rows"]:
+            dif = "-" if r["diff_pct"] is None else f"{r['diff_pct']:+.4f}%"
+            print(f"{r['group'][:38]:38} {r['item'][:34]:34} {bi(r['susep']):>12} {bi(r['ours']):>12} {dif:>9}  {r['status']}")
+        print(f"conferidos: {rec['checked']}, dentro da tolerância: {rec['ok']}")
+
+
 if __name__ == "__main__":
     main()
+    previdencia()

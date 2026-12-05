@@ -53,6 +53,16 @@ def _add_segment_csvs(extract_dir: Path) -> None:
         "coenti;damesano;fundos",
         ["00001;202502;800,00", "00001;202601;900,00", "00001;202602;1000,00"],
     )
+    # Provisões do VGBL por ramo: PMBC e outras provisões (o PMBAC vem de ses_vgbl_fundos)
+    _write(
+        extract_dir / "ses_provramos.csv",
+        "damesano;coenti;coramo;provbenefconceder;provbenefconcedido;outras;psl;pdr",
+        [
+            "202602;00001;1392;1000,00;40,00;3,00;1,00;1,00",
+            "202602;00001;0994;0,00;10,00;0,00;0,00;0,00",
+            "202602;00001;0993;500,00;99,00;99,00;0,00;0,00",
+        ],
+    )
     _write(
         extract_dir / "ses_quantprev_part.csv",
         "coenti;damesano;tipo;estoque",
@@ -125,6 +135,16 @@ def test_pension_ytd_flows_and_month_end_stocks(segment_warehouse: ReadOnlyWareh
     # Comparação com o mesmo acumulado do ano anterior
     assert k["contributions_yoy_pct"] == pytest.approx(100.0)
     assert k["reserves_yoy_pct"] == pytest.approx(25.0)
+    # PMBC e outras provisões só dos ramos do VGBL (1392 e 0994), fora o 0993
+    assert k["reserves_pmbc"] == pytest.approx(50.0)
+    assert k["reserves_other"] == pytest.approx(5.0)
+    assert k["reserves_total"] == pytest.approx(1055.0)
+    # Ponte: fluxos do ano e variação do PMBAC desde dezembro do ano anterior (sem saldo em dez/2025)
+    b = k["bridge"]
+    assert b["net_flow"] == pytest.approx(131.0)
+    assert b["surrenders"] == pytest.approx(-60.0)
+    assert b["reserves_close"] == pytest.approx(1000.0)
+    assert b["reserves_change"] == pytest.approx(b["reserves_close"] - b["reserves_open"])
     products = {p["product"]: p for p in d["by_product"]}
     assert products["VGBL"]["contributions"] == pytest.approx(150.0)
     assert products["PGBL"]["contributions"] == pytest.approx(30.0)
@@ -168,3 +188,45 @@ def test_segment_endpoints_serve_json(segment_warehouse: ReadOnlyWarehouse, tmp_
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_pension_reconciliation_against_susep_reference(
+    segment_warehouse: ReadOnlyWarehouse, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dashboard import reconciliation
+
+    ref = {
+        "previdencia": {
+            "tolerancia_pct": 0.1,
+            "competencias": {
+                "2026-02": {
+                    "VGBL": {"contribuicoes": 150.0, "resgates": 61.0, "pmbac": 1000.0, "pmbc": 50.0},
+                    "PGBL": {"contribuicoes": 30.0, "pmbc": 7.0},
+                }
+            },
+        }
+    }
+    path = tmp_path / "ref.json"
+    path.write_text(json.dumps(ref), encoding="utf-8")
+    monkeypatch.setattr(reconciliation, "REF_PATH", path)
+    d = get_pension(segment_warehouse, period="2026-02")
+    rows = {(r["group"], r["item"]): r for r in d["susep_reconciliation"]["rows"]}
+    assert rows[("VGBL", "Contribuições")]["status"] == "ok"
+    assert rows[("VGBL", "PMBC")]["status"] == "ok"
+    # Resgates do VGBL somam 25 + 35 = 60 no sintético: 61 fica fora da tolerância de 0,1%
+    assert rows[("VGBL", "Resgates")]["status"] == "divergente"
+    # PMBC do PGBL não existe por produto na base SES
+    assert rows[("PGBL", "PMBC")]["status"] == "fora_da_base"
+    assert rows[("PGBL", "PMBC")]["ours"] is None
+
+
+def test_reinsurance_cession_bridge_and_local_dre(segment_warehouse: ReadOnlyWarehouse) -> None:
+    d = get_reinsurance(segment_warehouse, period="2026-02")
+    k = d["kpis"]
+    assert k["commission"] == pytest.approx(20.0)
+    assert k["cession_result"] == pytest.approx(200.0 - 60.0 - 20.0)
+    lad = k["local"]["dre_ladder"]
+    # A abertura do técnico do ressegurador local vem da operação (quadros 327 e 329)
+    assert lad["q23_seg_issued_premium"] == pytest.approx(200.0)
+    assert "dre_net_income" in lad
+    assert all("by_lob_group" in c for c in d["cessionaires"])
