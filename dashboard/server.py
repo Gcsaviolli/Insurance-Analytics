@@ -39,6 +39,25 @@ from etl.models import ACCUMULATION_RAMOS, ACCUMULATION_RAMOS_SQL
 STATIC_DIR = PROJECT_ROOT / "dashboard" / "static"
 SUSEP_PANEL_REF_PATH = PROJECT_ROOT / "config" / "susep_painel_inteligencia.json"
 PESSOAS_LOB_GROUPS = ("09", "13", "22")
+PESSOAS_LOB_GROUPS_SQL = ", ".join(f"'{c}'" for c in PESSOAS_LOB_GROUPS)
+
+
+def _lob_segment_group(code: str) -> str:
+    return "pessoas" if str(code or "").strip() in PESSOAS_LOB_GROUPS else "danos"
+
+
+def _lob_segment_label(code: str) -> str:
+    return "Pessoas (Life)" if _lob_segment_group(code) == "pessoas" else "Danos (P&C)"
+
+
+def _matches_lob_group(m_code: str, lob_grp: str) -> bool:
+    if not lob_grp:
+        return True
+    if lob_grp == "PESSOAS":
+        return m_code in PESSOAS_LOB_GROUPS
+    if lob_grp == "DANOS":
+        return m_code not in PESSOAS_LOB_GROUPS
+    return m_code == lob_grp
 
 EXTRA_MIME_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
@@ -162,6 +181,9 @@ def _normalize_lob_group(raw: str | None) -> str:
     cleaned = raw.strip()
     if cleaned.isdigit():
         return cleaned.zfill(2)
+    upper = cleaned.upper()
+    if upper in ("DANOS", "PESSOAS"):
+        return upper
     return cleaned
 
 
@@ -980,7 +1002,15 @@ class ReadOnlyWarehouse:
                 """,
                 [default_period],
             ).fetchall()
-            macro_lobs = [{"code": str(r[0]), "name": str(r[1])} for r in macro_rows]
+            macro_lobs = [
+                {
+                    "code": str(r[0]),
+                    "name": str(r[1]),
+                    "segment_group": _lob_segment_group(str(r[0])),
+                    "segment_group_label": _lob_segment_label(str(r[0])),
+                }
+                for r in macro_rows
+            ]
 
             active_macro_codes = {m["code"] for m in macro_lobs}
             ramo_rows = cur.execute(
@@ -1174,7 +1204,13 @@ class ReadOnlyWarehouse:
 
             lob_clauses: list[str] = []
             lob_params: list[Any] = []
-            if lob_grp:
+            if lob_grp == "PESSOAS":
+                lob_clauses.append(f"COALESCE(lob_group_code, '00') IN ({PESSOAS_LOB_GROUPS_SQL})")
+            elif lob_grp == "DANOS":
+                lob_clauses.append(
+                    f"COALESCE(lob_group_code, '00') NOT IN ({PESSOAS_LOB_GROUPS_SQL})"
+                )
+            elif lob_grp:
                 lob_clauses.append("COALESCE(lob_group_code, '00') = ?")
                 lob_params.append(lob_grp)
             if coramo_norm:
@@ -1229,6 +1265,9 @@ class ReadOnlyWarehouse:
 
             prior_macro_issued: dict[str, float] = {}
             prior_macro_cm: dict[str, float] = {}
+            prior_seg_issued: dict[str, float] = {"danos": 0.0, "pessoas": 0.0}
+            prior_seg_cm: dict[str, float] = {"danos": 0.0, "pessoas": 0.0}
+            has_prior_rows = bool(prior_rows)
             prior_ramo_issued: dict[str, float] = {}
             prior_ramo_cm: dict[str, float] = {}
             prior_entity_issued: dict[str, float] = {}
@@ -1239,11 +1278,14 @@ class ReadOnlyWarehouse:
                 p_coramo = str(pr[2])
                 p_iss = float(pr[3] or 0.0)
                 p_cm = float(pr[4] or 0.0)
+                p_seg = _lob_segment_group(p_mcode)
+                prior_seg_issued[p_seg] += p_iss
+                prior_seg_cm[p_seg] += p_cm
                 prior_macro_issued[p_mcode] = prior_macro_issued.get(p_mcode, 0.0) + p_iss
                 prior_macro_cm[p_mcode] = prior_macro_cm.get(p_mcode, 0.0) + p_cm
                 prior_ramo_issued[p_coramo] = prior_ramo_issued.get(p_coramo, 0.0) + p_iss
                 prior_ramo_cm[p_coramo] = prior_ramo_cm.get(p_coramo, 0.0) + p_cm
-                if (not lob_grp or p_mcode == lob_grp) and (
+                if _matches_lob_group(p_mcode, lob_grp) and (
                     not coramo_norm or p_coramo == coramo_norm
                 ):
                     prior_entity_issued[p_coenti] = prior_entity_issued.get(p_coenti, 0.0) + p_iss
@@ -1339,9 +1381,100 @@ class ReadOnlyWarehouse:
             unfiltered_period_issued = sum(
                 float((r[5] if is_net else r[3]) or 0.0) for r in macro_rows
             )
-            by_macro_lob: list[dict[str, Any]] = []
+
+            seg_ent_rows = cur.execute(
+                f"""
+                SELECT
+                    CASE
+                        WHEN COALESCE(lob_group_code, '00') IN ({PESSOAS_LOB_GROUPS_SQL})
+                        THEN 'pessoas'
+                        ELSE 'danos'
+                    END AS seg,
+                    COUNT(DISTINCT coenti) AS entity_count
+                FROM {lob_src}
+                WHERE period_id = ?
+                GROUP BY 1
+                """,
+                [period_id],
+            ).fetchall()
+            seg_ent_counts: dict[str, int] = {"danos": 0, "pessoas": 0}
+            for sr in seg_ent_rows:
+                seg_ent_counts[str(sr[0])] = int(sr[1] or 0)
+
+            seg_raw_sums: dict[str, list[float]] = {
+                "danos": [0.0] * 17,
+                "pessoas": [0.0] * 17,
+            }
             for r in macro_rows:
+                s_key = _lob_segment_group(str(r[0]))
+                acc_list = seg_raw_sums[s_key]
+                for idx_c in range(17):
+                    acc_list[idx_c] += float(r[idx_c + 3] or 0.0)
+
+            segment_subtotals: dict[str, dict[str, Any]] = {}
+            for s_key, s_code, s_label, s_sub_label in (
+                ("danos", "DANOS", "Danos (P&C)", "Subtotal Danos (P&C)"),
+                ("pessoas", "PESSOAS", "Pessoas (Life)", "Subtotal Pessoas (Life)"),
+            ):
+                vals = seg_raw_sums[s_key]
+                s_gross_iss = vals[0]
+                s_ret_iss = vals[2]
+                s_basis_iss = s_ret_iss if is_net else s_gross_iss
+                s_gross_cm = vals[11]
+                s_net_cm = vals[13]
+                s_basis_cm = s_net_cm if is_net else s_gross_cm
+                s_prior_iss = prior_seg_issued[s_key] if has_prior_rows else None
+                s_prior_cm = prior_seg_cm[s_key] if has_prior_rows else None
+                s_cm_yoy = _signed_yoy_pct(s_basis_cm, s_prior_cm)
+                s_bm = _pure_basis_and_bridge(
+                    basis=basis_mode,
+                    gross_issued=s_gross_iss,
+                    ceded_prem=vals[1],
+                    retained_issued=s_ret_iss,
+                    gross_earned=vals[3],
+                    ceded_earned_exp=vals[4],
+                    net_earned=vals[5],
+                    gross_claims=vals[6],
+                    ceded_claims_rec=vals[7],
+                    net_claims=vals[8],
+                    commission=vals[9],
+                    gross_other_cap_net=vals[10],
+                    gross_cm=s_gross_cm,
+                    reins_impact=vals[12],
+                    net_cm=s_net_cm,
+                )
+                segment_subtotals[s_key] = {
+                    "segment_group": s_key,
+                    "segment_group_label": s_label,
+                    "lob_group_code": s_code,
+                    "lob_group_name": s_sub_label,
+                    "entity_count": seg_ent_counts[s_key],
+                    "yoy_growth_pct": _yoy_pct(s_basis_iss, s_prior_iss),
+                    "contribution_margin_yoy_pct": s_cm_yoy,
+                    "underwriting_result_yoy_pct": s_cm_yoy,
+                    "market_share_pct": _pct(s_basis_iss, unfiltered_period_issued, decimals=2),
+                    "retained_premiums": _num(vals[14]) or 0.0,
+                    "total_revenues": _num(vals[15]) or 0.0,
+                    "total_expenses": _num(vals[16]) or 0.0,
+                    **s_bm,
+                }
+
+            is_segment_cut = lob_grp in ("DANOS", "PESSOAS")
+            visible_macro_rows = (
+                [r for r in macro_rows if _matches_lob_group(str(r[0]), lob_grp)]
+                if is_segment_cut
+                else macro_rows
+            )
+            macro_share_denom = (
+                sum(float((r[5] if is_net else r[3]) or 0.0) for r in visible_macro_rows)
+                if is_segment_cut
+                else unfiltered_period_issued
+            )
+
+            by_macro_lob: list[dict[str, Any]] = []
+            for r in visible_macro_rows:
                 m_code = str(r[0])
+                m_seg = _lob_segment_group(m_code)
                 gross_iss = float(r[3] or 0.0)
                 ret_iss = float(r[5] or 0.0)
                 basis_iss = ret_iss if is_net else gross_iss
@@ -1370,11 +1503,16 @@ class ReadOnlyWarehouse:
                     {
                         "lob_group_code": m_code,
                         "lob_group_name": str(r[1]),
+                        "segment_group": m_seg,
+                        "segment_group_label": _lob_segment_label(m_code),
                         "entity_count": int(r[2]),
                         "yoy_growth_pct": _yoy_pct(basis_iss, prior_macro_issued.get(m_code)),
                         "contribution_margin_yoy_pct": cm_yoy,
                         "underwriting_result_yoy_pct": cm_yoy,
-                        "market_share_pct": _pct(basis_iss, unfiltered_period_issued, decimals=2),
+                        "market_share_pct": _pct(basis_iss, macro_share_denom, decimals=2),
+                        "full_market_share_pct": _pct(
+                            basis_iss, unfiltered_period_issued, decimals=2
+                        ),
                         "retained_premiums": _num(r[17]) or 0.0,
                         "total_revenues": _num(r[18]) or 0.0,
                         "total_expenses": _num(r[19]) or 0.0,
@@ -2204,6 +2342,7 @@ class ReadOnlyWarehouse:
                 **window_payload(spec),
                 "kpis": kpis,
                 "monthly_trend": monthly_trend,
+                "segment_subtotals": segment_subtotals,
                 "by_macro_lob": by_macro_lob,
                 "by_ramo": by_ramo,
                 "ranking_entities": ranking_entities,
@@ -3088,7 +3227,9 @@ class ReadOnlyWarehouse:
         finally:
             cur.close()
 
-    def _susep_panel_check(self, cur: Any, period_id: str) -> dict[str, Any] | None:
+    def _susep_panel_check(
+        self, cur: Any, period_id: str, all_months: bool = False
+    ) -> dict[str, Any] | None:
         """Prêmio emitido bruto e sinistros ocorridos brutos contra o Painel de Inteligência da SUSEP.
 
         Os valores de referência ficam em config/susep_painel_inteligencia.json (lidos à mão no
@@ -3099,6 +3240,11 @@ class ReadOnlyWarehouse:
         except (OSError, ValueError):
             return None
         comps: dict[str, dict[str, float]] = ref.get("competencias") or {}
+        if not all_months:
+            # A aba Validations mostra as leituras da aba Danos e Pessoas (prêmio e sinistro,
+            # mesma definição do painel do Insurance Analytics). Os demais meses, lidos na
+            # página Síntese, ficam no placar final (dashboard/susep_gate.py).
+            comps = {p: c for p, c in comps.items() if "sinistro_total" in c}
         if not comps:
             return None
         tol = ref.get("tolerancia_pct") or {}
@@ -3145,15 +3291,19 @@ class ReadOnlyWarehouse:
             d_prem, d_claims = ours.get((pid, "danos"), (0.0, 0.0))
             p_prem, p_claims = ours.get((pid, "pessoas"), (0.0, 0.0))
             prem_total, prem_danos = float(c["premio_total"]), float(c["premio_danos"])
-            clm_total, clm_danos = float(c["sinistro_total"]), float(c["sinistro_danos"])
             out += [
                 line(pid, "premio", "total", prem_total, d_prem + p_prem, tol_prem),
                 line(pid, "premio", "danos", prem_danos, d_prem, tol_prem),
                 line(pid, "premio", "pessoas", prem_total - prem_danos, p_prem, tol_prem),
-                line(pid, "sinistro", "total", clm_total, d_claims + p_claims, tol_claims),
-                line(pid, "sinistro", "danos", clm_danos, d_claims, tol_claims),
-                line(pid, "sinistro", "pessoas", clm_total - clm_danos, p_claims, tol_claims),
             ]
+            # Sinistros só onde foram lidos no painel (a página Síntese traz apenas receitas)
+            if "sinistro_total" in c and "sinistro_danos" in c:
+                clm_total, clm_danos = float(c["sinistro_total"]), float(c["sinistro_danos"])
+                out += [
+                    line(pid, "sinistro", "total", clm_total, d_claims + p_claims, tol_claims),
+                    line(pid, "sinistro", "danos", clm_danos, d_claims, tol_claims),
+                    line(pid, "sinistro", "pessoas", clm_total - clm_danos, p_claims, tol_claims),
+                ]
         return {
             "source": ref.get("fonte"),
             "url": ref.get("url"),
@@ -3508,7 +3658,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 period = _param("period", "")
                 year = _opt_int_param("year")
                 group_mode = _param("group_mode", "curated")
-                lob_group = _param("lob_group", "")
+                lob_group = _normalize_lob_group(_param("lob_group", ""))
                 coramo = _param("coramo", "")
                 basis = _normalize_basis(_param("basis", "gross"))
                 window = normalize_window(_param("window", "ytd"))
@@ -3631,6 +3781,14 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     self.server.warehouse.get_validations(period=period, year=year, window=window),
                     head_only=head_only,
                 )
+                return
+
+            if path == "/api/susep_gate":
+                from dashboard.susep_gate import run_susep_gate
+
+                wh = self.server.warehouse
+                body = wh.cached_json_bytes(("susep_gate",), lambda: run_susep_gate(wh))
+                self._send_json_bytes(body, head_only=head_only)
                 return
 
             if path == "/api/groups_audit":

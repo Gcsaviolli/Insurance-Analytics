@@ -9,47 +9,103 @@
     "sinistro": 0.1
   },
   "competencias": {
-    "2025-12": {
-      "premio_total": 223287010632.25,
-      "premio_danos": 145700095377.3,
-      "sinistro_total": 79181886054.18,
-      "sinistro_danos": 62731761007.48
-    },
     "2026-09": {
       "premio_total": 174161418631.19,
       "premio_danos": 111788702581.53,
       "sinistro_total": 62139358796.59,
       "sinistro_danos": 49165807588.48
+    },
+    "2026-08": {
+      "premio_danos": 99112428070.0,
+      "premio_total": 154652990232.0
+    },
+    "2026-07": {
+      "premio_danos": 86257926547.0,
+      "premio_total": 134522474484.0
+    },
+    "2026-06": {
+      "premio_danos": 72603291117.0,
+      "premio_total": 113949827386.0
+    },
+    "2026-05": {
+      "premio_danos": 59510967273.0,
+      "premio_total": 93692693684.0
+    },
+    "2026-04": {
+      "premio_danos": 47624140598.0,
+      "premio_total": 74795406193.0
+    },
+    "2026-03": {
+      "premio_danos": 35520947475.0,
+      "premio_total": 55727314696.0
+    },
+    "2026-02": {
+      "premio_danos": 22815321259.0,
+      "premio_total": 35863540053.0
+    },
+    "2026-01": {
+      "premio_danos": 11782035868.0,
+      "premio_total": 18279404680.0
+    },
+    "2025-12": {
+      "premio_total": 223287010632.0,
+      "premio_danos": 145700095377.0,
+      "sinistro_total": 79181886054.18,
+      "sinistro_danos": 62731761007.48
+    },
+    "2025-11": {
+      "premio_danos": 131483644625.0,
+      "premio_total": 202268863363.0
+    },
+    "2025-10": {
+      "premio_danos": 120115794909.0,
+      "premio_total": 184567675471.0
+    },
+    "2025-09": {
+      "premio_danos": 107259704478.0,
+      "premio_total": 164819827760.0
+    },
+    "2025-08": {
+      "premio_danos": 95062493423.0,
+      "premio_total": 145489872887.0
+    },
+    "2025-07": {
+      "premio_danos": 83122486360.0,
+      "premio_total": 126799692115.0
+    },
+    "2025-06": {
+      "premio_danos": 69837957671.0,
+      "premio_total": 106904081172.0
+    },
+    "2025-05": {
+      "premio_danos": 57233129552.0,
+      "premio_total": 88081090460.0
+    },
+    "2025-04": {
+      "premio_danos": 45860938977.0,
+      "premio_total": 70474476785.0
+    },
+    "2025-03": {
+      "premio_danos": 34144896780.0,
+      "premio_total": 52240699169.0
+    },
+    "2025-02": {
+      "premio_danos": 23009547568.0,
+      "premio_total": 35040774041.0
+    },
+    "2025-01": {
+      "premio_danos": 12045721468.0,
+      "premio_total": 17937357096.0
     }
   },
   "previdencia": {
     "fonte": "Painel de Inteligência do Mercado de Seguros da SUSEP, páginas VGBL (Detalhes) e Previdência (Detalhes)",
     "url": "https://www2.susep.gov.br/safe/menuestatistica/pims.html",
     "atualizado_pela_susep_em": "2026-11-30",
-    "consultado_em": "2026-12-05",
+    "consultado_em": "2026-12-06",
     "escopo": "Valores acumulados no ano, em reais. Provisões no fim do mês: PMBAC, PMBC e outras provisões.",
     "tolerancia_pct": 0.1,
     "competencias": {
-      "2025-12": {
-        "VGBL": {
-          "contribuicoes": 139314406428.31,
-          "resgates": 135801162653.45
-        },
-        "PGBL": {
-          "contribuicoes": 15535422647.88,
-          "resgates": 14341979020.28,
-          "pmbac": 274573532650.85,
-          "pmbc": 9887291866.72,
-          "outras": 587629103.09
-        },
-        "TRAD": {
-          "contribuicoes": 2991258856.8,
-          "resgates": 3189570192.83,
-          "pmbac": 29216335319.25,
-          "pmbc": 18127110612.01,
-          "outras": 6506778359.23
-        }
-      },
       "2026-09": {
         "VGBL": {
           "contribuicoes": 105356166899.11,
@@ -71,6 +127,292 @@
           "pmbac": 28096372090.81,
           "pmbc": 18335243044.63,
           "outras": 6219860608.27
+        }
+      },
+      "2026-08": {
+        "VGBL": {
+          "contribuicoes": 94882509315.0,
+          "resgates": 85521978527.0
+        },
+        "PGBL": {
+          "contribuicoes": 8711627043.0,
+          "resgates": 9518555825.0
+        },
+        "TRAD": {
+          "contribuicoes": 1951113429.0,
+          "resgates": 1503750505.0
+        }
+      },
+      "2026-07": {
+        "VGBL": {
+          "contribuicoes": 82775540656.0,
+          "resgates": 74752151262.0
+        },
+        "PGBL": {
+          "contribuicoes": 7620550876.0,
+          "resgates": 8427423659.0
+        },
+        "TRAD": {
+          "contribuicoes": 1707468054.0,
+          "resgates": 1316801810.0
+        }
+      },
+      "2026-06": {
+        "VGBL": {
+          "contribuicoes": 69798129460.0,
+          "resgates": 62736994327.0
+        },
+        "PGBL": {
+          "contribuicoes": 6431369448.0,
+          "resgates": 7257102024.0
+        },
+        "TRAD": {
+          "contribuicoes": 1460921798.0,
+          "resgates": 1132337183.0
+        }
+      },
+      "2026-05": {
+        "VGBL": {
+          "contribuicoes": 59658771438.0,
+          "resgates": 52108088048.0
+        },
+        "PGBL": {
+          "contribuicoes": 5295545181.0,
+          "resgates": 6181587095.0
+        },
+        "TRAD": {
+          "contribuicoes": 1215643613.0,
+          "resgates": 966782720.0
+        }
+      },
+      "2026-04": {
+        "VGBL": {
+          "contribuicoes": 49078328459.0,
+          "resgates": 41584599559.0
+        },
+        "PGBL": {
+          "contribuicoes": 4261558503.0,
+          "resgates": 5143711756.0
+        },
+        "TRAD": {
+          "contribuicoes": 974817804.0,
+          "resgates": 785574667.0
+        }
+      },
+      "2026-03": {
+        "VGBL": {
+          "contribuicoes": 37638515715.0,
+          "resgates": 30516999245.0
+        },
+        "PGBL": {
+          "contribuicoes": 3152348775.0,
+          "resgates": 4096062826.0
+        },
+        "TRAD": {
+          "contribuicoes": 721865731.0,
+          "resgates": 598440659.0
+        }
+      },
+      "2026-02": {
+        "VGBL": {
+          "contribuicoes": 25248309564.0,
+          "resgates": 19442639327.0
+        },
+        "PGBL": {
+          "contribuicoes": 1981138075.0,
+          "resgates": 2952250068.0
+        },
+        "TRAD": {
+          "contribuicoes": 471151128.0,
+          "resgates": 376791392.0
+        }
+      },
+      "2026-01": {
+        "VGBL": {
+          "contribuicoes": 14376273652.0,
+          "resgates": 10184519978.0
+        },
+        "PGBL": {
+          "contribuicoes": 888086997.0,
+          "resgates": 1950386849.0
+        },
+        "TRAD": {
+          "contribuicoes": 236545539.0,
+          "resgates": 190457466.0
+        }
+      },
+      "2025-12": {
+        "VGBL": {
+          "contribuicoes": 139314406428.0,
+          "resgates": 135801162653.0
+        },
+        "PGBL": {
+          "contribuicoes": 15535422648.0,
+          "resgates": 14341979020.0,
+          "pmbac": 274573532650.85,
+          "pmbc": 9887291866.72,
+          "outras": 587629103.09
+        },
+        "TRAD": {
+          "contribuicoes": 2991258857.0,
+          "resgates": 3189570193.0,
+          "pmbac": 29216335319.25,
+          "pmbc": 18127110612.01,
+          "outras": 6506778359.23
+        }
+      },
+      "2025-11": {
+        "VGBL": {
+          "contribuicoes": 128739077064.0,
+          "resgates": 124077254112.0
+        },
+        "PGBL": {
+          "contribuicoes": 11108222690.0,
+          "resgates": 13260533432.0
+        },
+        "TRAD": {
+          "contribuicoes": 2729234121.0,
+          "resgates": 2954395751.0
+        }
+      },
+      "2025-10": {
+        "VGBL": {
+          "contribuicoes": 120694693524.0,
+          "resgates": 113464910788.0
+        },
+        "PGBL": {
+          "contribuicoes": 9900411546.0,
+          "resgates": 12212024971.0
+        },
+        "TRAD": {
+          "contribuicoes": 2485858717.0,
+          "resgates": 2719860095.0
+        }
+      },
+      "2025-09": {
+        "VGBL": {
+          "contribuicoes": 111504950460.0,
+          "resgates": 101358414427.0
+        },
+        "PGBL": {
+          "contribuicoes": 8756153763.0,
+          "resgates": 11027122317.0
+        },
+        "TRAD": {
+          "contribuicoes": 2233395900.0,
+          "resgates": 2463607701.0
+        }
+      },
+      "2025-08": {
+        "VGBL": {
+          "contribuicoes": 102076719980.0,
+          "resgates": 89379403557.0
+        },
+        "PGBL": {
+          "contribuicoes": 7689350625.0,
+          "resgates": 9904563603.0
+        },
+        "TRAD": {
+          "contribuicoes": 1974560933.0,
+          "resgates": 2181984228.0
+        }
+      },
+      "2025-07": {
+        "VGBL": {
+          "contribuicoes": 92333112878.0,
+          "resgates": 78255410974.0
+        },
+        "PGBL": {
+          "contribuicoes": 6744560260.0,
+          "resgates": 8809511654.0
+        },
+        "TRAD": {
+          "contribuicoes": 1732735441.0,
+          "resgates": 1874004657.0
+        }
+      },
+      "2025-06": {
+        "VGBL": {
+          "contribuicoes": 75165050692.0,
+          "resgates": 66381229694.0
+        },
+        "PGBL": {
+          "contribuicoes": 5614861800.0,
+          "resgates": 7628824424.0
+        },
+        "TRAD": {
+          "contribuicoes": 1478185334.0,
+          "resgates": 1532424383.0
+        }
+      },
+      "2025-05": {
+        "VGBL": {
+          "contribuicoes": 67971388000.0,
+          "resgates": 56226226949.0
+        },
+        "PGBL": {
+          "contribuicoes": 4663471020.0,
+          "resgates": 6669560642.0
+        },
+        "TRAD": {
+          "contribuicoes": 1223672860.0,
+          "resgates": 1268381648.0
+        }
+      },
+      "2025-04": {
+        "VGBL": {
+          "contribuicoes": 54595027675.0,
+          "resgates": 45309674607.0
+        },
+        "PGBL": {
+          "contribuicoes": 3653030160.0,
+          "resgates": 5558355080.0
+        },
+        "TRAD": {
+          "contribuicoes": 981976367.0,
+          "resgates": 971722342.0
+        }
+      },
+      "2025-03": {
+        "VGBL": {
+          "contribuicoes": 41583254613.0,
+          "resgates": 33950023627.0
+        },
+        "PGBL": {
+          "contribuicoes": 2700633180.0,
+          "resgates": 4494935604.0
+        },
+        "TRAD": {
+          "contribuicoes": 738779114.0,
+          "resgates": 724479948.0
+        }
+      },
+      "2025-02": {
+        "VGBL": {
+          "contribuicoes": 28381621015.0,
+          "resgates": 23286887204.0
+        },
+        "PGBL": {
+          "contribuicoes": 1623594167.0,
+          "resgates": 3438453044.0
+        },
+        "TRAD": {
+          "contribuicoes": 494043265.0,
+          "resgates": 467649841.0
+        }
+      },
+      "2025-01": {
+        "VGBL": {
+          "contribuicoes": 14561645841.0,
+          "resgates": 11981113160.0
+        },
+        "PGBL": {
+          "contribuicoes": 650673130.0,
+          "resgates": 2126225016.0
+        },
+        "TRAD": {
+          "contribuicoes": 237555746.0,
+          "resgates": 237651469.0
         }
       }
     },

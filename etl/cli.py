@@ -99,6 +99,20 @@ def _cmd_models(args: argparse.Namespace) -> int:
 
 
 def _cmd_validate(args: argparse.Namespace) -> int:
+    if getattr(args, "susep", False):
+        import sys
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from dashboard.server import ReadOnlyWarehouse
+        from dashboard.susep_gate import format_gate, run_susep_gate
+
+        wh = ReadOnlyWarehouse(db_path=Path(args.db_path))
+        try:
+            result = run_susep_gate(wh)
+        finally:
+            wh.close()
+        print(format_gate(result))
+        return 0 if result["all_ok"] else 1
     report = run_accounting_validation(
         db_path=Path(args.db_path),
         tolerance=args.tolerance,
@@ -267,6 +281,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_val = sub.add_parser("validate", help="Run accounting identity and solvency validations")
     p_val.add_argument("--db-path", default=str(DUCKDB_PATH))
     p_val.add_argument("--tolerance", type=float, default=1.0)
+    p_val.add_argument(
+        "--susep",
+        action="store_true",
+        help="Placar contra o Painel de Inteligência e o Boletim da SUSEP (2025 e 2026)",
+    )
     p_val.set_defaults(func=_cmd_validate)
 
     # groups

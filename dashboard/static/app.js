@@ -530,17 +530,26 @@
 
     if (macroSel) {
       const macros = state.meta.macro_lobs || [];
+      const EN_UI = window.IALang === 'en';
+      const segOf = (m, code) => m.segment_group || (['09', '13', '22'].includes(code) ? 'pessoas' : 'danos');
+      const optHtml = (m) => {
+        const code = cleanText(pick(m, ['code', 'lob_group_code'], ''));
+        const name = cleanText(pick(m, ['name', 'lob_group_name'], code));
+        const label = name.startsWith(code) ? name : `${code} - ${name}`;
+        const selected = code === state.lobGroup ? 'selected' : '';
+        return `<option value="${escapeHtml(code)}" ${selected}>${escapeHtml(label)}</option>`;
+      };
+      const groupHtml = (key, label) => {
+        const items = macros.filter((m) => segOf(m, cleanText(pick(m, ['code', 'lob_group_code'], ''))) === key);
+        return items.length ? `<optgroup label="${escapeHtml(label)}">${items.map(optHtml).join('')}</optgroup>` : '';
+      };
+      const sel = (v) => (state.lobGroup === v ? 'selected' : '');
       macroSel.innerHTML =
         '<option value="">Todos os Ramos</option>' +
-        macros
-          .map((m) => {
-            const code = cleanText(pick(m, ['code', 'lob_group_code'], ''));
-            const name = cleanText(pick(m, ['name', 'lob_group_name'], code));
-            const label = name.startsWith(code) ? name : `${code} - ${name}`;
-            const selected = code === state.lobGroup ? 'selected' : '';
-            return `<option value="${escapeHtml(code)}" ${selected}>${escapeHtml(label)}</option>`;
-          })
-          .join('');
+        `<option value="DANOS" ${sel('DANOS')}>Todos de Danos (P&amp;C)</option>` +
+        `<option value="PESSOAS" ${sel('PESSOAS')}>Todos de Pessoas (Life)</option>` +
+        groupHtml('danos', EN_UI ? 'Property and casualty (P&C)' : 'Danos (P&C)') +
+        groupHtml('pessoas', EN_UI ? 'Life and personal lines (Life)' : 'Pessoas (Life)');
     }
 
     populateRamoDropdown();
@@ -558,9 +567,15 @@
       return;
     }
     const allRamos = state.meta.ramos || [];
-    const filtered = state.lobGroup
-      ? allRamos.filter((r) => String(r.lob_group_code) === String(state.lobGroup))
-      : allRamos;
+    const LIFE = ['09', '13', '22'];
+    const lg = String(state.lobGroup || '');
+    const filtered = !lg
+      ? allRamos
+      : lg === 'PESSOAS'
+        ? allRamos.filter((r) => LIFE.includes(String(r.lob_group_code)))
+        : lg === 'DANOS'
+          ? allRamos.filter((r) => !LIFE.includes(String(r.lob_group_code)))
+          : allRamos.filter((r) => String(r.lob_group_code) === lg);
 
     if (state.coramo && !filtered.some((r) => String(r.coramo) === String(state.coramo))) {
       state.coramo = '';
@@ -1736,8 +1751,52 @@
 
     const maxShare = Math.max(...sorted.map((m) => num(m.market_share_pct, 0)), 1);
 
-    tbody.innerHTML = sorted
+    const LIFE_CODES = ['09', '13', '22'];
+    const isLife = (m) => (m.segment_group ? m.segment_group === 'pessoas' : LIFE_CODES.includes(cleanText(m.lob_group_code)));
+    const subs = (state.overview && state.overview.segment_subtotals) || {};
+    const lgNow = String(state.lobGroup || '');
+    const subRow = (key) => {
+      const s = subs[key];
+      if (!s) return '';
+      const label = key === 'pessoas' ? 'Subtotal Pessoas (Life)' : 'Subtotal Danos (P&C)';
+      const uwS = num(s.underwriting_result);
+      return `<tr class="lob-segment-subtotal">
+          <td><div class="entity-primary">${escapeHtml(label)}</div></td>
+          <td class="num-col">${fmtCurrencyCompact(s.issued_premium)}</td>
+          <td class="num-col">${fmtNs(num(s.retention_ratio_pct), 'ret')}</td>
+          <td class="num-col">${fmtNs(num(s.yoy_growth_pct), 'yoy')}</td>
+          <td class="num-col">${fmtPct(s.market_share_pct, 1)}</td>
+          <td class="num-col">${fmtCurrencyCompact(s.earned_premium)}</td>
+          <td class="num-col">${fmtCurrencyCompact(s.incurred_claims)}</td>
+          <td class="num-col">${fmtCurrencyCompact(s.commission_expense)}</td>
+          <td class="num-col ${uwS === null ? 'val-muted' : uwS >= 0 ? 'val-pos' : 'val-neg'}">${fmtCurrencyCompact(uwS)}</td>
+          <td class="num-col">${fmtRatio(s.loss_ratio_pct, s)}</td>
+          <td class="num-col">${fmtRatio(s.expense_ratio_pct, s)}</td>
+          <td class="num-col">${fmtRatio(s.combined_ratio_pct, s)}</td>
+          <td class="num-col">${fmtInt(s.entity_count)}</td>
+        </tr>`;
+    };
+    const headRow = (label) => `<tr class="lob-segment-header"><td colspan="13">${escapeHtml(label)}</td></tr>`;
+    let ordered;
+    if (!lgNow && !state.coramo) {
+      ordered = [
+        { head: 'Danos (P&C)' },
+        ...sorted.filter((m) => !isLife(m)),
+        { sub: 'danos' },
+        { head: 'Pessoas (Life)' },
+        ...sorted.filter(isLife),
+        { sub: 'pessoas' },
+      ];
+    } else if (lgNow === 'DANOS' || lgNow === 'PESSOAS') {
+      ordered = [...sorted, { sub: lgNow.toLowerCase() }];
+    } else {
+      ordered = sorted;
+    }
+
+    tbody.innerHTML = ordered
       .map((m) => {
+        if (m.head) return headRow(m.head);
+        if (m.sub) return subRow(m.sub);
         const code = cleanText(m.lob_group_code);
         const name = cleanText(m.lob_group_name || code);
         const isSelected = state.ramoDrilldownGroup === code;

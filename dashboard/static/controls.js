@@ -396,16 +396,114 @@
   window.IAControls = { populateCompareSelect, renderHeadToHead };
 })();
 
-/* Public version notice: a thin strip under the header saying what this page is. */
+/* Public version notice, tab numbering, validation redirect and macro-LoB window sync. */
 (function () {
   'use strict';
   const cfg = window.IA_STATIC;
   if (!cfg) return;
+  const PUBLIC_ALL_WIN_LOBS = new Set(['', 'DANOS', 'PESSOAS']);
   const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   const lbl = (pid) => `${MONTHS[Number(pid.slice(5, 7)) - 1]}/${pid.slice(0, 4)}`;
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function redirectPublicValidationsHash() {
+    if (/^#validations\b/i.test(window.location.hash || '')) {
+      history.replaceState(null, '', `${window.location.pathname}${window.location.search}#overview`);
+      if (window.IA && window.IA.switchAnalyticalTab) {
+        window.IA.switchAnalyticalTab('overview');
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Sanitize any restored tab snapshot before app.js initApp() reads it
+  try {
+    const rawSnap = sessionStorage.getItem('ia_restore');
+    if (rawSnap) {
+      const snap = JSON.parse(rawSnap);
+      if (snap && snap.tab === 'validations') {
+        snap.tab = 'overview';
+        sessionStorage.setItem('ia_restore', JSON.stringify(snap));
+      }
+    }
+  } catch (_) {
+    /* ignore sessionStorage errors */
+  }
+  redirectPublicValidationsHash();
+  window.addEventListener('hashchange', redirectPublicValidationsHash);
+
+  function syncPublicMacroLob() {
+    const macroSel = document.getElementById('filter-macro-lob');
+    if (!macroSel) return;
+    macroSel.disabled = false;
+    macroSel.title = '';
+    const ia = window.IA;
+    const win = (ia && ia.state && ia.state.window) || 'ytd';
+    const allSaved = win === 'ytd';
+    [...macroSel.options].forEach((opt) => {
+      const allowed = allSaved || PUBLIC_ALL_WIN_LOBS.has(opt.value);
+      opt.disabled = !allowed;
+    });
+    if (!allSaved && !PUBLIC_ALL_WIN_LOBS.has(macroSel.value)) {
+      macroSel.value = '';
+      if (ia && ia.state) ia.state.lobGroup = '';
+    }
+  }
+
+  // Before app.js handles [data-window] click, clear individual macro-LoB if switching to month/12m
+  document.addEventListener(
+    'click',
+    (ev) => {
+      const winBtn = ev.target && ev.target.closest && ev.target.closest('[data-window]');
+      if (!winBtn) return;
+      const nextWin = winBtn.getAttribute('data-window') || 'ytd';
+      const ia = window.IA;
+      const macroSel = document.getElementById('filter-macro-lob');
+      if (nextWin !== 'ytd' && ia && ia.state && !PUBLIC_ALL_WIN_LOBS.has(ia.state.lobGroup || '')) {
+        ia.state.lobGroup = '';
+        if (macroSel) macroSel.value = '';
+      }
+      setTimeout(syncPublicMacroLob, 0);
+    },
+    true
+  );
+
   document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.add('is-public');
+    const repIdx = document.querySelector('[data-tab="report"] .tab-index');
+    if (repIdx) repIdx.textContent = '04';
+    redirectPublicValidationsHash();
+
+    const ia = window.IA;
+    if (ia && typeof ia.switchAnalyticalTab === 'function' && !ia._publicWrapped) {
+      const origSwitch = ia.switchAnalyticalTab;
+      ia.switchAnalyticalTab = function (tab) {
+        const nextTab = tab === 'validations' ? 'overview' : tab;
+        const prevLob = ia.state ? ia.state.lobGroup : '';
+        const win = (ia.state && ia.state.window) || 'ytd';
+        const keepLob = nextTab === 'lob' && prevLob && (win === 'ytd' || PUBLIC_ALL_WIN_LOBS.has(prevLob));
+        origSwitch.call(ia, nextTab);
+        if (keepLob && ia.state && ia.state.lobGroup !== prevLob) {
+          ia.state.lobGroup = prevLob;
+          const macroSel = document.getElementById('filter-macro-lob');
+          if (macroSel) macroSel.value = prevLob;
+          ia.refreshOverview();
+        }
+        syncPublicMacroLob();
+      };
+      ia._publicWrapped = true;
+      if (ia.state && ia.state.activeTab === 'validations') {
+        ia.switchAnalyticalTab('overview');
+      }
+    }
+
+    const macroSel = document.getElementById('filter-macro-lob');
+    if (macroSel) {
+      new MutationObserver(() => syncPublicMacroLob()).observe(macroSel, { childList: true, subtree: true });
+    }
+    syncPublicMacroLob();
+
     const en = window.IALang === 'en';
     const strip = document.createElement('div');
     strip.className = 'public-strip';

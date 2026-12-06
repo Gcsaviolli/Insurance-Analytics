@@ -168,7 +168,54 @@
     }
   }
 
+  // Placar final: todos os meses de 2025 e 2026 contra o Painel de Inteligência e o Boletim SUSEP.
+  let gateData = null;
+  function renderGate(g) {
+    const ia = IA();
+    const section = document.getElementById('val-section-gate');
+    if (!section || !g || !(g.blocks || []).length) return;
+    const activeSec = document.querySelector('[data-val-sec].is-active');
+    const sec = activeSec ? activeSec.getAttribute('data-val-sec') : 'all';
+    section.hidden = !(sec === 'all' || sec === 'susep');
+    const by = {};
+    g.blocks.forEach((b) => { (by[b.period_id] = by[b.period_id] || {})[b.segment] = b; });
+    const label = (pid) => {
+      const [y, m] = String(pid).split('-');
+      return `${['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][Number(m) - 1] || m}/${y}`;
+    };
+    const cell = (b) => {
+      if (!b) return '<td class="val-muted">—</td>';
+      const extra = b.neutral ? ` · ${ia.fmtInt(b.neutral)} com definição diferente` : '';
+      return `<td><span class="seal-badge ${b.all_ok ? 'seal-ok' : 'seal-warn'}">${ia.fmtInt(b.ok)}/${ia.fmtInt(b.checked)}</span><span class="val-muted">${esc(extra)}</span></td>`;
+    };
+    section.querySelector('tbody').innerHTML = Object.keys(by).sort().reverse().map((pid) => `<tr>
+      <td>${esc(label(pid))}</td>${cell(by[pid].seguros)}${cell(by[pid].previdencia)}${cell(by[pid].mercado)}${cell(by[pid].resseguro)}</tr>`).join('');
+    const seal = document.getElementById('susep-gate-seal');
+    if (seal) {
+      seal.textContent = `${ia.fmtInt(g.ok)}/${ia.fmtInt(g.checked)} itens dentro da tolerância`;
+      seal.classList.toggle('seal-ok', !!g.all_ok);
+      seal.classList.toggle('seal-warn', !g.all_ok);
+    }
+    const note = document.getElementById('susep-gate-note');
+    if (note) {
+      const miss = g.months_without_reference || [];
+      note.textContent = 'Definição diferente: a SUSEP mede de outro jeito e a diferença está explicada (por exemplo, prêmio emitido contábil da conta 12009 contra prêmio direto do Painel, que diferem pelo cosseguro; o Boletim mede o resseguro pelo lado das seguradoras). Terminal: insurance-analytics validate --susep.'
+        + (miss.length ? ` Meses sem referência registrada: ${miss.join(', ')}.` : ' Todos os meses de 2025 e 2026 têm referência.');
+    }
+  }
+
+  async function loadGate() {
+    if (window.IA_STATIC) return;
+    try {
+      if (!gateData) gateData = await IA().apiGet('/api/susep_gate');
+      renderGate(gateData);
+    } catch (err) {
+      IA().showErrorBanner('Falha ao consultar /api/susep_gate', err.message || String(err));
+    }
+  }
+
   async function load() {
+    loadGate();
     const ia = IA();
     const ov = ia.state.overview || {};
     const pid = (ov.filters && ov.filters.period) || ia.state.period || '';
@@ -185,6 +232,8 @@
   }
 
   function showSection(sec) {
+    const gate = document.getElementById('val-section-gate');
+    if (gate) gate.hidden = !(sec === 'all' || sec === 'susep') || !gate.querySelector('tbody tr');
     const map = { susep: 'val-section-susep', cross: 'val-section-cross', dfs: 'val-section-dfs', groups: 'val-section-groups', notes: 'val-section-notes' };
     Object.entries(map).forEach(([k, id]) => {
       const el = document.getElementById(id);

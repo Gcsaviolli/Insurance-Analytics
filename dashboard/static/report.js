@@ -23,7 +23,12 @@
     rankShowAll: false,
   };
 
-  const SECTIONS = [
+  const isPublic = () =>
+    !!window.IA_STATIC || (typeof document !== 'undefined' && document.body && document.body.classList.contains('is-public'));
+
+  const PESSOAS_LOB_CODES = new Set(['09', '13', '22']);
+
+  const BASE_SECTIONS = [
     ['rep-groups', 'Ranking'],
     ['rep-kpis', 'Indicadores'],
     ['rep-trend', 'Tendência mensal'],
@@ -33,6 +38,8 @@
     ['rep-roi', 'Rentabilidade'],
     ['rep-valid', 'Validação'],
   ];
+
+  const activeSections = () => (isPublic() ? BASE_SECTIONS.filter(([id]) => id !== 'rep-valid') : BASE_SECTIONS);
 
   function IA() {
     return window.IA;
@@ -174,6 +181,7 @@
   }
 
   async function ensureValidation() {
+    if (isPublic()) return null;
     const pid = currentPeriodId();
     const key = `/api/validations?period=${encodeURIComponent(pid)}`;
     if (local.validation.key === key) return local.validation.data;
@@ -197,14 +205,19 @@
     const { prev, next } = neighbourPeriods();
     const basisLbl = ia.state.basis === 'net' ? 'Retido' : 'Bruto';
     const prior = priorPeriodId();
-    const auditBadge = f.is_df_audit_base
+    const auditBadge = !isPublic() && f.is_df_audit_base
       ? '<span class="info-note">Com demonstrações publicadas</span>'
       : '';
+    const lgUp = String(ia.state.lobGroup || '').toUpperCase();
     const scope = ia.state.coramo
       ? `Ramo ${esc(ia.state.coramo)}`
-      : ia.state.lobGroup
-        ? `Macro-ramo ${esc(ia.state.lobGroup)}`
-        : 'Mercado total';
+      : lgUp === 'DANOS'
+        ? esc('Danos (P&C)')
+        : lgUp === 'PESSOAS'
+          ? esc('Pessoas (Life)')
+          : ia.state.lobGroup
+            ? `Macro-ramo ${esc(ia.state.lobGroup)}`
+            : 'Mercado total';
     return `
       <div class="report-header panel-card">
         <div class="report-nav report-nav-single">
@@ -223,12 +236,12 @@
 
   function tocHtml() {
     return `<nav class="report-toc" aria-label="Índice do relatório">
-      ${SECTIONS.map(([id, label], i) => `<a href="#${id}" data-report-jump="${id}"><span class="tab-index">${String(i + 1).padStart(2, '0')}</span>${esc(label)}</a>`).join('')}
+      ${activeSections().map(([id, label], i) => `<a href="#${id}" data-report-jump="${id}"><span class="tab-index">${String(i + 1).padStart(2, '0')}</span>${esc(label)}</a>`).join('')}
     </nav>`;
   }
 
   function sectionOpen(id, _idx, title, sub, badge = '') {
-    const idx = SECTIONS.findIndex(([sid]) => sid === id) + 1;
+    const idx = activeSections().findIndex(([sid]) => sid === id) + 1;
     return `<section class="panel-card report-section" id="${id}">
       <div class="panel-head">
         <div>
@@ -361,22 +374,111 @@
     }).join('');
   }
 
+  function isPessoasMacro(r) {
+    if (r && r.segment_group) return r.segment_group === 'pessoas';
+    const code = String((r && r.lob_group_code) || '').trim().padStart(2, '0');
+    return PESSOAS_LOB_CODES.has(code);
+  }
+
+  function buildSegmentSubtotal(rows, serverSub, segKey) {
+    if (serverSub && typeof serverSub === 'object' && serverSub.issued_premium !== undefined) {
+      return serverSub;
+    }
+    const sumKey = (k) => rows.reduce((acc, r) => acc + (n(r[k]) || 0), 0);
+    const issued = sumKey('issued_premium');
+    const grossIssued = rows.reduce((acc, r) => acc + (n(r.gross_issued_premium) ?? n(r.issued_premium) ?? 0), 0);
+    const retIssued = rows.reduce((acc, r) => acc + (n(r.retained_issued_premium) ?? 0), 0);
+    const earned = sumKey('earned_premium');
+    const claims = sumKey('incurred_claims');
+    const comm = sumKey('commission_expense');
+    const uw = sumKey('underwriting_result');
+    const share = sumKey('market_share_pct');
+    let priorIssued = null;
+    const priorMacros = (local.prior.data && local.prior.data.by_macro_lob) || [];
+    if (priorMacros.length) {
+      const pRows = priorMacros.filter((r) => (segKey === 'pessoas' ? isPessoasMacro(r) : !isPessoasMacro(r)));
+      priorIssued = pRows.reduce((acc, r) => acc + (n(r.issued_premium) || 0), 0);
+    }
+    return {
+      issued_premium: issued,
+      retention_ratio_pct: grossIssued > 0 ? (retIssued / grossIssued) * 100 : null,
+      yoy_growth_pct: priorIssued && priorIssued > 0 ? ((issued - priorIssued) / priorIssued) * 100 : null,
+      market_share_pct: share,
+      earned_premium: earned,
+      incurred_claims: claims,
+      commission_expense: comm,
+      underwriting_result: uw,
+      loss_ratio_pct: earned > 0 ? (claims / earned) * 100 : null,
+      expense_ratio_pct: earned > 0 ? (comm / earned) * 100 : null,
+      combined_ratio_pct: earned > 0 ? ((earned - uw) / earned) * 100 : null,
+      entity_count: serverSub && serverSub.entity_count != null ? serverSub.entity_count : null,
+    };
+  }
+
+  function renderMacroRowWithRamos(r, ov) {
+    const code = String(r.lob_group_code || '');
+    const open = local.openLob === code;
+    let html = `<tr class="is-clickable ${open ? 'is-selected-row' : ''}" data-report-lob="${esc(code)}">
+      <td>${open ? '▾' : '▸'} ${esc(cleanLob(r.lob_group_name))}</td>${lobCells(r)}</tr>`;
+    if (open) {
+      const ramos = (ov.by_ramo || [])
+        .filter((x) => String(x.lob_group_code) === code && n(x.issued_premium) && n(x.issued_premium) > 0)
+        .sort((a, b) => n(b.issued_premium) - n(a.issued_premium));
+      html += ramos.map((x) => `<tr class="report-subrow"><td>${esc(x.ramo_name)}</td>${lobCells(x)}</tr>`).join('');
+    }
+    return html;
+  }
+
   function lobHtml(ov) {
     const macro = (ov.by_macro_lob || []).filter((r) => n(r.issued_premium) && n(r.issued_premium) > 0);
-    const sorted = sortRows(macro, local.lobSortKey, local.lobSortDir, (r) => cleanLob(r.lob_group_name));
-    const body = sorted.map((r) => {
-      const code = String(r.lob_group_code || '');
-      const open = local.openLob === code;
-      let html = `<tr class="is-clickable ${open ? 'is-selected-row' : ''}" data-report-lob="${esc(code)}">
-        <td>${open ? '▾' : '▸'} ${esc(cleanLob(r.lob_group_name))}</td>${lobCells(r)}</tr>`;
-      if (open) {
-        const ramos = (ov.by_ramo || [])
-          .filter((x) => String(x.lob_group_code) === code && n(x.issued_premium) && n(x.issued_premium) > 0)
-          .sort((a, b) => n(b.issued_premium) - n(a.issued_premium));
-        html += ramos.map((x) => `<tr class="report-subrow"><td>${esc(x.ramo_name)}</td>${lobCells(x)}</tr>`).join('');
+    const ia = IA();
+    const lgUp = String(ia.state.lobGroup || '').toUpperCase();
+    const isTotalMarket = !lgUp && !ia.state.coramo;
+    const subs = ov.segment_subtotals || {};
+    let body = '';
+
+    if (isTotalMarket) {
+      const danosRows = sortRows(
+        macro.filter((r) => !isPessoasMacro(r)),
+        local.lobSortKey,
+        local.lobSortDir,
+        (r) => cleanLob(r.lob_group_name)
+      );
+      const pessoasRows = sortRows(
+        macro.filter((r) => isPessoasMacro(r)),
+        local.lobSortKey,
+        local.lobSortDir,
+        (r) => cleanLob(r.lob_group_name)
+      );
+      const chunks = [];
+      if (danosRows.length) {
+        const dSub = buildSegmentSubtotal(danosRows, subs.danos, 'danos');
+        chunks.push(
+          `<tr class="lob-segment-header"><td colspan="13">${esc('Danos (P&C)')}</td></tr>`,
+          ...danosRows.map((r) => renderMacroRowWithRamos(r, ov)),
+          `<tr class="lob-segment-subtotal"><td>${esc('Subtotal Danos (P&C)')}</td>${lobCells(dSub)}</tr>`
+        );
       }
-      return html;
-    }).join('');
+      if (pessoasRows.length) {
+        const pSub = buildSegmentSubtotal(pessoasRows, subs.pessoas, 'pessoas');
+        chunks.push(
+          `<tr class="lob-segment-header"><td colspan="13">${esc('Pessoas (Life)')}</td></tr>`,
+          ...pessoasRows.map((r) => renderMacroRowWithRamos(r, ov)),
+          `<tr class="lob-segment-subtotal"><td>${esc('Subtotal Pessoas (Life)')}</td>${lobCells(pSub)}</tr>`
+        );
+      }
+      body = chunks.join('');
+    } else {
+      const sorted = sortRows(macro, local.lobSortKey, local.lobSortDir, (r) => cleanLob(r.lob_group_name));
+      body = sorted.map((r) => renderMacroRowWithRamos(r, ov)).join('');
+      if ((lgUp === 'DANOS' || lgUp === 'PESSOAS') && sorted.length) {
+        const segKey = lgUp === 'PESSOAS' ? 'pessoas' : 'danos';
+        const subLbl = lgUp === 'PESSOAS' ? 'Subtotal Pessoas (Life)' : 'Subtotal Danos (P&C)';
+        const segSub = buildSegmentSubtotal(sorted, subs[segKey], segKey);
+        body += `<tr class="lob-segment-subtotal"><td>${esc(subLbl)}</td>${lobCells(segSub)}</tr>`;
+      }
+    }
+
     return `${sectionOpen('rep-lob', 5, 'Margem de contribuição por ramo', 'Clique num macro-ramo para abrir os ramos.')}
       <div class="table-scroll"><table class="analytical-table">
         <thead><tr>${theadHtml(LOB_COLS, local.lobSortKey, local.lobSortDir, 'data-report-lob-sort')}</tr></thead>
@@ -646,7 +748,7 @@
     const draw = (prior, valid) => {
       if (token !== renderToken) return;
       if (toc) toc.innerHTML = tocHtml();
-      root.innerHTML = [
+      const blocks = [
         headerHtml(ov),
         groupsHtml(ov),
         kpisHtml(ov, prior),
@@ -655,14 +757,18 @@
         lobHtml(ov),
         reinsHtml(ov),
         roiHtml(ov, prior),
-        validationHtml(valid),
-      ].join('');
+      ];
+      if (!isPublic()) {
+        blocks.push(validationHtml(valid));
+      }
+      root.innerHTML = blocks.join('');
       renderCharts();
     };
 
-    draw(local.prior.key === (priorPeriodId() ? ia.buildOverviewUrl({ period: priorPeriodId() }) : '') ? local.prior.data : null,
-      local.validation.key === `/api/validations?period=${encodeURIComponent(pid)}` ? local.validation.data : null);
-    const [prior, valid] = await Promise.all([ensurePrior(), ensureValidation()]);
+    const cachedPrior = local.prior.key === (priorPeriodId() ? ia.buildOverviewUrl({ period: priorPeriodId() }) : '') ? local.prior.data : null;
+    const cachedValid = !isPublic() && local.validation.key === `/api/validations?period=${encodeURIComponent(pid)}` ? local.validation.data : null;
+    draw(cachedPrior, cachedValid);
+    const [prior, valid] = await Promise.all([ensurePrior(), isPublic() ? Promise.resolve(null) : ensureValidation()]);
     draw(prior, valid);
   }
 
@@ -806,7 +912,16 @@
     const b = (ov.kpis && ov.kpis.reinsurance_bridge) || {};
     const badge = document.getElementById('lob-bridge-scope-badge');
     if (badge) {
-      badge.textContent = ia.state.coramo ? `Ramo ${ia.state.coramo}` : ia.state.lobGroup ? `Macro-ramo ${ia.state.lobGroup}` : 'Todos os ramos';
+      const lgUp = String(ia.state.lobGroup || '').toUpperCase();
+      badge.textContent = ia.state.coramo
+        ? `Ramo ${ia.state.coramo}`
+        : lgUp === 'DANOS'
+          ? 'Danos (P&C)'
+          : lgUp === 'PESSOAS'
+            ? 'Pessoas (Life)'
+            : ia.state.lobGroup
+              ? `Macro-ramo ${ia.state.lobGroup}`
+              : 'Todos os ramos';
     }
     grid.innerHTML = bridgeHtml(b);
   }

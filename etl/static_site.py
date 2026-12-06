@@ -2,33 +2,34 @@
 
 The full version (``insurance-analytics serve``) answers every question live from the
 DuckDB warehouse. A public page, such as GitHub Pages, has no server behind it. This
-module asks the real server, once, for every answer the public page will need and saves
-each one as a small compressed file. The page then reads those files instead of /api.
+module queries the read-only warehouse in parallel and saves every answer the public page
+needs as a small gzip-compressed JSON file. The page then reads those files instead of /api.
 
-What the public version keeps and what it leaves out (to stay small):
-    * competences: the latest month, the latest June and the last few Decembers
-      (the same months of the year before are saved too, for the Report comparison);
-    * gross and net basis, every macro line of business, curated and SUSEP groups;
-    * every company card (and head-to-head between any two companies);
-    * validations, groups audit, published statements audit and explanatory notes.
-    * left out: the line-by-line (ramo) filter, which multiplies the files by 140.
+What the public version keeps and what stays only in the full local version:
+    * competences: all available months of 2026, all 12 months of 2025, and the last
+      5 annual Decembers before 2025 (plus prior-year months for Summary comparisons)
+    * gross and net basis, Danos (P&C) and Pessoas (Life) aggregates across all 3 windows,
+      every macro line of business in YTD, curated and SUSEP groups
+    * every company card across all 3 windows in 2025 and 2026 (YTD on earlier Decembers),
+      including head-to-head between any two companies
+    * left out of public build: validations, audits, explanatory notes, and the granular
+      140-line (coramo) filter.
 
 Usage:
     insurance-analytics site                 # build into site_publico/
-    insurance-analytics site --dezembros 3   # fewer Decembers, smaller site
+    insurance-analytics site --dezembros 3   # fewer Decembers before 2025
 """
 
 from __future__ import annotations
 
+from concurrent.futures import Future, ThreadPoolExecutor
 import gzip
 import json
 import re
 import shutil
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -85,18 +86,20 @@ def static_key(path: str) -> str:
     return f"{_safe(endpoint)}/{name}.json.gz"
 
 
-def choose_periods(reference_periods: list[dict[str, Any]], decembers: int = 6) -> list[str]:
-    """Latest competence, latest June and the last `decembers` Decembers, newest first."""
-    ids = [str(p["period_id"]) for p in reference_periods]
+def choose_periods(reference_periods: list[dict[str, Any]], decembers: int = 5) -> list[str]:
+    """All months of 2026 and 2025, plus the last `decembers` annual Decembers before 2025, newest first."""
+    ids = sorted({str(p["period_id"]) for p in reference_periods if p.get("period_id")}, reverse=True)
     chosen: list[str] = []
 
     def add(pid: str | None) -> None:
         if pid and pid not in chosen:
             chosen.append(pid)
 
-    add(ids[0] if ids else None)
-    add(next((i for i in ids if i.endswith("-06")), None))
-    for pid in [i for i in ids if i.endswith("-12")][:decembers]:
+    for pid in ids:
+        if pid.startswith("2026-") or pid.startswith("2025-"):
+            add(pid)
+    prior_decs = [pid for pid in ids if pid.endswith("-12") and pid < "2025-01"]
+    for pid in prior_decs[: max(0, decembers)]:
         add(pid)
     return sorted(chosen, reverse=True)
 
@@ -120,55 +123,162 @@ class BuildReport:
     seconds: float = 0.0
 
 
-class _Fetcher:
-    """Starts the real server on a free port, in this process, and saves its answers."""
+MAX_BUILD_WORKERS = 12
+AGGREGATE_LOB_GROUPS = ("DANOS", "PESSOAS")
+# Janelas além do acumulado no ano (o acumulado é o padrão e não entra no nome do arquivo)
+EXTRA_WINDOWS = ("month", "12m")
+REGION_SEGMENTS = ("mercado", "danos", "pessoas", "vgbl", "previdencia", "capitalizacao")
 
-    def __init__(self, data_dir: Path, db_path: Path) -> None:
+
+class _Fetcher:
+    """Queries ReadOnlyWarehouse directly in-process across a worker pool and writes .json.gz files."""
+
+    def __init__(self, data_dir: Path, db_path: Path, max_workers: int = MAX_BUILD_WORKERS) -> None:
         import sys
 
         if str(PROJECT_ROOT) not in sys.path:
             sys.path.insert(0, str(PROJECT_ROOT))
-        from dashboard.server import create_server
+        from dashboard.market import get_market
+        from dashboard.regions import get_regions
+        from dashboard.segments import get_pension, get_reinsurance
+        from dashboard.server import (
+            ReadOnlyWarehouse,
+            _normalize_basis,
+            _normalize_coenti,
+            sanitize_for_json,
+        )
+        from dashboard.windows import normalize_window
 
         self.data_dir = data_dir
-        self.server = create_server(host="127.0.0.1", port=0, db_path=db_path)
-        host, port = self.server.server_address[:2]
-        self.base = f"http://{host}:{port}"
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
+        for sub in ("meta", "overview", "pension", "reinsurance", "market", "regions", "entity"):
+            (self.data_dir / sub).mkdir(parents=True, exist_ok=True)
+        self.warehouse = ReadOnlyWarehouse(db_path=db_path)
+        self._get_market = get_market
+        self._get_regions = get_regions
+        self._get_pension = get_pension
+        self._get_reinsurance = get_reinsurance
+        self._normalize_basis = _normalize_basis
+        self._normalize_coenti = _normalize_coenti
+        self._normalize_window = normalize_window
+        self._sanitize = sanitize_for_json
+        self._lock = threading.Lock()
+        self.pool = ThreadPoolExecutor(max_workers=max_workers)
         self.files = 0
         self.raw_bytes = 0
         self.gz_bytes = 0
         self.problems: list[str] = []
 
     def close(self) -> None:
-        self.server.shutdown()
-        self.server.server_close()
+        self.pool.shutdown(wait=True)
+        self.warehouse.close()
 
     def get_json(self, path: str) -> Any:
-        with urllib.request.urlopen(self.base + path, timeout=300) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        parsed = urllib.parse.urlparse(path)
+        ep = parsed.path.rstrip("/") or "/"
+        qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=False)
+
+        def _param(name: str, default: str = "") -> str:
+            vals = qs.get(name)
+            return vals[0].strip() if vals else default
+
+        def _opt_int(name: str) -> int | None:
+            raw = _param(name, "")
+            return int(raw) if raw else None
+
+        if ep == "/api/meta":
+            payload = self.warehouse.get_meta()
+        elif ep == "/api/overview":
+            payload = self.warehouse.get_overview(
+                period=_param("period", ""),
+                year=_opt_int("year"),
+                group_mode=_param("group_mode", "curated"),
+                lob_group=_param("lob_group", ""),
+                coramo=_param("coramo", ""),
+                basis=self._normalize_basis(_param("basis", "gross")),
+                window=self._normalize_window(_param("window", "ytd")),
+            )
+        elif ep in ("/api/pension", "/api/reinsurance"):
+            gm = "as_reported" if _param("group_mode", "curated") == "as_reported" else "curated"
+            win = self._normalize_window(_param("window", "ytd"))
+            fn = self._get_pension if ep == "/api/pension" else self._get_reinsurance
+            payload = fn(
+                self.warehouse,
+                period=_param("period", ""),
+                year=_opt_int("year"),
+                group_mode=gm,
+                window=win,
+            )
+        elif ep == "/api/market":
+            gm = "as_reported" if _param("group_mode", "curated") == "as_reported" else "curated"
+            win = self._normalize_window(_param("window", "ytd"))
+            payload = self._get_market(
+                self.warehouse,
+                period=_param("period", ""),
+                year=_opt_int("year"),
+                group_mode=gm,
+                window=win,
+            )
+        elif ep == "/api/regions":
+            seg = _param("segment", "mercado") or "mercado"
+            win = self._normalize_window(_param("window", "ytd"))
+            payload = self._get_regions(
+                self.warehouse,
+                period=_param("period", ""),
+                segment=seg,
+                window=win,
+            )
+        elif ep == "/api/entity":
+            norm_key = self._normalize_coenti(_param("coenti", ""))
+            norm_cmp = self._normalize_coenti(_param("compare_coenti", ""))
+            payload = self.warehouse.get_entity(
+                coenti=norm_key,
+                compare_coenti=norm_cmp,
+                period=_param("period", ""),
+                year=_opt_int("year"),
+                basis=self._normalize_basis(_param("basis", "gross")),
+                window=self._normalize_window(_param("window", "ytd")),
+            )
+            if payload is None:
+                raise LookupError(f"Entity not found: {norm_key!r}")
+        else:
+            raise ValueError(f"Unsupported public endpoint: {ep}")
+        return self._sanitize(payload)
 
     def save(self, path: str, payload: Any | None = None) -> Any:
         if payload is None:
             payload = self.get_json(path)
-        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        found = find_private_text(raw.decode("utf-8"))
-        if found:
-            self.problems.append(f"{path}: {', '.join(found)}")
-        packed = gzip.compress(raw, compresslevel=9, mtime=0)
+        else:
+            payload = self._sanitize(payload)
+        raw_text = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        found = find_private_text(raw_text)
+        raw = raw_text.encode("utf-8")
+        packed = gzip.compress(raw, compresslevel=6, mtime=0)
         target = self.data_dir / static_key(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(packed)
-        self.files += 1
-        self.raw_bytes += len(raw)
-        self.gz_bytes += len(packed)
+        with self._lock:
+            if found:
+                self.problems.append(f"{path}: {', '.join(found)}")
+            self.files += 1
+            self.raw_bytes += len(raw)
+            self.gz_bytes += len(packed)
         return payload
 
+    def submit_save(self, path: str, label: str, missing: list[str]) -> Future[Any]:
+        def _job() -> Any:
+            try:
+                return self.save(path)
+            except LookupError:
+                # Companhia que aparece no ranking de outra janela (por exemplo, nos últimos
+                # 12 meses) mas não tem movimento nesta: não há o que salvar, e o ranking
+                # desta janela também não a mostra.
+                return None
+            except Exception as exc:  # noqa: BLE001
+                with self._lock:
+                    missing.append(f"{label}: {exc}")
+                return None
 
-# Janelas além do acumulado no ano (o acumulado é o padrão e não entra no nome do arquivo)
-EXTRA_WINDOWS = ("month", "12m")
-REGION_SEGMENTS = ("mercado", "danos", "pessoas", "vgbl", "previdencia", "capitalizacao")
+        return self.pool.submit(_job)
 
 
 def _overview_path(period: str, basis: str, group_mode: str, lob_group: str = "", window: str = "") -> str:
@@ -227,7 +337,7 @@ def refresh_pages(site_dir: Path | None = None) -> Path:
 def build_public_site(
     output_dir: Path | None = None,
     db_path: Path = DUCKDB_PATH,
-    decembers: int = 6,
+    decembers: int = 5,
     periods: Iterable[str] | None = None,
     include_entities: bool = True,
     log: Callable[[str], None] = print,
@@ -253,8 +363,10 @@ def build_public_site(
             raise ValueError("Nenhuma competência válida para a versão pública.")
         priors = [prior_period(p) for p in public if prior_period(p) in known and prior_period(p) not in public]
         macros = [str(m.get("code") or m.get("lob_group_code") or "") for m in meta.get("macro_lobs") or []]
-        macros = [m for m in macros if m]
-        log(f"[site] competências públicas: {', '.join(public)}")
+        macros = [m for m in macros if m and m not in AGGREGATE_LOB_GROUPS]
+        ytd_lobs = ["", *AGGREGATE_LOB_GROUPS, *macros]
+        extra_win_lobs = ["", *AGGREGATE_LOB_GROUPS]
+        log(f"[site] competências públicas ({len(public)}): {', '.join(public)}")
         log(f"[site] comparações do ano anterior: {', '.join(priors) or 'nenhuma'}")
 
         # meta: only the public competences appear in the selector
@@ -266,72 +378,101 @@ def build_public_site(
 
         missing: list[str] = []
 
-        def save_overviews(pid: str) -> list[str]:
-            """Every overview cut of one competence: basis x group mode x macro-LoB."""
-            coentis: list[str] = []
+        def submit_overviews(pid: str) -> tuple[list[Future[Any]], list[Future[Any]]]:
+            """Submit all overview cuts (YTD + month/12m Danos/Pessoas) and return (root_futs, all_futs)."""
+            root_futs: list[Future[Any]] = []
+            all_futs: list[Future[Any]] = []
+            entity_wins = ("", *EXTRA_WINDOWS) if pid[:4] in ("2025", "2026") else ("",)
             for basis in ("gross", "net"):
                 for mode in ("curated", "as_reported"):
-                    for lob in ["", *macros]:
-                        try:
-                            ov = fetch.save(_overview_path(pid, basis, mode, lob))
-                        except urllib.error.URLError as exc:  # a macro with no business that month
-                            missing.append(f"overview {pid} {basis} {mode} {lob}: {exc}")
-                            continue
+                    for lob in ytd_lobs:
+                        fut = fetch.submit_save(
+                            _overview_path(pid, basis, mode, lob),
+                            f"overview {pid} {basis} {mode} {lob or 'total'}",
+                            missing,
+                        )
+                        all_futs.append(fut)
                         if basis == "gross" and mode == "curated" and not lob:
-                            coentis = [str(e["coenti"]) for e in ov.get("ranking_entities") or []]
-            return coentis
-
-        for n, pid in enumerate(public, start=1):
-            t_p = time.time()
-            coentis = save_overviews(pid)
-            fetch.save(f"/api/validations?period={pid}&year={pid[:4]}")
-            # Janelas Mês e Últimos 12 meses: Overview do mercado total (o recorte por macro-ramo
-            # fica na versão completa, como o ramo a ramo)
+                            root_futs.append(fut)
             for win in EXTRA_WINDOWS:
                 for basis in ("gross", "net"):
                     for mode in ("curated", "as_reported"):
-                        try:
-                            fetch.save(_overview_path(pid, basis, mode, "", win))
-                        except urllib.error.URLError as exc:
-                            missing.append(f"overview {pid} {basis} {mode} {win}: {exc}")
+                        for lob in extra_win_lobs:
+                            fut = fetch.submit_save(
+                                _overview_path(pid, basis, mode, lob, win),
+                                f"overview {pid} {basis} {mode} {lob or 'total'} {win}",
+                                missing,
+                            )
+                            all_futs.append(fut)
+                            if win in entity_wins and basis == "gross" and mode == "curated" and not lob:
+                                root_futs.append(fut)
+            return root_futs, all_futs
+
+        for n, pid in enumerate(public, start=1):
+            t_p = time.time()
+            root_futs, period_futs = submit_overviews(pid)
+
             # Segmentos Previdência, Resseguro e Mercado Geral, por agrupamento e janela
             for seg_ep in ("pension", "reinsurance", "market"):
                 for mode in ("curated", "as_reported"):
                     for win in ("", *EXTRA_WINDOWS):
                         suffix = f"&window={win}" if win else ""
-                        try:
-                            fetch.save(f"/api/{seg_ep}?group_mode={mode}&period={pid}{suffix}")
-                        except urllib.error.URLError as exc:
-                            missing.append(f"{seg_ep} {pid} {mode} {win or 'ytd'}: {exc}")
+                        period_futs.append(
+                            fetch.submit_save(
+                                f"/api/{seg_ep}?group_mode={mode}&period={pid}{suffix}",
+                                f"{seg_ep} {pid} {mode} {win or 'ytd'}",
+                                missing,
+                            )
+                        )
+
             # Regiões por UF: um arquivo por segmento e janela
             for region in REGION_SEGMENTS:
                 for win in ("", *EXTRA_WINDOWS):
                     suffix = f"&window={win}" if win else ""
-                    try:
-                        fetch.save(f"/api/regions?period={pid}&segment={region}{suffix}")
-                    except urllib.error.URLError as exc:
-                        missing.append(f"regions {pid} {region} {win or 'ytd'}: {exc}")
+                    period_futs.append(
+                        fetch.submit_save(
+                            f"/api/regions?period={pid}&segment={region}{suffix}",
+                            f"regions {pid} {region} {win or 'ytd'}",
+                            missing,
+                        )
+                    )
+
+            coentis: list[str] = []
+            seen_coentis: set[str] = set()
+            for rf in root_futs:
+                ov = rf.result()
+                if isinstance(ov, dict):
+                    for e in ov.get("ranking_entities") or []:
+                        c = str(e.get("coenti") or "")
+                        if c and c not in seen_coentis:
+                            seen_coentis.add(c)
+                            coentis.append(c)
+
             if include_entities:
-                # Companhias: acumulado no ano em todas as competências; Mês e 12 meses só na mais recente
-                windows = ("", *EXTRA_WINDOWS) if n == 1 else ("",)
+                # Companhias: todas as 3 janelas em 2025 e 2026, acumulado no ano nos dezembros anteriores
+                windows = ("", *EXTRA_WINDOWS) if pid[:4] in ("2025", "2026") else ("",)
                 for basis in ("gross", "net"):
                     for coenti in coentis:
                         for win in windows:
                             path = f"/api/entity?coenti={coenti}&year={pid[:4]}&period={pid}&basis={basis}"
                             if win:
                                 path += f"&window={win}"
-                            try:
-                                fetch.save(path)
-                            except urllib.error.URLError as exc:
-                                missing.append(f"entity {pid} {basis} {coenti} {win or 'ytd'}: {exc}")
-            log(f"[site] {n}/{len(public)} {pid}: {len(coentis)} companhias, {time.time() - t_p:.0f}s")
+                            period_futs.append(
+                                fetch.submit_save(
+                                    path,
+                                    f"entity {pid} {basis} {coenti} {win or 'ytd'}",
+                                    missing,
+                                )
+                            )
 
-        for pid in priors:  # only for the "same month last year" columns of the Report
-            save_overviews(pid)
+            for fut in period_futs:
+                fut.result()
+            log(f"[site] {n}/{len(public)} {pid}: {len(coentis)} companhias, {time.time() - t_p:.1f}s")
 
-        fetch.save("/api/groups_audit")
-        fetch.save("/api/notes")
-        fetch.save("/api/audit_dfs")
+        for pid in priors:  # only for the "same month last year" columns of Summary
+            _, prior_futs = submit_overviews(pid)
+            for fut in prior_futs:
+                fut.result()
     finally:
         fetch.close()
 

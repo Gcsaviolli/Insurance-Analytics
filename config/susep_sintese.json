@@ -2,7 +2,7 @@
   "fonte": "Painel de Inteligência do Mercado de Seguros da SUSEP, página Síntese (receitas por segmento)",
   "url": "https://www2.susep.gov.br/safe/menuestatistica/pims.html",
   "atualizado_pela_susep_em": "2026-11-30",
-  "consultado_em": "2026-12-05",
+  "consultado_em": "2026-12-06",
   "escopo": "Receitas em reais. Danos e Pessoas: prêmio direto mais prêmio emitido em regime de capitalização, sem os ramos de acumulação 0992, 0994 e 1392 (Ses_seguros). VGBL e Previdência (PGBL e tradicional): contribuições (Ses_contrib_benef). Capitalização: receitas de títulos (Ses_dados_cap, coluna receitascap). Danos e Pessoas de 2025-12 vêm da aba Danos e Pessoas do mesmo Painel.",
   "tolerancia_pct": 0.001,
   "competencias": {
@@ -24,10 +24,364 @@
         "total": 33939568819
       }
     },
+    "2026-08": {
+      "ytd": {
+        "danos": 99112428070.0,
+        "pessoas": 55540562162.0,
+        "vgbl": 94882509315.0,
+        "previdencia": 10662740471.0,
+        "capitalizacao": 21065816986.0,
+        "total": 281264057005.0
+      },
+      "month": {
+        "danos": 12854501522.0,
+        "pessoas": 7276014225.0,
+        "vgbl": 12106968659.0,
+        "previdencia": 1334721541.0,
+        "capitalizacao": 2692247057.0,
+        "total": 36264453005.0
+      }
+    },
+    "2026-07": {
+      "ytd": {
+        "danos": 86257926547.0,
+        "pessoas": 48264547937.0,
+        "vgbl": 82775540656.0,
+        "previdencia": 9328018930.0,
+        "capitalizacao": 18373569929.0,
+        "total": 244999604000.0
+      },
+      "month": {
+        "danos": 13654635430.0,
+        "pessoas": 6918011668.0,
+        "vgbl": 12977411196.0,
+        "previdencia": 1435727684.0,
+        "capitalizacao": 2807322580.0,
+        "total": 37793108559.0
+      }
+    },
+    "2026-06": {
+      "ytd": {
+        "danos": 72603291117.0,
+        "pessoas": 41346536269.0,
+        "vgbl": 69798129460.0,
+        "previdencia": 7892291246.0,
+        "capitalizacao": 15566247349.0,
+        "total": 207206495440.0
+      },
+      "month": {
+        "danos": 13092323844.0,
+        "pessoas": 7164809858.0,
+        "vgbl": 10139358022.0,
+        "previdencia": 1381102452.0,
+        "capitalizacao": 2539028603.0,
+        "total": 34316622778.0
+      }
+    },
+    "2026-05": {
+      "ytd": {
+        "danos": 59510967273.0,
+        "pessoas": 34181726411.0,
+        "vgbl": 59658771438.0,
+        "previdencia": 6511188794.0,
+        "capitalizacao": 13027218746.0,
+        "total": 172889872662.0
+      },
+      "month": {
+        "danos": 11886826675.0,
+        "pessoas": 7010460815.0,
+        "vgbl": 10580442979.0,
+        "previdencia": 1274812487.0,
+        "capitalizacao": 2554365322.0,
+        "total": 33306908279.0
+      }
+    },
+    "2026-04": {
+      "ytd": {
+        "danos": 47624140598.0,
+        "pessoas": 27171265595.0,
+        "vgbl": 49078328459.0,
+        "previdencia": 5236376307.0,
+        "capitalizacao": 10472853424.0,
+        "total": 139582964383.0
+      },
+      "month": {
+        "danos": 12103193124.0,
+        "pessoas": 6964898375.0,
+        "vgbl": 11439812743.0,
+        "previdencia": 1362161802.0,
+        "capitalizacao": 2733536171.0,
+        "total": 34603602214.0
+      }
+    },
+    "2026-03": {
+      "ytd": {
+        "danos": 35520947475.0,
+        "pessoas": 20206367221.0,
+        "vgbl": 37638515715.0,
+        "previdencia": 3874214506.0,
+        "capitalizacao": 7739317253.0,
+        "total": 104979362169.0
+      },
+      "month": {
+        "danos": 12705626215.0,
+        "pessoas": 7158148427.0,
+        "vgbl": 12390206152.0,
+        "previdencia": 1421925303.0,
+        "capitalizacao": 2984706474.0,
+        "total": 36660612570.0
+      }
+    },
+    "2026-02": {
+      "ytd": {
+        "danos": 22815321259.0,
+        "pessoas": 13048218794.0,
+        "vgbl": 25248309564.0,
+        "previdencia": 2452289203.0,
+        "capitalizacao": 4754610779.0,
+        "total": 68318749599.0
+      },
+      "month": {
+        "danos": 11033285391.0,
+        "pessoas": 6550849982.0,
+        "vgbl": 10872035912.0,
+        "previdencia": 1327656667.0,
+        "capitalizacao": 2364386617.0,
+        "total": 32148214570.0
+      }
+    },
+    "2026-01": {
+      "ytd": {
+        "danos": 11782035868.0,
+        "pessoas": 6497368812.0,
+        "vgbl": 14376273652.0,
+        "previdencia": 1124632536.0,
+        "capitalizacao": 2390224162.0,
+        "total": 36170535030.0
+      },
+      "month": {
+        "danos": 11782035868.0,
+        "pessoas": 6497368812.0,
+        "vgbl": 14376273652.0,
+        "previdencia": 1124632536.0,
+        "capitalizacao": 2390224162.0,
+        "total": 36170535030.0
+      }
+    },
     "2025-12": {
       "ytd": {
-        "danos": 145700095377.3,
-        "pessoas": 77586915254.95
+        "danos": 145700095377.0,
+        "pessoas": 77586915255.0,
+        "vgbl": 139314406428.0,
+        "previdencia": 18526681505.0,
+        "capitalizacao": 33952179848.0,
+        "total": 415080278413.0
+      },
+      "month": {
+        "danos": 14216450752.0,
+        "pessoas": 6801696517.0,
+        "vgbl": 10575329365.0,
+        "previdencia": 4689224694.0,
+        "capitalizacao": 2632821853.0,
+        "total": 38915523182.0
+      }
+    },
+    "2025-11": {
+      "ytd": {
+        "danos": 131483644625.0,
+        "pessoas": 70785218738.0,
+        "vgbl": 128739077064.0,
+        "previdencia": 13837456811.0,
+        "capitalizacao": 31319357994.0,
+        "total": 376164755231.0
+      },
+      "month": {
+        "danos": 11367849717.0,
+        "pessoas": 6333338176.0,
+        "vgbl": 8044383539.0,
+        "previdencia": 1451186547.0,
+        "capitalizacao": 2646837291.0,
+        "total": 29843595270.0
+      }
+    },
+    "2025-10": {
+      "ytd": {
+        "danos": 120115794909.0,
+        "pessoas": 64451880562.0,
+        "vgbl": 120694693524.0,
+        "previdencia": 12386270263.0,
+        "capitalizacao": 28672520704.0,
+        "total": 346321159962.0
+      },
+      "month": {
+        "danos": 12856090431.0,
+        "pessoas": 6891757280.0,
+        "vgbl": 9189743064.0,
+        "previdencia": 1396720600.0,
+        "capitalizacao": 2902380653.0,
+        "total": 33236692028.0
+      }
+    },
+    "2025-09": {
+      "ytd": {
+        "danos": 107259704478.0,
+        "pessoas": 57560123282.0,
+        "vgbl": 111504950460.0,
+        "previdencia": 10989549663.0,
+        "capitalizacao": 25770140050.0,
+        "total": 313084467933.0
+      },
+      "month": {
+        "danos": 12197211055.0,
+        "pessoas": 7132743818.0,
+        "vgbl": 9428230480.0,
+        "previdencia": 1325638105.0,
+        "capitalizacao": 3100914260.0,
+        "total": 33184737718.0
+      }
+    },
+    "2025-08": {
+      "ytd": {
+        "danos": 95062493423.0,
+        "pessoas": 50427379464.0,
+        "vgbl": 102076719980.0,
+        "previdencia": 9663911559.0,
+        "capitalizacao": 22669225790.0,
+        "total": 279899730215.0
+      },
+      "month": {
+        "danos": 11940007063.0,
+        "pessoas": 6750173709.0,
+        "vgbl": 9743607102.0,
+        "previdencia": 1186615858.0,
+        "capitalizacao": 2838463269.0,
+        "total": 32458867001.0
+      }
+    },
+    "2025-07": {
+      "ytd": {
+        "danos": 83122486360.0,
+        "pessoas": 43677205755.0,
+        "vgbl": 92333112878.0,
+        "previdencia": 8477295701.0,
+        "capitalizacao": 19830762521.0,
+        "total": 247440863214.0
+      },
+      "month": {
+        "danos": 13284528689.0,
+        "pessoas": 6611082254.0,
+        "vgbl": 17168062186.0,
+        "previdencia": 1384248566.0,
+        "capitalizacao": 2940282638.0,
+        "total": 41388204333.0
+      }
+    },
+    "2025-06": {
+      "ytd": {
+        "danos": 69837957671.0,
+        "pessoas": 37066123501.0,
+        "vgbl": 75165050692.0,
+        "previdencia": 7093047134.0,
+        "capitalizacao": 16890479883.0,
+        "total": 206052658880.0
+      },
+      "month": {
+        "danos": 12604828119.0,
+        "pessoas": 6218162593.0,
+        "vgbl": 7193662692.0,
+        "previdencia": 1205903254.0,
+        "capitalizacao": 2950741183.0,
+        "total": 30173297841.0
+      }
+    },
+    "2025-05": {
+      "ytd": {
+        "danos": 57233129552.0,
+        "pessoas": 30847960908.0,
+        "vgbl": 67971388000.0,
+        "previdencia": 5887143880.0,
+        "capitalizacao": 13939738699.0,
+        "total": 175879361040.0
+      },
+      "month": {
+        "danos": 11372190574.0,
+        "pessoas": 6234423100.0,
+        "vgbl": 13376360325.0,
+        "previdencia": 1252137354.0,
+        "capitalizacao": 2925704654.0,
+        "total": 35160816007.0
+      }
+    },
+    "2025-04": {
+      "ytd": {
+        "danos": 45860938977.0,
+        "pessoas": 24613537808.0,
+        "vgbl": 54595027675.0,
+        "previdencia": 4635006526.0,
+        "capitalizacao": 11014034046.0,
+        "total": 140718545032.0
+      },
+      "month": {
+        "danos": 11716042197.0,
+        "pessoas": 6517735419.0,
+        "vgbl": 13011773062.0,
+        "previdencia": 1195594233.0,
+        "capitalizacao": 2900026879.0,
+        "total": 35341171790.0
+      }
+    },
+    "2025-03": {
+      "ytd": {
+        "danos": 34144896780.0,
+        "pessoas": 18095802389.0,
+        "vgbl": 41583254613.0,
+        "previdencia": 3439412294.0,
+        "capitalizacao": 8114007167.0,
+        "total": 105377373242.0
+      },
+      "month": {
+        "danos": 11135349212.0,
+        "pessoas": 6064575916.0,
+        "vgbl": 13201633598.0,
+        "previdencia": 1321774861.0,
+        "capitalizacao": 2879770934.0,
+        "total": 34603104521.0
+      }
+    },
+    "2025-02": {
+      "ytd": {
+        "danos": 23009547568.0,
+        "pessoas": 12031226473.0,
+        "vgbl": 28381621015.0,
+        "previdencia": 2117637433.0,
+        "capitalizacao": 5234236233.0,
+        "total": 70774268721.0
+      },
+      "month": {
+        "danos": 10963826100.0,
+        "pessoas": 6139590845.0,
+        "vgbl": 13819975173.0,
+        "previdencia": 1229408557.0,
+        "capitalizacao": 2636176083.0,
+        "total": 34788976758.0
+      }
+    },
+    "2025-01": {
+      "ytd": {
+        "danos": 12045721468.0,
+        "pessoas": 5891635628.0,
+        "vgbl": 14561645841.0,
+        "previdencia": 888228876.0,
+        "capitalizacao": 2598060149.0,
+        "total": 35985291963.0
+      },
+      "month": {
+        "danos": 12045721468.0,
+        "pessoas": 5891635628.0,
+        "vgbl": 14561645841.0,
+        "previdencia": 888228876.0,
+        "capitalizacao": 2598060149.0,
+        "total": 35985291963.0
       }
     }
   }

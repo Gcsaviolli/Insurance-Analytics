@@ -2452,7 +2452,41 @@ html[data-theme="light"] .sug-more { color: #5b21b6; border-color: rgba(91, 33, 
 .brand-mark .brand-bar { fill: #60a5fa; }
 .brand-mark .brand-bar-top { fill: var(--gold); }
 
-/* Public version: Validations stays visible across all segments (same data saved by static_site.py) */
+/* Public version: zero validation or audit tabs, jump links, panels or seals */
+.is-public [data-tab="validations"],
+.is-public [data-seg-tab="validations"],
+.is-public [data-report-tab="validations"],
+.is-public #tab-panel-validations,
+.is-public #rep-valid,
+.is-public [data-report-jump="rep-valid"],
+.is-public #segrep-valid,
+.is-public [data-seg-jump="segrep-valid"],
+.is-public #entity-balance-seal,
+.is-public #entity-rule-badge {
+  display: none !important;
+}
+
+/* Macro-line grouping headers and subtotals: Danos (P&C) vs Pessoas (Life) */
+.analytical-table tr.lob-segment-header td {
+  background: var(--bg-table-head);
+  color: var(--violet-bright);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding-top: 0.55rem;
+  padding-bottom: 0.42rem;
+  border-top: 1px solid var(--border-strong);
+}
+.analytical-table tr.lob-segment-subtotal td,
+.analytical-table tr.is-subtotal td {
+  background: var(--bg-raised);
+  font-weight: 700;
+  color: var(--white);
+  border-top: 1px solid var(--violet-border);
+  border-bottom: 2px solid var(--border-strong);
+}
 
 /* Entity Analytics: return cards */
 .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }

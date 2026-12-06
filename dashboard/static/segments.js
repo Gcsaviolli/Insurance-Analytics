@@ -20,6 +20,9 @@
   const EN = window.IALang === 'en';
   const L = (pt, en) => (EN ? en : pt);
 
+  const isPublic = () =>
+    !!window.IA_STATIC || (typeof document !== 'undefined' && document.body && document.body.classList.contains('is-public'));
+
   const TABS = [
     ['overview', 'Overview'],
     ['lob', 'LoB Analytics'],
@@ -34,7 +37,10 @@
     ['regions', L('Regiões', 'Regions')],
     ['validations', 'Validations'],
   ];
-  const tabsFor = (s) => (s === 'market' ? MARKET_TABS : TABS);
+  const tabsFor = (s) => {
+    const base = s === 'market' ? MARKET_TABS : TABS;
+    return isPublic() ? base.filter((tb) => tb[0] !== 'validations') : base;
+  };
 
   const SEGMENTS = {
     market: { label: L('Mercado Geral', 'Total market'), endpoint: '/api/market' },
@@ -1021,7 +1027,9 @@
           { id: 'segrep-trend', title: L('Tendência mensal', 'Monthly trend'), badge: trendRange(d.monthly_trend), html: '<div id="seg-chart-rep-trend" class="echart-box echart-tall"></div>' },
           { id: 'segrep-bridge', title: L('Ponte da previdência', 'Pension bridge'), html: `<div class="dre-overview-layout"><div class="dre-steps-strip">${REP().stepsStripHtml(pensionBridgeGroups(k.bridge))}</div><div id="seg-wf-rep" class="echart-box echart-dre-compact"></div></div>` },
           { id: 'segrep-lob', title: L('Por produto', 'By product'), html: PENSION.lob.html().split('<section class="table-card">').slice(1, 2).map((x) => `<section class="table-card">${x}`).join('') },
-          { id: 'segrep-valid', title: L('Validação', 'Validation'), html: reconciliationHtml(d.susep_reconciliation, L('Sem referência da SUSEP para esta competência.', 'No SUSEP reference for this period.')) },
+          ...(isPublic()
+            ? []
+            : [{ id: 'segrep-valid', title: L('Validação', 'Validation'), html: reconciliationHtml(d.susep_reconciliation, L('Sem referência da SUSEP para esta competência.', 'No SUSEP reference for this period.')) }]),
         ];
         return summaryShell(L('Previdência', 'Pensions'), bullets, sections);
       },
@@ -1350,7 +1358,9 @@
           { id: 'segrep-bridge', title: L('Ponte do resseguro', 'Reinsurance bridge'), html: `<div class="dre-overview-layout"><div class="dre-steps-strip">${strip}</div><div id="seg-wf-rep" class="echart-box echart-dre-compact"></div></div>` },
           { id: 'segrep-lob', title: L('Por grupo de ramo', 'By line group'), html: REINS.lob.html().split('<section class="table-card">').slice(1, 2).map((x) => `<section class="table-card">${x}`).join('') },
           { id: 'segrep-locals', title: L('Resseguradores locais', 'Local reinsurers'), html: localsRanking() },
-          { id: 'segrep-valid', title: L('Validação', 'Validation'), html: reconciliationHtml(d.susep_reconciliation, L('Sem referência da SUSEP para esta competência.', 'No SUSEP reference for this period.')) },
+          ...(isPublic()
+            ? []
+            : [{ id: 'segrep-valid', title: L('Validação', 'Validation'), html: reconciliationHtml(d.susep_reconciliation, L('Sem referência da SUSEP para esta competência.', 'No SUSEP reference for this period.')) }]),
         ];
         return summaryShell(L('Resseguro', 'Reinsurance'), bullets, sections);
       },
@@ -1867,6 +1877,7 @@
 
   const normTab = (t, s = seg.segment) => {
     const x = TAB_ALIASES[t] || t;
+    if (isPublic() && x === 'validations') return 'overview';
     return tabsFor(s).some((tb) => tb[0] === x) ? x : 'overview';
   };
 
@@ -2083,7 +2094,19 @@
     const hm = window.location.hash.match(/^#(mercado|previdencia|resseguro)(?:\/(\w+))?/);
     if (!hm) return;
     const next = FROM_SLUG[hm[1]];
-    const tab = hm[2] ? normTab(hm[2], next) : '';
+    const rawTab = hm[2] || '';
+    const tab = rawTab ? normTab(rawTab, next) : '';
+    if (isPublic() && rawTab === 'validations') {
+      if (next === seg.segment) {
+        seg.tab = 'overview';
+        renderShell();
+        writeHash();
+        renderTab();
+        return;
+      }
+      switchSegment(next, { tab: 'overview' });
+      return;
+    }
     if (next === seg.segment && (!tab || tab === seg.tab)) return;
     if (next === seg.segment && tab) {
       const btn = document.querySelector(`[data-seg-tab="${tab}"]`);

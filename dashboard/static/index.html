@@ -21,12 +21,12 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/static/styles.css?v=2026-12-05i" />
+    <link rel="stylesheet" href="/static/styles.css?v=2026-12-06a" />
     <script
       src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
       onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
     ></script>
-    <script src="/static/i18n.js?v=2026-12-05i"></script>
+    <script src="/static/i18n.js?v=2026-12-06a"></script>
   </head>
   <body>
     <header class="command-bar" id="top-command-bar">
@@ -626,6 +626,32 @@
           <span class="panel-badge" id="validations-period-pill">Competência</span>
         </div>
 
+        <!-- SECTION 00: FINAL GATE, EVERY MONTH OF 2025 AND 2026 AGAINST SUSEP -->
+        <section class="table-card" id="val-section-gate" hidden>
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Placar final com a SUSEP: 2025 e 2026</h2>
+              <p class="panel-sub" id="susep-gate-sub">Painel de Inteligência (Seguros, Previdência e Mercado Geral) e Boletim SUSEP (Resseguro), mês a mês.</p>
+            </div>
+            <span class="seal-badge seal-ok" id="susep-gate-seal">Conferido</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="susep-gate-table">
+              <thead>
+                <tr>
+                  <th>Competência</th>
+                  <th>Seguros</th>
+                  <th>Previdência</th>
+                  <th>Mercado Geral</th>
+                  <th>Resseguro</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="panel-sub" id="susep-gate-note"></p>
+        </section>
+
         <!-- SECTION 0: EXTERNAL CHECK AGAINST THE SUSEP MARKET INTELLIGENCE PANEL -->
         <section class="table-card" id="val-section-susep" hidden>
           <div class="table-head-bar">
@@ -839,11 +865,11 @@
       <div class="drawer-body" id="drawer-body-content"></div>
     </aside>
 
-    <script src="/static/static-api.js?v=2026-12-05i" defer></script>
-    <script src="/static/app.js?v=2026-12-05i" defer></script>
-    <script src="/static/report.js?v=2026-12-05i" defer></script>
-    <script src="/static/controls.js?v=2026-12-05i" defer></script>
-    <script src="/static/validations.js?v=2026-12-05i" defer></script>
-    <script src="/static/segments.js?v=2026-12-05i" defer></script>
+    <script src="/static/static-api.js?v=2026-12-06a" defer></script>
+    <script src="/static/app.js?v=2026-12-06a" defer></script>
+    <script src="/static/report.js?v=2026-12-06a" defer></script>
+    <script src="/static/controls.js?v=2026-12-06a" defer></script>
+    <script src="/static/validations.js?v=2026-12-06a" defer></script>
+    <script src="/static/segments.js?v=2026-12-06a" defer></script>
   </body>
 </html>
