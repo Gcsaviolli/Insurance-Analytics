@@ -11,7 +11,14 @@ Para retomar:
 
 ## Pendências abertas
 
-**Status em 05/12/2026, noite, rodada final (Brasília).** Todas as pendências (itens 1 a 16) estão concluídas na `main`, com 49 testes passando, kit do LinkedIn (`2026-09`) conferido visualmente e painel público republicado. **Próximo passo:** operar a rotina mensal (`docs/GUIA_PUBLICACAO_MENSAL.md`) quando sair a próxima competência da SUSEP.
+**Status em 06/12/2026, manhã (Brasília).** Itens 1 a 19 concluídos na `main` (só o 20, de baixa prioridade, fica aberto) (`d3ee4acf` e seguintes). Versão pública regenerada (25.363 arquivos, 604 MB, 21 min) e publicada em `gh-pages` em 06/12, sem validações. Esta publicação saiu com 27 competências (entrou também dez/2019, porque o padrão de `--dezembros` era 6); o padrão agora é 5, então a próxima geração terá as 26 combinadas. 54 testes; só `test_api_overview_pure_basis_dre_ladder_and_roi` oscila no limite de 250 ms quando o PC está carregado (falhou também no código anterior). **Próximo passo exato:** quando a SUSEP publicar out/2026, rodar a rotina mensal (`docs/GUIA_PUBLICACAO_MENSAL.md`) e, antes do `site`, ler o mês novo na página Síntese do Painel de Inteligência, gravar com `uv run python audit/importar_painel_susep.py captura.json --consultado-em AAAA-MM-DD` e conferir `uv run insurance-analytics validate --susep` (tem de terminar com todos os itens dentro da tolerância).
+
+| # | Pendência | Dono | Situação |
+|---|---|---|---|
+| 17 | Seguros: macro-ramos em Danos (P&C) e Pessoas (Life: 09, 13, 22), com "Todos de Danos" e "Todos de Pessoas" e subtotais | IA | Feito em 06/12 |
+| 18 | Versão pública sem validação/auditoria (abas, Summary e arquivos), 26 competências e 3 janelas para todas as companhias em 2025 e 2026 | IA | Feito em 06/12 |
+| 19 | Placar final contra o Painel de Inteligência (Seguros, Previdência, Mercado Geral) e Boletim (Resseguro), todos os meses de 2025 e 2026 | IA | Feito em 06/12: 556/556 itens |
+| 20 | Resseguro mês a mês contra o Boletim SUSEP (hoje só set/2026, e as 5 medidas têm definição diferente) | IA | Aberto, baixa prioridade: ler os Boletins mensais de 2025 e 2026 e acrescentar em `config/susep_painel_inteligencia.json`, bloco `resseguro` |
 
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
@@ -31,6 +38,19 @@ Para retomar:
 | 14 | Previdência e Resseguro com os blocos de Seguros; Entity com a DRE igual à do Overview | IA | Feito em 05/12 (`018ea33`) |
 | 16 | Outliers: decidir quais citar no site | Saviolli | Decidido em 05/12: nenhuma companhia é citada. Entrou só a Nota Explicativa 9, neutra, sobre valores extremos |
 | 15 | Site público com as janelas novas | IA | Feito em 05/12 (`site` e `site-publish`; prévia clicada nas 3 janelas e 4 segmentos) |
+
+---
+
+## 06/12/2026 (manhã), Claude (Dory), conclusão do /swarm do Antigravity
+
+**Branch:** `main` (commit direto e publicação autorizados pelo Saviolli). O /swarm do Antigravity parou com o trabalho sem commit no PC; esta rodada revisou esse código, completou o que faltava e publicou.
+
+**Feito:**
+- **Danos x Pessoas (item 17):** `server.py` aceita `lob_group=DANOS|PESSOAS` (Overview, Ranking, LoB e Summary, nas 3 janelas e nas 2 bases) e devolve `segment_subtotals`. Seletor de macro-ramo com "Todos de Danos (P&C)", "Todos de Pessoas (Life)" e grupos `<optgroup>`; tabela de macro-ramos (LoB) e tabela do Summary com cabeçalho e subtotal por grupo. Ramo SUSEP filtrado pelo grupo. PT/EN em `i18n.js`.
+- **Versão pública (item 18):** `etl/static_site.py` consulta o DuckDB direto, em paralelo; competências = todos os meses de 2026 e 2025 + dezembros de 2020 a 2024; Danos e Pessoas nas 3 janelas; companhias nas 3 janelas em 2025 e 2026. Nada de `validations`, `audit_dfs`, `groups_audit` ou `notes` em `site_publico/data`. Aba Validations e seção de validação do Summary escondidas no público (`controls.js`, `report.js`, `segments.js`, `styles.css`); tooltips de fórmula mantidos. Companhia sem movimento numa janela não gera arquivo (não aparece no ranking dessa janela).
+- **Placar final com a SUSEP (item 19):** `dashboard/susep_gate.py`, `insurance-analytics validate --susep`, `tests/test_susep_gate.py` e quadro "Placar final com a SUSEP: 2025 e 2026" na aba Validations da versão completa (`/api/susep_gate`). Referências de jan/2025 a set/2026 lidas na página Síntese do Painel de Inteligência em 06/12 (receitas de Danos, Pessoas, VGBL, Previdência e Capitalização; contribuições e resgates de PGBL, tradicional e VGBL) e gravadas por `audit/importar_painel_susep.py`. Resultado: 556/556 itens dentro da tolerância.
+- **Achado importante:** o Painel usa prêmio direto + capitalização; o painel do Insurance Analytics mostra o prêmio emitido contábil (conta 12009, o mesmo das DFs). Nos dezembros a diferença é ~0,1%, mas em meses intermediários chega a 3% (jan/2026, Danos) por causa do cosseguro. O placar confere as duas coisas: a definição do Painel bate em 0,01% todo mês, e a diferença do prêmio contábil aparece como "definição diferente". Se o Saviolli preferir mostrar o prêmio direto no painel, é uma mudança de definição a decidir com ele.
+- Testes do swarm corrigidos (coluna `ramos` em `ses_uf2`, ordem das competências anteriores, chamada de `build_segment_models`). Versão dos arquivos estáticos: `2026-12-06a`.
 
 ---
 

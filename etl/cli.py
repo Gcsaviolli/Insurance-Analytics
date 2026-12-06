@@ -336,7 +336,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_site.add_argument("--saida", default=None, help="Pasta de saída. Padrão: site_publico/")
     p_site.add_argument("--db-path", default=str(DUCKDB_PATH))
-    p_site.add_argument("--dezembros", type=int, default=6,
+    p_site.add_argument("--dezembros", type=int, default=5,
                         help="Quantos fechamentos de dezembro entram (além do mês e do junho mais recentes)")
     p_site.add_argument("--periodos", default=None,
                         help="Lista própria de competências, ex.: 2026-09,2025-12")
