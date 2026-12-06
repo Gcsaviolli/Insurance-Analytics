@@ -460,11 +460,11 @@
     }
   },
   "resseguro": {
-    "fonte": "Boletim Susep, setembro de 2026 (versão 2, publicada em 09/11/2026)",
+    "fonte": "Boletim Susep, edições mensais de 2026 (seção Resseguros; o Boletim traz resseguro desde a edição de fevereiro de 2026)",
     "url": "https://www.gov.br/susep/pt-br/arquivos/arquivos-dados-estatisticos/boletins-susep/2026/boletimsusepsetembro2026v2-1.pdf",
     "pagina": "Páginas 21 e 22, seção Resseguros",
     "atualizado_pela_susep_em": "2026-11-09",
-    "consultado_em": "2026-12-05",
+    "consultado_em": "2026-12-06",
     "escopo": "O Boletim mede o prêmio cedido pelo lado das seguradoras (seguros de pessoas e danos, sem VGBL), líquido da comissão de resseguro. A base SES só abre as cessões pelo lado das resseguradoras (Ses_cessoes_recebidas), que inclui cessões de todas as cedentes. Por isso as duas medidas são mostradas lado a lado.",
     "tolerancia_pct": 0.1,
     "rotulos": {
@@ -482,6 +482,38 @@
         "premio_emitido_seguradoras": 174130000000.0,
         "aceitos_exterior_ate_agosto": 1245500000.0,
         "_nota": "Valores do Boletim arredondados a R$ 10 milhões (gráficos 16 e 17 e texto da página 21). Admitidas 5,02 bi e eventuais 5,49 bi."
+      },
+      "2026-08": {
+        "premio_emitido_seguradoras": 154650000000.0,
+        "premio_cedido_liquido": 20210000000.0,
+        "cedido_locais_liquido": 10630000000.0,
+        "cedido_estrangeiras_liquido": 9580000000.0,
+        "_nota": "Boletim Susep: admitidas 4.67 bi e eventuais 4.91 bi (arredondado a R$ 10 milhões)."
+      },
+      "2026-06": {
+        "premio_emitido_seguradoras": 113860000000.0,
+        "premio_cedido_liquido": 15270000000.0,
+        "cedido_locais_liquido": 8080000000.0,
+        "cedido_estrangeiras_liquido": 7190000000.0,
+        "_nota": "Boletim Susep: admitidas 3.6 bi e eventuais 3.59 bi (arredondado a R$ 10 milhões). O texto do Boletim traz R$ 12.19 bi cedidos, mas o gráfico e o resumo somam R$ 15.27 bi; usado o valor do gráfico."
+      },
+      "2026-04": {
+        "premio_emitido_seguradoras": 74800000000.0,
+        "premio_cedido_liquido": 9790000000.0,
+        "cedido_locais_liquido": 4880000000.0,
+        "cedido_estrangeiras_liquido": 4910000000.0,
+        "_nota": "Boletim Susep: admitidas 2.52 bi e eventuais 2.39 bi (arredondado a R$ 10 milhões)."
+      },
+      "2026-03": {
+        "premio_emitido_seguradoras": 55720000000.0,
+        "premio_cedido_liquido": 7450000000.0,
+        "cedido_locais_liquido": 3740000000.0,
+        "cedido_estrangeiras_liquido": 3710000000.0,
+        "_nota": "Boletim Susep: admitidas 1.82 bi e eventuais 1.89 bi (arredondado a R$ 10 milhões)."
+      },
+      "2026-02": {
+        "premio_emitido_seguradoras": 35860000000.0,
+        "premio_cedido_liquido": 5030000000.0
       }
     }
   }
