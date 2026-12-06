@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Insurance Analytics - Brasil, por Gabriel Cardoso Saviolli. Mercado de seguros de danos e pessoas: demonstrações contábeis individuais SUSEP, margem de contribuição por ramo, resseguro cedido, retorno sobre patrimônio e validações cruzadas."
+    />
+    <title>Insurance Analytics - Brasil</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 L28 6.5 V15 C28 22.5 22.8 27.8 16 30 C9.2 27.8 4 22.5 4 15 V6.5 Z' fill='%230B1A33' stroke='%23D4AF37' stroke-width='1.8'/%3E%3Crect x='10' y='17' width='3' height='6' rx='0.6' fill='%2360A5FA'/%3E%3Crect x='14.5' y='13' width='3' height='10' rx='0.6' fill='%2360A5FA'/%3E%3Crect x='19' y='9' width='3' height='14' rx='0.6' fill='%23D4AF37'/%3E%3C/svg%3E"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="static/styles.css?v=2026-12-06a" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
+      onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js';document.head.appendChild(s);"
+    ></script>
+    <script src="static/i18n.js?v=2026-12-06a"></script>
+      <script>window.IA_STATIC = {"base": "data/", "periods": ["2026-09", "2026-08", "2026-07", "2026-06", "2026-05", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12", "2025-11", "2025-10", "2025-09", "2025-08", "2025-07", "2025-06", "2025-05", "2025-04", "2025-03", "2025-02", "2025-01", "2024-12", "2023-12", "2022-12", "2021-12", "2020-12"], "generated_at": "2026-12-06 11:23", "repo_url": "https://github.com/Gcsaviolli/Insurance-Analytics"};</script>
+  </head>
+  <body>
+    <header class="command-bar" id="top-command-bar">
+      <div class="command-bar-inner">
+        <div class="command-top-row">
+          <div class="brand-block">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" width="30" height="30">
+                <path d="M16 2 L28 6.5 V15 C28 22.5 22.8 27.8 16 30 C9.2 27.8 4 22.5 4 15 V6.5 Z" fill="none" stroke="currentColor" stroke-width="1.8" class="brand-shield"/>
+                <rect x="10" y="17" width="3" height="6" rx="0.6" class="brand-bar"/>
+                <rect x="14.5" y="13" width="3" height="10" rx="0.6" class="brand-bar"/>
+                <rect x="19" y="9" width="3" height="14" rx="0.6" class="brand-bar-top"/>
+              </svg>
+            </div>
+            <div class="brand-copy">
+              <div class="brand-title-row">
+                <h1 class="brand-title">Insurance Analytics - Brasil</h1>
+                <span class="warehouse-badge" id="warehouse-badge" title="Última competência disponível">
+                  <span class="pulse-dot" aria-hidden="true"></span>
+                  <span id="warehouse-badge-text">Dados SUSEP</span>
+                </span>
+              </div>
+              <p class="brand-author" translate="no">Gabriel Cardoso Saviolli</p>
+            </div>
+          </div>
+
+          <div class="command-actions">
+            <div class="segment-switcher" role="tablist" aria-label="Segmento">
+              <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="market">Mercado Geral</button>
+              <button type="button" role="tab" class="segment-btn is-active" aria-selected="true" data-segment="insurance">Seguros</button>
+              <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="pension">Previdência</button>
+              <button type="button" role="tab" class="segment-btn" aria-selected="false" data-segment="reinsurance">Resseguro</button>
+            </div>
+            <div class="basis-switcher" role="tablist" aria-label="Base de resseguro">
+              <span class="basis-label">Base:</span>
+              <button
+                type="button"
+                role="tab"
+                class="basis-btn is-active"
+                aria-selected="true"
+                data-basis="gross"
+                title="Antes do resseguro"
+              >
+                Bruto
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="basis-btn"
+                aria-selected="false"
+                data-basis="net"
+                title="Depois do resseguro"
+              >
+                Retido
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="theme-toggle-btn"
+              id="btn-theme-toggle"
+              title="Alternar tema"
+            >
+              <span id="theme-label">Tema Claro</span>
+            </button>
+            <button type="button" class="lang-toggle-btn" id="btn-lang" title="Português / English">
+              <span class="lang-opt" data-lang="pt">PT</span><span class="lang-opt" data-lang="en">EN</span>
+            </button>
+            <button type="button" class="mobile-filters-btn" id="btn-mobile-filters" aria-expanded="false" aria-controls="top-command-bar">
+              Filtros
+            </button>
+          </div>
+        </div>
+
+        <div class="filters-bar" role="region" aria-label="Filtros analíticos globais">
+          <div class="filter-field window-filter-field">
+            <span class="filter-label" title="Fluxos somados na janela escolhida. Saldos de balanço e provisões são os do fim do mês de referência.">Período</span>
+            <div class="segmented window-switcher" role="tablist" aria-label="Período">
+              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-window="month">Mês</button>
+              <button type="button" role="tab" class="seg-btn is-active" aria-selected="true" data-window="ytd">Acumulado no ano</button>
+              <button type="button" role="tab" class="seg-btn" aria-selected="false" data-window="12m">Últimos 12 meses</button>
+            </div>
+          </div>
+
+          <div class="filter-field period-filter-field">
+            <label for="filter-year" class="filter-label" title="Fim da janela escolhida. Saldos de balanço são os do fim do mês.">Mês de referência</label>
+            <select id="filter-year" class="filter-select"></select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-aggregation" class="filter-label">Agrupamento</label>
+            <select id="filter-aggregation" class="filter-select">
+              <option value="curated" selected>Grupos econômicos</option>
+              <option value="as_reported">Grupos SUSEP (oficial)</option>
+              <option value="entities">Seguradoras</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-macro-lob" class="filter-label">Macro-LoB</label>
+            <select id="filter-macro-lob" class="filter-select">
+              <option value="">Todos os Ramos</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-coramo" class="filter-label">Ramo SUSEP (coramo)</label>
+            <select id="filter-coramo" class="filter-select">
+              <option value="">Todos os Ramos SUSEP</option>
+            </select>
+          </div>
+
+          <div class="filter-field filter-search-field">
+            <label for="filter-search" class="filter-label">Busca Global</label>
+            <input
+              type="search"
+              id="filter-search"
+              class="filter-input"
+              placeholder="Seguradora, código SUSEP ou grupo..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-field filter-reset-field">
+            <span class="filter-label" aria-hidden="true">&nbsp;</span>
+            <button type="button" id="btn-reset-filters" class="btn-secondary">
+              Limpar
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="api-error-banner" class="error-banner" hidden>
+      <div class="error-banner-inner">
+        <strong id="api-error-title">Aviso de conexão com a API analítica</strong>
+        <span id="api-error-msg">Verificando disponibilidade em http://127.0.0.1:8795...</span>
+        <button type="button" id="btn-retry-api" class="btn-secondary btn-sm">Tentar novamente</button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODO 1: INSURANCE ANALYTICS (TERMINAL COMPLETO - 4 ABAS)            -->
+    <!-- =================================================================== -->
+    <main id="analytical-workspace" class="workspace-shell">
+      <nav class="analytical-tabs-bar" aria-label="Navegação analítica principal">
+        <div class="tabs-list" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn is-active"
+            aria-selected="true"
+            data-tab="overview"
+          >
+            <span class="tab-index">01</span>
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="lob"
+          >
+            <span class="tab-index">02</span>
+            LoB Analytics
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="entity"
+          >
+            <span class="tab-index">03</span>
+            Entity Analytics
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="validations"
+          >
+            <span class="tab-index">04</span>
+            Validations
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            aria-selected="false"
+            data-tab="report"
+          >
+            <span class="tab-index">05</span>
+            Summary
+          </button>
+        </div>
+
+        <div class="scope-pill-wrap">
+          <span class="scope-pill" id="active-scope-pill">Carregando recorte...</span>
+        </div>
+      </nav>
+
+      <!-- ================================================================= -->
+      <!-- TAB 01: OVERVIEW                                                  -->
+      <!-- ================================================================= -->
+      <section id="tab-panel-overview" class="tab-panel is-active" role="tabpanel">
+        <div class="kpi-grid-8" id="overview-kpi-grid" aria-live="polite"></div>
+
+        <!-- ESCADA DRE INDIVIDUAL AGREGADA DO MERCADO (QUADRO 23) -->
+        <section class="panel-card dre-bridge-panel" id="overview-dre-bridge-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">DRE do mercado</h2>
+              <p class="panel-sub" id="overview-dre-sub">
+                Conciliação integral das DREs societárias individuais acumuladas até a competência selecionada (Seguradoras, EAPCs, Capitalização e Resseguradoras Locais).
+              </p>
+            </div>
+            <span class="panel-badge js-window-badge" id="overview-dre-badge">Acumulado no ano</span>
+          </div>
+          <div class="dre-overview-layout">
+            <div class="dre-steps-strip" id="overview-dre-steps"></div>
+            <div id="chart-overview-dre-waterfall" class="echart-box echart-dre-compact"></div>
+          </div>
+        </section>
+
+        <div class="charts-grid-3">
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="chart-top15-title">Top 15 · Prêmio emitido bruto &amp; Sinistralidade</h2>
+              </div>
+              <div class="segmented segmented-xs" role="tablist" aria-label="Métrica do gráfico Top 15">
+                <button type="button" class="seg-btn seg-btn-xs is-active" data-top15-metric="issued_premium">Prêmio emitido</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="contribution_margin">Margem de contribuição</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_technical_result">Resultado técnico</button>
+                <button type="button" class="seg-btn seg-btn-xs" data-top15-metric="dre_net_income">Lucro líquido</button>
+              </div>
+            </div>
+            <div id="chart-top15" class="echart-box echart-tall"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Evolução mensal</h2>
+                <p class="panel-sub" id="chart-trend-sub">Prêmio emitido mensal vs Sinistralidade (%) e Índice Combinado (%)</p>
+              </div>
+              <span class="panel-badge" id="chart-trend-badge">Série Mensal</span>
+            </div>
+            <div id="chart-monthly-trend" class="echart-box echart-tall"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Participação x sinistralidade</h2>
+              </div>
+            </div>
+            <div id="chart-competitive-matrix" class="echart-box echart-tall"></div>
+          </article>
+        </div>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title" id="master-ranking-title">Ranking</h2>
+              <p class="panel-sub" id="master-ranking-sub">
+                Clique numa linha para ver todos os dados da companhia.
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="master-ranking-count">0 registros</span>
+              <button type="button" class="btn-secondary btn-sm" id="btn-toggle-ranking-limit">
+                Mostrar Todos
+              </button>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-ranking-csv">
+                Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="master-ranking-table">
+              <thead>
+                <tr id="master-ranking-thead-row"></tr>
+              </thead>
+              <tbody id="master-ranking-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 02: LOB ANALYTICS                                             -->
+      <!-- ================================================================= -->
+      <section id="tab-panel-lob" class="tab-panel" role="tabpanel" hidden>
+        <!-- PONTE DE 3 COLUNAS: BRUTO -> EFEITO RESSEGURO -> RETIDO NET -->
+        <section class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Bruto, resseguro e retido</h2>
+            </div>
+            <span class="panel-badge" id="lob-bridge-scope-badge">Todos os Ramos</span>
+          </div>
+          <div class="three-col-bridge-grid" id="lob-three-col-bridge"></div>
+        </section>
+
+        <div class="charts-grid-2">
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="chart-lob-wf-title">Formação da margem</h2>
+              </div>
+              <span class="panel-badge" id="chart-waterfall-badge">Base Selecionada</span>
+            </div>
+            <div id="chart-lob-waterfall" class="echart-box echart-medium"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Margem por macro-ramo</h2>
+              </div>
+            </div>
+            <div id="chart-macro-lob-pnl" class="echart-box echart-medium"></div>
+          </article>
+        </div>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Macro-ramos</h2>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="macro-lob-count">0 macro-ramos</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-macrolob-csv">
+                Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="macro-lob-table">
+              <thead>
+                <tr id="macro-lob-thead-row"></tr>
+              </thead>
+              <tbody id="macro-lob-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <div class="title-with-pill">
+                <h2 class="panel-title">Ramos</h2>
+                <span class="drilldown-pill" id="ramo-drilldown-pill" hidden>
+                  Filtro ativo: <strong id="ramo-drilldown-label"></strong>
+                  <button type="button" id="btn-clear-ramo-drilldown" class="pill-clear-btn" title="Remover filtro">×</button>
+                </span>
+              </div>
+            </div>
+            <div class="table-actions">
+              <input
+                type="search"
+                id="ramo-table-search"
+                class="filter-input input-compact"
+                placeholder="Filtrar código ou nome do ramo..."
+              />
+              <span class="count-pill" id="granular-ramo-count">0 ramos ativos</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-ramo-csv">
+                Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="granular-ramo-table">
+              <thead>
+                <tr id="granular-ramo-thead-row"></tr>
+              </thead>
+              <tbody id="granular-ramo-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 03: ENTITY ANALYTICS (SOLO OR 2-COMPANY HEAD-TO-HEAD + ROI)   -->
+      <!-- ================================================================= -->
+      <section id="tab-panel-entity" class="tab-panel" role="tabpanel" hidden>
+        <div class="entity-selector-bar panel-card">
+          <div class="entity-selector-left">
+            <h2 class="panel-title" id="entity-xray-headline">Selecione uma Seguradora</h2>
+            <p class="panel-sub" id="entity-xray-subline">
+
+            </p>
+          </div>
+          <div class="entity-selector-controls">
+            <div class="filter-field entity-select-wrap">
+              <label for="entity-select" class="filter-label entity-a-label">Entidade principal (roxo)</label>
+              <select id="entity-select" class="filter-select select-entity-a"></select>
+            </div>
+            <div class="filter-field entity-select-wrap">
+              <label for="entity-compare-select" class="filter-label entity-b-label">Comparar com (dourado)</label>
+              <select id="entity-compare-select" class="filter-select select-entity-b">
+                <option value="">Nenhuma (Visão Individual)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 0. HEAD-TO-HEAD (aparece só quando há uma 2ª entidade escolhida) -->
+        <section class="panel-card" id="entity-h2h-section" hidden>
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title" id="entity-h2h-title">Head-to-Head</h3>
+              <p class="panel-sub" id="entity-h2h-sub"></p>
+            </div>
+            <button type="button" id="btn-h2h-clear" class="btn-secondary btn-sm">Remover comparação</button>
+          </div>
+          <div class="table-scroll">
+            <table class="analytical-table h2h-table" id="entity-h2h-table"></table>
+          </div>
+        </section>
+
+        <!-- 1. MANDATORY EXECUTIVE ROI & RETURN DECOMPOSITION CARD -->
+        <section class="panel-card" id="entity-roi-section">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Retorno anualizado</h3>
+            </div>
+            <span class="panel-badge" id="entity-roi-period-badge">Competência</span>
+          </div>
+          <div id="entity-roi-container"></div>
+        </section>
+
+        <!-- 1b. PONTE DA DRE DA COMPANHIA: o mesmo componente da DRE do mercado no Overview -->
+        <section class="panel-card dre-bridge-panel" id="entity-dre-bridge-panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">DRE da companhia</h3>
+              <p class="panel-sub" id="entity-dre-bridge-title"></p>
+            </div>
+            <span class="panel-badge js-window-badge">Acumulado no ano</span>
+          </div>
+          <div class="dre-overview-layout">
+            <div class="dre-steps-strip" id="entity-dre-steps"></div>
+            <div id="chart-entity-dre-waterfall" class="echart-box echart-dre-compact"></div>
+          </div>
+        </section>
+        <section class="panel-card dre-bridge-panel" id="entity-dre-bridge-panel-cmp" hidden>
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">DRE da companhia comparada</h3>
+              <p class="panel-sub" id="entity-dre-bridge-title-cmp"></p>
+            </div>
+            <span class="panel-badge js-window-badge">Acumulado no ano</span>
+          </div>
+          <div class="dre-overview-layout">
+            <div class="dre-steps-strip" id="entity-dre-steps-cmp"></div>
+            <div id="chart-entity-dre-waterfall-cmp" class="echart-box echart-dre-compact"></div>
+          </div>
+        </section>
+
+        <!-- 2. MANDATORY 3-COLUMN REINSURANCE BRIDGE -->
+        <section class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Resseguro</h3>
+            </div>
+            <span class="panel-badge" id="entity-reins-badge">Bruto</span>
+          </div>
+          <div id="entity-reins-bridge-container"></div>
+        </section>
+
+        <!-- 3. MANDATORY INDIVIDUAL DRE LADDER & BALANCE SHEET / GOVERNANCE -->
+        <div class="entity-dre-bs-grid">
+          <article class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">DRE</h3>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="analytical-table accounting-statement-table" id="entity-dre-ladder-table">
+                <thead id="entity-dre-thead"></thead>
+                <tbody id="entity-dre-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <div class="entity-side-stack">
+            <article class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Balanço e solvência</h3>
+                </div>
+                <span id="entity-balance-seal" class="seal-badge seal-ok" hidden></span>
+              </div>
+              <div id="entity-accounting-kpis" class="accounting-kpi-grid"></div>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Cadastro</h3>
+                </div>
+                <span id="entity-rule-badge" class="rule-badge" hidden></span>
+              </div>
+              <div id="entity-governance-body"></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 4. ENTITY CHARTS (SOLO OR HEAD-TO-HEAD) -->
+        <div class="charts-grid-2">
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title" id="chart-entity-left-title">Histórico mensal</h3>
+                <p class="panel-sub" id="chart-entity-left-sub">Evolução mensal de Prêmio emitido e Sinistralidade (%)</p>
+              </div>
+            </div>
+            <div id="chart-entity-ops" class="echart-box echart-medium"></div>
+          </article>
+
+          <article class="panel-card chart-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title" id="chart-entity-right-title">Solvência e patrimônio</h3>
+                <p class="panel-sub" id="chart-entity-right-sub">PLA vs Capital Mínimo Requerido (CMR) e PL Contábil</p>
+              </div>
+              <span class="panel-badge" id="chart-entity-right-badge">Solvência SUSEP</span>
+            </div>
+            <div id="chart-entity-solvency" class="echart-box echart-medium"></div>
+          </article>
+        </div>
+
+        <!-- 5. PORTFOLIO TABLE BY LOB (SOLO OR 2-COMPANY SIDE-BY-SIDE) -->
+        <section class="table-card">
+          <div class="table-head-bar">
+            <div>
+              <h3 class="panel-title" id="entity-portfolio-title">Carteira por ramo</h3>
+              <p class="panel-sub" id="entity-portfolio-sub">
+                Só ramos com movimento no período.
+              </p>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="entity-portfolio-count">0 ramos</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-entity-csv">
+                Exportar Carteira CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="entity-portfolio-table">
+              <thead>
+                <tr id="entity-portfolio-thead-row"></tr>
+              </thead>
+              <tbody id="entity-portfolio-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 04: VALIDATIONS (UNIFIED CROSS-TABLE, DFS, GROUPS & NOTES)    -->
+      <!-- ================================================================= -->
+      <!-- ================================================================= -->
+      <!-- TAB 05: REPORT (todas as seções de uma competência numa página)   -->
+      <!-- Conteúdo montado por /static/report.js                            -->
+      <!-- ================================================================= -->
+      <section id="tab-panel-report" class="tab-panel" role="tabpanel" hidden>
+        <div class="report-layout">
+          <aside id="report-toc-slot"></aside>
+          <div id="report-content" class="report-content" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="tab-panel-validations" class="tab-panel" role="tabpanel" hidden>
+        <div class="kpi-grid-6" id="validations-summary-kpis"></div>
+
+        <!-- SUB-NAVIGATION FILTER FOR VALIDATIONS -->
+        <div class="validations-subnav panel-card">
+          <div class="segmented" role="tablist" aria-label="Seções de validação">
+            <button type="button" class="seg-btn is-active" data-val-sec="all">Tudo</button>
+            <button type="button" class="seg-btn" data-val-sec="susep">Painel da SUSEP</button>
+            <button type="button" class="seg-btn" data-val-sec="cross">Bases internas</button>
+            <button type="button" class="seg-btn" data-val-sec="dfs">Demonstrações publicadas</button>
+            <button type="button" class="seg-btn" data-val-sec="groups">Grupos econômicos</button>
+            <button type="button" class="seg-btn" data-val-sec="notes">Notas</button>
+          </div>
+          <span class="panel-badge" id="validations-period-pill">Competência</span>
+        </div>
+
+        <!-- SECTION 00: FINAL GATE, EVERY MONTH OF 2025 AND 2026 AGAINST SUSEP -->
+        <section class="table-card" id="val-section-gate" hidden>
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Placar final com a SUSEP: 2025 e 2026</h2>
+              <p class="panel-sub" id="susep-gate-sub">Painel de Inteligência (Seguros, Previdência e Mercado Geral) e Boletim SUSEP (Resseguro), mês a mês.</p>
+            </div>
+            <span class="seal-badge seal-ok" id="susep-gate-seal">Conferido</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="susep-gate-table">
+              <thead>
+                <tr>
+                  <th>Competência</th>
+                  <th>Seguros</th>
+                  <th>Previdência</th>
+                  <th>Mercado Geral</th>
+                  <th>Resseguro</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="panel-sub" id="susep-gate-note"></p>
+        </section>
+
+        <!-- SECTION 0: EXTERNAL CHECK AGAINST THE SUSEP MARKET INTELLIGENCE PANEL -->
+        <section class="table-card" id="val-section-susep" hidden>
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Conferência com o Painel de Inteligência da SUSEP</h2>
+              <p class="panel-sub" id="susep-panel-sub"></p>
+            </div>
+            <span class="seal-badge seal-ok" id="susep-panel-seal">Conferido</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="susep-panel-table">
+              <thead>
+                <tr>
+                  <th>Competência</th>
+                  <th>Medida</th>
+                  <th>Segmento</th>
+                  <th class="num-col">Painel SUSEP</th>
+                  <th class="num-col">Insurance Analytics</th>
+                  <th class="num-col">Diferença</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="panel-sub" id="susep-panel-note"></p>
+        </section>
+
+        <!-- SECTION A: CROSS-TABLE GROSS, REINSURANCE, BS & DRE RECONCILIATION -->
+        <section class="table-card" id="val-section-cross">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Conferência interna das bases</h2>
+            </div>
+            <span class="seal-badge seal-ok" id="cross-val-seal">181/181 Competências Reconciliadas</span>
+          </div>
+          <div id="cross-reconciliation-cards" class="cross-val-grid"></div>
+        </section>
+
+        <!-- SECTION B: PUBLISHED DFS AUDIT (WITH CLEAN NON-JUN/DEZ NOTICE) -->
+        <section class="table-card" id="val-section-dfs">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Conferência com as demonstrações publicadas</h2>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="dfs-audit-count">0 linhas</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-dfs-csv">
+                Exportar Reconciliação CSV
+              </button>
+            </div>
+          </div>
+
+          <div id="dfs-non-audit-notice" class="architectural-notice" hidden></div>
+
+          <div id="dfs-ranking-block" hidden>
+            <div class="table-head-bar">
+              <div>
+                <h3 class="panel-title">As maiores seguradoras do ranking contra a DF oficial</h3>
+                <p class="panel-sub" id="dfs-ranking-sub"></p>
+              </div>
+              <span class="seal-badge seal-ok" id="dfs-ranking-seal">Conferido</span>
+            </div>
+            <div class="table-scroll">
+              <table class="analytical-table" id="dfs-ranking-table">
+                <thead>
+                  <tr>
+                    <th class="num-col">#</th>
+                    <th>Seguradora</th>
+                    <th class="num-col">Prêmio emitido no painel</th>
+                    <th class="num-col">Prêmio emitido na DF</th>
+                    <th class="num-col">Rubricas iguais</th>
+                    <th class="num-col">Diferença explicada</th>
+                    <th class="num-col">Divergente</th>
+                    <th>Situação</th>
+                    <th>DF</th>
+                  </tr>
+                </thead>
+                <tbody id="dfs-ranking-tbody"></tbody>
+              </table>
+            </div>
+            <p class="panel-sub" id="dfs-ranking-note"></p>
+            <h3 class="panel-title dfs-detail-title">Detalhe por rubrica das primeiras DFs auditadas</h3>
+          </div>
+
+          <div class="audit-toolbar">
+            <div class="segmented" role="tablist" aria-label="Filtro por status de reconciliação">
+              <button type="button" class="seg-btn is-active" data-dfs-status="">Todos</button>
+              <button type="button" class="seg-btn" data-dfs-status="BATIDO">Batido</button>
+              <button type="button" class="seg-btn" data-dfs-status="DIFERENCA_EXPLICADA">Diferença explicada</button>
+              <button type="button" class="seg-btn" data-dfs-status="DIVERGENTE">Divergente</button>
+              <button type="button" class="seg-btn" data-dfs-status="NAO_COMPARAVEL">Não comparável</button>
+            </div>
+            <div class="audit-search-box">
+              <input
+                type="search"
+                id="dfs-search-input"
+                class="filter-input"
+                placeholder="Filtrar seguradora, rubrica DF, data-base ou explicação..."
+              />
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="dfs-audit-table">
+              <thead>
+                <tr id="dfs-audit-thead-row"></tr>
+              </thead>
+              <tbody id="dfs-audit-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SECTION C: ECONOMIC GROUPS AUDIT (771 ENTITIES) -->
+        <section class="table-card" id="val-section-groups">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Grupos econômicos</h2>
+            </div>
+            <div class="table-actions">
+              <span class="count-pill" id="audit-rows-count">0 entidades</span>
+              <button type="button" class="btn-primary btn-sm" id="btn-export-audit-csv">
+                Exportar Grupos CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="audit-toolbar">
+            <div class="segmented" role="tablist" aria-label="Filtro por regra">
+              <button type="button" class="seg-btn is-active" data-audit-rule="">Todas</button>
+              <button type="button" class="seg-btn" data-audit-rule="susep_official">Oficial SUSEP</button>
+              <button type="button" class="seg-btn" data-audit-rule="independent_split">Separação independente</button>
+              <button type="button" class="seg-btn" data-audit-rule="manual_override">Ajuste manual</button>
+              <button type="button" class="seg-btn" data-audit-rule="cnpj_qsa">CNPJ e sócios</button>
+            </div>
+            <div class="audit-search-box">
+              <input
+                type="search"
+                id="audit-search-input"
+                class="filter-input"
+                placeholder="Filtrar entidade, código SUSEP, CNPJ, grupo ou evidência..."
+              />
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="analytical-table" id="audit-groups-table">
+              <thead>
+                <tr id="audit-groups-thead-row"></tr>
+              </thead>
+              <tbody id="audit-groups-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SECTION D: EXPLANATORY NOTES -->
+        <section class="panel-card" id="val-section-notes">
+          <div class="table-head-bar">
+            <div>
+              <h2 class="panel-title">Notas metodológicas</h2>
+            </div>
+            <div class="segmented" role="tablist" aria-label="Escopo das notas">
+              <button type="button" class="seg-btn is-active" data-note-scope="">Todas</button>
+              <button type="button" class="seg-btn" data-note-scope="global">Global</button>
+              <button type="button" class="seg-btn" data-note-scope="metric">Métricas</button>
+              <button type="button" class="seg-btn" data-note-scope="entity">Seguradoras</button>
+              <button type="button" class="seg-btn" data-note-scope="lob">Ramos</button>
+            </div>
+          </div>
+          <div class="notes-grid" id="explanatory-notes-grid"></div>
+        </section>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- SEGMENTOS PREVIDÊNCIA E RESSEGURO (segments.js)                     -->
+    <!-- =================================================================== -->
+    <main id="segment-workspace" class="workspace-shell segment-workspace" hidden></main>
+
+    <!-- =================================================================== -->
+    <!-- DRAWER LATERAL: INSPECAO RAPIDA DE ENTIDADE                         -->
+    <!-- =================================================================== -->
+    <div id="entity-drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="entity-drawer"
+      class="entity-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-entity-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="eyebrow" id="drawer-eyebrow">Ficha</span>
+          <h2 class="drawer-title" id="drawer-entity-title">Seguradora</h2>
+          <p class="drawer-subtitle" id="drawer-entity-subtitle"></p>
+        </div>
+        <div class="drawer-header-actions">
+          <button type="button" id="btn-drawer-compare" class="btn-secondary btn-sm">
+            Comparar com #1
+          </button>
+          <button type="button" id="btn-drawer-open-tab" class="btn-primary btn-sm">
+            Abrir em Entity Analytics
+          </button>
+          <button type="button" id="btn-drawer-close" class="drawer-close-btn" aria-label="Fechar painel">
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer-body" id="drawer-body-content"></div>
+    </aside>
+
+    <script src="static/static-api.js?v=2026-12-06a" defer></script>
+    <script src="static/app.js?v=2026-12-06a" defer></script>
+    <script src="static/report.js?v=2026-12-06a" defer></script>
+    <script src="static/controls.js?v=2026-12-06a" defer></script>
+    <script src="static/validations.js?v=2026-12-06a" defer></script>
+    <script src="static/segments.js?v=2026-12-06a" defer></script>
+  </body>
+</html>
