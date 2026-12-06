@@ -151,6 +151,8 @@ def _pension_parts(con: duckdb.DuckDBPyConnection) -> list[str]:
             "CASE WHEN UPPER(TRIM(tipoplano)) IN ('VGBL', 'VRGP', 'VAGP') THEN 'VGBL' "
             "WHEN UPPER(TRIM(tipoplano)) IN ('PGBL', 'PRGP', 'PAGP') THEN 'PGBL' ELSE 'TRAD' END"
         )
+        # tipotransf: R = receptora (portabilidade aceita, entrada), D = doadora/cedente
+        # (portabilidade cedida, saída). Conferido contra as DFs de dez/2025 (Nota Explicativa 10).
         parts.append(
             row(
                 "ses_transferenciasexternas",

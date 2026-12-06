@@ -5,16 +5,16 @@ O mercado de seguros de danos e pessoas emitiu {{premio_emitido}} em prêmios no
 O que os dados públicos da SUSEP mostram nesta competência:
 
 1. Crescimento
-Prêmio emitido de {{premio_emitido}} ({{variacao_premio}} em 12 meses). {{destaque_crescimento}}
+Prêmio emitido de {{premio_emitido}} ({{variacao_premio}} vs. {{ano_anterior}}). {{destaque_crescimento}}
 
 2. Subscrição
-Índice combinado bruto de {{ic_bruto}} ({{ic_bruto_delta}} em 12 meses) e margem de contribuição de {{margem_bruta}} ({{margem_bruta_pct}} do prêmio ganho). {{destaque_margem}}
+Índice combinado bruto de {{ic_bruto}} ({{ic_bruto_delta}} vs. {{ano_anterior}}) e margem de contribuição de {{margem_bruta}} ({{margem_bruta_pct}} do prêmio ganho). {{destaque_margem}}
 
 3. Resseguro
 O mercado cedeu {{premio_cedido}} em resseguro e reteve {{retencao}} do prêmio emitido. O efeito líquido do resseguro sobre a margem foi de {{impacto_resseguro}}, levando o índice combinado retido para {{ic_retido}}.
 
 4. Resultado das companhias
-O lucro líquido somado foi de {{lucro_liquido}} ({{variacao_lucro}} em 12 meses), com ROI anualizado de {{roi}} sobre o patrimônio líquido médio. O resultado financeiro e patrimonial respondeu por {{resultado_financeiro}}.
+O lucro líquido somado foi de {{lucro_liquido}} ({{variacao_lucro}} vs. {{ano_anterior}}), com ROE anualizado de {{roi}} sobre o patrimônio líquido médio. O resultado financeiro e patrimonial respondeu por {{resultado_financeiro}}.
 
 5. Sinal do mês
 {{destaque_tendencia}}

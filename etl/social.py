@@ -362,7 +362,9 @@ def build_placeholders(snap: Snapshot) -> dict[str, str]:
         "destaque_tendencia": dt,
         "leitura_do_autor": AUTHOR_SLOT,
         "nota_auditoria": audit_note,
-        "link_painel": _panel_link(str(snap.period.get("period_id") or "")),
+        "link_painel": _panel_link(
+            str(snap.period.get("period") or snap.period.get("period_id") or "")
+        ),
     }
 
 
@@ -551,7 +553,7 @@ def svg_trend(trend: list[dict[str, Any]], width: int, height: int) -> str:
         x, y = pts[i].split(",")
         parts.append(f'<circle cx="{x}" cy="{y}" r="7" fill="{GOLD_L}"/>')
         anchor = "start" if i == 0 else "end"
-        parts.append(f'<text x="{x}" y="{float(y) - 18:.1f}" class="wval" '
+        parts.append(f'<text x="{x}" y="{float(y) - 22:.1f}" class="wval" '
                      f'text-anchor="{anchor}">{fmt_pct(comb[i])}</text>')
     parts.append("</svg>")
     return "".join(parts)
@@ -582,7 +584,8 @@ h1 em {{ color: {GOLD_L}; font-style: italic; }}
 svg .lbl {{ font: 600 28px 'Segoe UI', Arial, sans-serif; fill: {INK}; }}
 svg .sub {{ font: 22px 'Segoe UI', Arial, sans-serif; fill: {MUTED}; }}
 svg .val {{ font: 600 27px 'JetBrains Mono', Consolas, monospace; fill: {INK}; }}
-svg .wval {{ font: 600 25px 'JetBrains Mono', Consolas, monospace; fill: {INK}; }}
+svg .wval {{ font: 600 25px 'JetBrains Mono', Consolas, monospace; fill: {INK};
+  paint-order: stroke; stroke: #08070B; stroke-width: 6px; stroke-linejoin: round; }}
 svg .wlbl {{ font: 22px 'Segoe UI', Arial, sans-serif; fill: {MUTED}; }}
 svg .hlbl {{ font: 21px 'Segoe UI', Arial, sans-serif; fill: {INK}; }}
 svg .hval {{ font: 600 21px 'JetBrains Mono', Consolas, monospace; fill: {INK}; }}
@@ -608,11 +611,12 @@ svg .ref {{ font: 600 22px 'Segoe UI', Arial, sans-serif; fill: {GOLD_L}; }}
 .rtable {{ width: 100%; border-collapse: collapse; margin-top: 44px; font-size: 25px; }}
 .rtable th {{ text-align: left; font-size: 19px; letter-spacing: 1px; text-transform: uppercase;
   color: {MUTED}; font-weight: 600; padding: 0 10px 16px; border-bottom: 1px solid {BORDER}; }}
-.rtable.dense {{ font-size: 15px; margin-top: 30px; table-layout: auto; }}
-.rtable.dense th {{ font-size: 10px; letter-spacing: 0; padding: 0 3px 12px; vertical-align: bottom;
-  hyphens: none; overflow-wrap: normal; }}
-.rtable.dense td {{ padding: 11px 3px; }}
-.rtable.dense .num {{ font-size: 14px; white-space: nowrap; }}
+.slide.slide-dense {{ padding: 76px 46px 64px; }}
+.rtable.dense {{ font-size: 16px; margin-top: 28px; table-layout: auto; }}
+.rtable.dense th {{ font-size: 11px; letter-spacing: 0; padding: 0 3.5px 14px; vertical-align: bottom;
+  line-height: 1.25; hyphens: none; overflow-wrap: normal; }}
+.rtable.dense td {{ padding: 14px 3.5px; line-height: 1.25; }}
+.rtable.dense .num {{ font-size: 14.5px; white-space: nowrap; }}
 .rtable td {{ padding: 17px 10px; border-bottom: 1px solid {BORDER}; color: {INK}; }}
 .rtable .r {{ text-align: right; }}
 .rtable .num {{ font-family: 'JetBrains Mono', Consolas, monospace; font-size: 24px; }}
@@ -620,8 +624,11 @@ svg .ref {{ font: 600 22px 'Segoe UI', Arial, sans-serif; fill: {GOLD_L}; }}
 """
 
 
-def _page(kicker: str, title: str, body: str, foot_left: str, foot_right: str) -> str:
-    return (f'<section class="slide"><div class="kicker">{kicker}</div><h1>{title}</h1>'
+def _page(
+    kicker: str, title: str, body: str, foot_left: str, foot_right: str, dense: bool = False
+) -> str:
+    cls = "slide slide-dense" if dense else "slide"
+    return (f'<section class="{cls}"><div class="kicker">{kicker}</div><h1>{title}</h1>'
             f'{body}<div class="foot"><span>{foot_left}</span><span>{foot_right}</span></div>'
             "</section>")
 
@@ -819,6 +826,10 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
         label = dict(SUMMARY_SECTIONS)[key]
         return f"Summary {numbers[key]:02d} &middot; {_esc(label)} &middot; {_esc(comp)}"
 
+    month = str(snap.period.get("period") or snap.period.get("period_id") or "")[-2:] or "12"
+    vs_lbl = "em 12 meses" if month == "12" else f"vs. {words['ano_anterior']}"
+    ind_title = "Os números <em>do ano</em>" if month == "12" else "Os números <em>do acumulado</em>"
+
     # Capa
     bullets = []
     if "top_growth" in d:
@@ -828,7 +839,7 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
     bullets.append(f"Índice combinado bruto de <b>{fmt_pct(k.get('gross_combined_ratio_pct'))}</b> "
                    f"e retido de <b>{fmt_pct(k.get('net_combined_ratio_pct'))}</b>")
     bullets.append(f"Lucro líquido de <b>{fmt_brl(k.get('dre_net_income'))}</b> "
-                   f"({fmt_signed_pct(d.get('net_income_yoy_pct'))} em 12 meses)")
+                   f"({fmt_signed_pct(d.get('net_income_yoy_pct'))} {vs_lbl})")
     cover_body = (f'<p class="lede">{_esc(words["periodo_extenso"])}. {SCOPE_TEXT}.</p>'
                   f'<p class="author">por {_esc("Gabriel Cardoso Saviolli")}</p>'
                   '<div class="list" style="margin-top:48px">' + "".join(f"<p>{b}</p>" for b in bullets)
@@ -866,7 +877,9 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
         body = ('<p class="lede">Maiores grupos econômicos por prêmio emitido bruto. '
                 'Valores em R$ bilhões.</p>'
                 + _table(RANKING_HEADERS, rows, num_from=2, dense=True))
-        slides.append(("01_ranking", _page(kick("ranking"), "Os maiores <em>grupos</em>", body, src, sig)))
+        slides.append(
+            ("01_ranking", _page(kick("ranking"), "Os maiores <em>grupos</em>", body, src, sig, dense=True))
+        )
 
     # 02 Indicadores
     tiles = "".join(
@@ -874,19 +887,19 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
         f'<div class="d">{dd}</div></div>'
         for t, n, dd, c in [
             ("Prêmio emitido", fmt_brl(k.get("gross_issued_premium")),
-             f"{fmt_signed_pct(d.get('premium_yoy_pct'))} em 12 meses", ""),
+             f"{fmt_signed_pct(d.get('premium_yoy_pct'))} {vs_lbl}", ""),
             ("Índice combinado bruto", fmt_pct(k.get("gross_combined_ratio_pct")),
-             f"{fmt_pp(d.get('combined_gross_delta_pp'))} em 12 meses", ""),
+             f"{fmt_pp(d.get('combined_gross_delta_pp'))} {vs_lbl}", ""),
             ("Sinistralidade bruta", fmt_pct(bridge.get("gross_loss_ratio_pct")), "sinistros sobre prêmio ganho", ""),
             ("Custos de aquisição brutos", fmt_pct(bridge.get("gross_commercial_ratio_pct")),
              f"retidos: {fmt_pct(bridge.get('net_commercial_expense_ratio_pct'))}", ""),
             ("Lucro líquido", fmt_brl(k.get("dre_net_income")),
-             f"{fmt_signed_pct(d.get('net_income_yoy_pct'))} em 12 meses", " gold"),
+             f"{fmt_signed_pct(d.get('net_income_yoy_pct'))} {vs_lbl}", " gold"),
             ("ROE anualizado", fmt_pct(k.get("roi_annualized_pct")),
-             f"{fmt_pp(d.get('roi_delta_pp'))} em 12 meses", " gold"),
+             f"{fmt_pp(d.get('roi_delta_pp'))} {vs_lbl}", " gold"),
         ]
     )
-    slides.append(("02_indicadores", _page(kick("indicadores"), "Os números <em>do mês</em>",
+    slides.append(("02_indicadores", _page(kick("indicadores"), ind_title,
                                            f'<div class="tiles">{tiles}</div>', src, sig)))
 
     # 03 Tendência mensal
@@ -931,7 +944,9 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
     ] for r in big]
     body = ('<p class="lede">Os maiores macro-ramos, base bruta. Valores em R$ bilhões.</p>'
             + _table(MACRO_HEADERS, rows, dense=True))
-    slides.append(("05_margem_por_ramo", _page(kick("ramos"), "Quem ganha na <em>subscrição</em>", body, src, sig)))
+    slides.append(
+        ("05_margem_por_ramo", _page(kick("ramos"), "Quem ganha na <em>subscrição</em>", body, src, sig, dense=True))
+    )
 
     # 06 Resseguro: bruto, efeito e retido, com custos de aquisição nas duas bases
     def money(v: Any) -> str:

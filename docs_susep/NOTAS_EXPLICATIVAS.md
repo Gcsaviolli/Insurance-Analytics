@@ -190,7 +190,7 @@ O painel ganhou tres botoes no topo: Seguros, Previdencia e Resseguro. Seguros e
 - Captacao liquida = contribuicoes menos resgates menos beneficios. A portabilidade fica fora, porque so muda o dinheiro de companhia.
 - Provisoes: so PGBL e VGBL (`ses_pgbl_fundos`, `ses_vgbl_fundos`). O tradicional nao tem tabela equivalente e `ses_prov_segprev` nao foi usado para nao contar duas vezes.
 - Participantes e beneficiarios: estoque de `ses_quantprev_part` e `ses_quantprev_benef`. Uma pessoa com dois planos conta duas vezes.
-- Portabilidade: `ses_transferenciasexternas` traz `tipotransf` D e R. A documentacao do SES diz so "aceita ou cedida" e nao foi possivel confirmar qual letra e qual. O painel mostra os dois volumes com as letras originais e o card usa a media dos dois. Ponto nao verificado.
+- Portabilidade: `ses_transferenciasexternas` traz `tipotransf` D e R. **R = entidade receptora (portabilidade aceita, entrada)** e **D = entidade doadora ou cedente (portabilidade cedida, saida)**. A portabilidade liquida da companhia e R menos D. Confirmado em 05/12/2026 contra as DFs individuais de dez/2025 do repositorio da SUSEP, ate o R$ mil (ver Nota 10). O painel mostra as duas pontas (aceita e cedida) e a liquida.
 
 **Resseguro.**
 - Premio cedido, recuperacoes, comissao e corretagem por cessionaria e grupo de ramos: `ses_cessoes_recebidas`, com resseguro (quadro 51) e retrocessao (51R) separados. A corretagem vem zero em todos os meses do SES.
@@ -203,3 +203,24 @@ O painel ganhou tres botoes no topo: Seguros, Previdencia e Resseguro. Seguros e
 ## 9. Nota 2026-12: Indicadores com Valores Extremos (05/12/2026)
 
 Alguns indicadores por companhia ficam fora da faixa usual do mercado, como ROE acima de 80%, sinistralidade negativa ou indice combinado acima de 200%. Os valores sao os informados pelas companhias a SUSEP (FIP) e nao foram ajustados. Em geral vem de base pequena (companhias novas, em run-off ou de nicho, como credito e garantia), de reversao de provisoes de sinistros ou de patrimonio liquido baixo em relacao ao lucro. Comparacoes entre companhias devem considerar o porte de cada uma. O projeto nao comenta casos individuais.
+
+
+## 10. Nota 2026-12: Sentido de `tipotransf` na Portabilidade (05/12/2026)
+
+**Pergunta.** A documentacao do SES descreve `tipotransf` de `ses_transferenciasexternas` apenas como "aceita ou cedida", sem dizer qual letra e qual.
+
+**Resposta.** `R` = entidade receptora (portabilidade aceita, entrada de recursos). `D` = entidade doadora ou cedente (portabilidade cedida, saida de recursos). Portabilidade liquida = R menos D.
+
+**Prova (acumulado de 2025, SES contra a DF individual de dez/2025 publicada no repositorio da SUSEP, `https://www2.susep.gov.br/download/comoc/<codigo>-DO-202512.pdf`):**
+
+| Codigo | Companhia | SES R (R$ bi) | SES D (R$ bi) | SES R menos D (R$ mil) | DF (R$ mil) |
+|---|---|---:|---:|---:|---:|
+| 04031 | XP Vida e Previdencia | 22,90 | 5,89 | +17.010.045 | Portabilidades liquidas +17.010.045 (p. 2). Relatorio da administracao: portabilidades aceitas de R$ 22,9 bi (p. 1) |
+| 02682 | BTG Pactual Vida e Previdencia | 9,38 | 1,54 | +7.838.135 | Portabilidades +7.838.135 (p. 1) |
+| 04707 | Brasilprev | 3,01 | 13,04 | -10.034.148 | (-) Portabilidades liquidas (10.034.148) (p. 4) |
+
+Bradesco Vida e Previdencia (`06866`) e Icatu (`05142`) tambem tem o sinal coerente (D saida, R entrada). Tres companhias batem ate o R$ mil, entao a hipotese contraria esta descartada.
+
+**Dados.** No bronze ha 2 linhas com `r` minusculo (ja tratadas por `UPPER(TRIM(...))`) e 1 linha historica com `P` (R$ 5,28 mi), que fica fora das duas pontas.
+
+**O que muda no painel.** Nenhum numero muda, porque `etl/segments.py` e `dashboard/segments.py` ja calculavam `portability_net = R - D`. Sai o aviso de ponto nao verificado e as tabelas de Previdencia passam a mostrar as duas pontas (aceita e cedida) ao lado da liquida.

@@ -3682,7 +3682,30 @@
         if (searchInput) searchInput.value = '';
         const rSearch = document.getElementById('ramo-table-search');
         if (rSearch) rSearch.value = '';
-        populateRamoDropdown();
+        // Janela e base também voltam ao padrão (acumulado no ano, bruto)
+        state.window = 'ytd';
+        state.basis = 'gross';
+        state.compareCoenti = '';
+        try {
+          sessionStorage.setItem('ia_window', 'ytd');
+        } catch (e) {
+          /* sem sessionStorage */
+        }
+        document.querySelectorAll('[data-basis]').forEach((b) => {
+          const active = b.getAttribute('data-basis') === 'gross';
+          b.classList.toggle('is-active', active);
+          if (b.hasAttribute('aria-selected')) b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        syncWindowControls();
+        populateMetaControls();
+        if (yearSel) yearSel.value = state.period || String(latestFull);
+        // Em Mercado Geral, Previdência e Resseguro a página do segmento é refeita na hora
+        const segNow = document.body.getAttribute('data-segment');
+        if (segNow && segNow !== 'insurance' && window.IASegments) {
+          state.overviewStale = true;
+          await (window.IASegments.reset ? window.IASegments.reset() : window.IASegments.refresh());
+          return;
+        }
         await refreshOverview();
       });
     }

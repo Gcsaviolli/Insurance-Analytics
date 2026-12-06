@@ -90,6 +90,8 @@
   // Janela escolhida no topo (Mês, Acumulado no ano, Últimos 12 meses)
   const winBadge = () => (IA() && IA().windowLabel ? IA().windowLabel() : L('Acumulado no ano', 'Year to date'));
   const monthLbl = (anomes) => IA().fmtAnomes(anomes);
+  // Frase curta da janela para subtítulos: "no mês", "no ano", "nos últimos 12 meses"
+  const winFlow = () => ({ month: L('no mês', 'in the month'), '12m': L('nos últimos 12 meses', 'in the last 12 months') }[IA().state.window] || L('no ano', 'year to date'));
   const productLbl = (p) => ({ VGBL: 'VGBL', PGBL: 'PGBL', TRAD: L('Tradicional', 'Traditional') }[p] || p);
   const periodLbl = () => {
     const d = seg.data;
@@ -772,24 +774,24 @@
   function pensionBridgeGroups(b) {
     const base = num(b.contributions, 0) || 0;
     const shareOf = (v) => (base ? `${pct((Math.abs(num(v, 0)) / base) * 100)} ${L('das contribuições', 'of contributions')}` : '');
-    const flows = pensionBridgeSteps(b).map(([lbl, v], i) => [`F${i + 1}`, lbl, v, i === 0 ? L('somadas no ano', 'year to date') : shareOf(v), i === 5 ? 'is-final-net' : '']);
+    const flows = pensionBridgeSteps(b).map(([lbl, v], i) => [`F${i + 1}`, lbl, v, i === 0 ? `${L('somadas', 'summed')} ${winFlow()}` : shareOf(v), i === 5 ? 'is-final-net' : '']);
     const dec = String(b.dec_anomes || '');
     const stock = [
-      ['P1', `PMBAC ${L('em', 'at')} ${monthLbl(dec)}`, b.reserves_open, L('saldo de dezembro', 'December balance'), ''],
-      ['P2', L('Captação com portabilidade', 'Net inflow with portability'), b.net_flow_with_portability, L('fluxos do ano', 'flows of the year'), ''],
+      ['P1', `PMBAC ${L('em', 'at')} ${monthLbl(dec)}`, b.reserves_open, L('saldo antes da janela escolhida', 'balance before the chosen window'), ''],
+      ['P2', L('Captação com portabilidade', 'Net inflow with portability'), b.net_flow_with_portability, `${L('fluxos', 'flows')} ${winFlow()}`, ''],
       ['P3', L('Rendimento, tradicional e outros', 'Returns, traditional and other'), b.reserves_other_change, L('diferença que fecha o saldo', 'difference that closes the balance'), ''],
-      ['P4', `PMBAC ${L('no mês', 'at month end')}`, b.reserves_close, `${L('variação no ano', 'change in the year')} ${money(b.reserves_change)}`, 'is-final-net'],
+      ['P4', `PMBAC ${L('no mês', 'at month end')}`, b.reserves_close, `${L('variação', 'change')} ${winFlow()} ${money(b.reserves_change)}`, 'is-final-net'],
     ];
     return [
-      { title: L('Fluxos dos planos no ano', 'Plan flows in the year'), tech: true, boxes: flows },
+      { title: `${L('Fluxos dos planos', 'Plan flows')} ${winFlow()}`, tech: true, boxes: flows },
       { title: L('Variação do PMBAC de VGBL e PGBL', 'Change in VGBL and PGBL PMBAC'), boxes: stock },
     ];
   }
 
   const pensionBridgeTip = tip(
     L(
-      'Contribuições menos resgates e benefícios pagos é a captação líquida. A portabilidade é o valor recebido de outras companhias (código R) menos o cedido (código D), pela documentação da SUSEP (aceita ou cedida). No mercado as duas pontas quase se anulam. O PMBAC parte do saldo de dezembro do ano anterior. A diferença que fecha o saldo junta rendimento das aplicações, o tradicional (sem PMBAC por produto na base SES) e ajustes.',
-      'Contributions minus surrenders and benefits paid is the net inflow. Portability is the amount received from other companies (code R) minus the amount transferred (code D), per SUSEP documentation (accepted or transferred). For the whole market both sides nearly cancel out. PMBAC starts from the prior December balance. The closing difference gathers investment returns, traditional plans (no PMBAC by product in the SES base) and adjustments.'
+      'Contribuições menos resgates e benefícios pagos é a captação líquida. A portabilidade líquida é a aceita de outras companhias (código R, receptora) menos a cedida a outras companhias (código D, doadora), conferida até o R$ mil com as demonstrações de dez/2025 (Nota Explicativa 10). No mercado as duas pontas quase se anulam. O PMBAC parte do saldo do mês anterior ao início da janela escolhida (dezembro do ano anterior no acumulado no ano). A diferença que fecha o saldo junta rendimento das aplicações, o tradicional (sem PMBAC por produto na base SES) e ajustes.',
+      'Contributions minus surrenders and benefits paid is the net inflow. Net portability is the amount accepted from other companies (code R, receiving entity) minus the amount transferred to other companies (code D, transferring entity), checked to the R$ thousand against the Dec/2025 financial statements (Explanatory Note 10). For the whole market both sides nearly cancel out. PMBAC starts from the balance of the month before the chosen window (prior December for year to date). The closing difference gathers investment returns, traditional plans (no PMBAC by product in the SES base) and adjustments.'
     ),
     SRC_PREV
   );
@@ -833,7 +835,7 @@
         ];
         const metric = PREV_TOP15.find((m) => m.key === seg.top15.pension) || PREV_TOP15[0];
         return `<div class="kpi-grid-8">${cards.map(kpiCard).join('')}</div>
-          ${bridgePanel('seg-wf', L('Ponte da previdência', 'Pension bridge'), L('Das contribuições à captação com portabilidade e à variação do PMBAC no ano.', 'From contributions to net inflow with portability and the change in PMBAC in the year.'), pensionBridgeGroups(k.bridge))}
+          ${bridgePanel('seg-wf', L('Ponte da previdência', 'Pension bridge'), `${L('Das contribuições à captação com portabilidade e à variação do PMBAC', 'From contributions to net inflow with portability and the change in PMBAC')} ${winFlow()}.`, pensionBridgeGroups(k.bridge))}
           <div class="charts-grid-3">
             ${panel(`Top 15 ${nounPlural()} · ${metric.label} ${L('e', 'and')} ${PREV_RATIO.label.toLowerCase()}`, '', '<div id="seg-chart-top" class="echart-box echart-tall"></div>', '', top15Buttons(PREV_TOP15, metric.key))}
             ${panel(L('Evolução mensal', 'Monthly trend'), L('Contribuições do mês e resgates / contribuições (%)', 'Monthly contributions and surrenders / contributions (%)'), '<div id="seg-chart-trend" class="echart-box echart-tall"></div>', trendRange(d.monthly_trend))}
@@ -873,6 +875,8 @@
           { key: 'surrender_rate_pct', label: L('Resgates / contribuições %', 'Surrenders / contributions %'), num: true, fmt: (r) => ratio(r.surrender_rate_pct), pill: (r) => ratioPill(r.surrender_rate_pct) },
           { key: 'benefits', label: L('Benefícios pagos', 'Benefits paid'), num: true, fmt: (r) => money(r.benefits) },
           { key: 'net_flow', label: L('Captação líquida', 'Net inflow'), num: true, fmt: (r) => money(r.net_flow), cls: (r) => signCls(r.net_flow) },
+          { key: 'portability_r', label: L('Portabilidade aceita (R)', 'Portability accepted (R)'), num: true, fmt: (r) => money(r.portability_r) },
+          { key: 'portability_d', label: L('Portabilidade cedida (D)', 'Portability transferred (D)'), num: true, fmt: (r) => money(r.portability_d) },
           { key: 'portability_net', label: L('Portabilidade recebida menos cedida', 'Portability received minus transferred'), num: true, fmt: (r) => money(r.portability_net), cls: (r) => signCls(r.portability_net) },
           { key: 'reserves', label: 'PMBAC', num: true, fmt: (r) => ((r.reserves || 0) > 0 ? money(r.reserves) : 'N/D') },
           { key: 'reserves_pmbc', label: 'PMBC', num: true, fmt: (r) => (r.product === 'VGBL' ? money(r.reserves_pmbc) : 'N/D') },
@@ -891,7 +895,7 @@
             ${panel(L('Contribuições, resgates e captação por produto', 'Contributions, surrenders and net inflow by product'), periodLbl(), '<div id="seg-chart-a" class="echart-box echart-medium"></div>')}
             ${panel(L('Contribuições por UF', 'Contributions by state'), L('PGBL e tradicional. O SES não abre VGBL por UF.', 'PGBL and traditional. SES has no state split for VGBL.'), '<div id="seg-chart-b" class="echart-box echart-medium"></div>')}
           </div>
-          ${rankTable('prev-products', L('Produtos', 'Products'), L('Fluxos somados no ano até o mês escolhido. Provisões e participantes no fim do mês.', 'Flows summed year to date. Reserves and participants at month end.'), cols, d.by_product, { sortKey: 'contributions' })}
+          ${rankTable('prev-products', L('Produtos', 'Products'), `${L('Fluxos somados', 'Flows summed')} ${winFlow()}. ${L('Provisões e participantes no fim do mês. Portabilidade: R aceita, D cedida.', 'Reserves and participants at month end. Portability: R accepted, D transferred.')}`, cols, d.by_product, { sortKey: 'contributions' })}
           ${rankTable('prev-uf', L('Contribuições por UF', 'Contributions by state'), L('PGBL e tradicional', 'PGBL and traditional'), ufCols, d.by_uf, { sortKey: 'contributions', limit: 15 })}`;
       },
       charts() {
@@ -941,6 +945,8 @@
           { key: 'surrender_rate_pct', label: L('Resgates / contribuições %', 'Surrenders / contributions %'), num: true, fmt: (r) => ratio(r.surrender_rate_pct), pill: (r) => ratioPill(r.surrender_rate_pct) },
           { key: 'benefits', label: L('Benefícios pagos', 'Benefits paid'), num: true, fmt: (r) => money(r.benefits) },
           { key: 'net_flow', label: L('Captação líquida', 'Net inflow'), num: true, fmt: (r) => money(r.net_flow), cls: (r) => signCls(r.net_flow) },
+          { key: 'portability_r', label: L('Portabilidade aceita (R)', 'Portability accepted (R)'), num: true, fmt: (r) => money(r.portability_r) },
+          { key: 'portability_d', label: L('Portabilidade cedida (D)', 'Portability transferred (D)'), num: true, fmt: (r) => money(r.portability_d) },
           { key: 'portability_net', label: L('Portabilidade recebida menos cedida', 'Portability received minus transferred'), num: true, fmt: (r) => money(r.portability_net), cls: (r) => signCls(r.portability_net) },
           { key: 'reserves', label: 'PMBAC', num: true, fmt: (r) => ((r.reserves || 0) > 0 ? money(r.reserves) : 'N/D') },
           { key: 'participants', label: L('Participantes', 'Participants'), num: true, fmt: (r) => int(r.participants) },
@@ -987,7 +993,7 @@
           [L('Resgates: soma dos produtos', 'Surrenders: sum of products'), sum(d.by_product, 'surrenders'), k.surrenders],
           [L('PMBAC: soma dos produtos', 'PMBAC: sum of products'), sum(d.by_product, 'reserves'), k.reserves],
           [L('Captação líquida: contribuições menos resgates e benefícios', 'Net inflow: contributions minus surrenders and benefits'), (k.contributions || 0) - (k.surrenders || 0) - (k.benefits || 0), k.net_flow],
-          [L('PMBAC: saldo de dezembro mais a variação do ano', 'PMBAC: December balance plus the change of the year'), (k.bridge.reserves_open || 0) + (k.bridge.reserves_change || 0), k.bridge.reserves_close],
+          [L('PMBAC: saldo antes da janela mais a variação na janela', 'PMBAC: balance before the window plus the change in the window'), (k.bridge.reserves_open || 0) + (k.bridge.reserves_change || 0), k.bridge.reserves_close],
         ];
         return validationsHtml(d.susep_reconciliation, checks, L('Sem valores de referência da SUSEP para esta competência. Hoje há referência para dez/2025 e set/2026.', 'No SUSEP reference values for this period. References exist for Dec/2025 and Sep/2026.')) + dfSectionHtml('prev-dfs');
       },
@@ -1093,7 +1099,7 @@
     return {
       title: L('Cessões das seguradoras aos resseguradores', 'Cessions from insurers to reinsurers'),
       tech: true,
-      boxes: cessionSteps(c).map(([lbl, v], i) => [`C${i + 1}`, lbl, v, i === 0 ? L('somado no ano', 'year to date') : shareOf(v), i === 3 ? 'is-final-net' : '']),
+      boxes: cessionSteps(c).map(([lbl, v], i) => [`C${i + 1}`, lbl, v, i === 0 ? `${L('somado', 'summed')} ${winFlow()}` : shareOf(v), i === 3 ? 'is-final-net' : '']),
     };
   }
 
@@ -1124,7 +1130,7 @@
             tip: tip(L('Sinistros recuperados dos resseguradores dividido pelo prêmio cedido.', 'Claims recovered from reinsurers divided by ceded premium.'), SRC_CESS) },
           { label: L('Comissão de resseguro', 'Reinsurance commission'), val: money(k.commission),
             sub: `<span>${pct(k.commission_rate_pct)} ${L('do prêmio cedido', 'of ceded premium')}</span>`,
-            tip: tip(L('Comissão recebida pelas cedentes, somada no ano.', 'Commission received by cedants, year to date.'), SRC_CESS) },
+            tip: tip(L('Comissão recebida pelas cedentes, somada no período escolhido.', 'Commission received by cedants, summed over the chosen period.'), SRC_CESS) },
           { label: L('Participação dos locais', 'Local reinsurers share'), val: pct(k.local_share_pct),
             sub: `<span>${int(lo.reinsurers_count)} ${L('resseguradores locais', 'local reinsurers')}</span>`,
             tip: tip(L('Parte do prêmio cedido que foi para resseguradores locais.', 'Share of ceded premium placed with local reinsurers.'), SRC_CESS) },
@@ -2087,7 +2093,17 @@
     switchSegment(next, { tab });
   });
 
-  window.IASegments = { switchSegment, state: seg, refresh };
+  window.IASegments = {
+    switchSegment,
+    state: seg,
+    refresh,
+    // Botão Limpar: listas abertas e o mapa voltam ao padrão, e a página é refeita
+    reset() {
+      seg.showAll = {};
+      mkt.region = 'mercado';
+      return refresh();
+    },
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

@@ -12,6 +12,7 @@
   function IA() {
     return window.IA;
   }
+  const L = (pt, en) => (window.IALang === 'en' ? en : pt);
 
   // ---------------------------------------------------------------------------
   // 1. Head-to-head comparison
@@ -33,7 +34,7 @@
         return `<option value="${ia.escapeHtml(e.coenti)}" ${s}>${ia.escapeHtml(`#${e.rank} · ${ia.cleanText(e.entity_name)} (${e.coenti})`)}</option>`;
       })
       .join('');
-    sel.innerHTML = `<option value="">Nenhuma (visão individual)</option>${opts}`;
+    sel.innerHTML = `<option value="">${L('Nenhuma (visão individual)', 'None (single view)')}</option>${opts}`;
     if (cur && !entities().some((e) => String(e.coenti) === String(cur))) ia.state.compareCoenti = '';
   }
 
@@ -50,12 +51,9 @@
     }
   }
 
+  // Regra de 05/12/2026: nomes nunca são resumidos. O cabeçalho quebra a linha.
   function shortName(n) {
-    const s = IA().cleanText(n || '');
-    return s
-      .replace(/\s+(COMPANHIA|CIA\.?)\s+(DE\s+)?SEGUROS.*$/i, '')
-      .replace(/\s+S\.?\s?A\.?$/i, '')
-      .slice(0, 34);
+    return IA().cleanText(n || '');
   }
 
   function renderHeadToHead(d) {
@@ -73,7 +71,13 @@
     const title = document.getElementById('entity-h2h-title');
     const sub = document.getElementById('entity-h2h-sub');
     if (title) title.textContent = `${nameA} x ${nameB}`;
-    if (sub) sub.textContent = `${a.period_label || ''} · base ${a.basis === 'net' ? 'net resseguro' : 'bruta'} · em verde, quem leva vantagem em cada linha`;
+    if (sub) {
+      const win = ia.windowLabel ? ia.windowLabel() : '';
+      sub.textContent = L(
+        `${a.period_label || ''} · ${win} · base ${a.basis === 'net' ? 'retida' : 'bruta'} · em verde, quem leva vantagem em cada linha`,
+        `${a.period_label || ''} · ${win} · ${a.basis === 'net' ? 'net' : 'gross'} basis · in green, who leads on each row`
+      );
+    }
 
     const g = (o, path) => path.split('.').reduce((x, k) => (x == null ? null : x[k]), o);
     // [label, path, kind, better]: better = 'high' | 'low' | '' (no judgement)
@@ -105,10 +109,10 @@
     const table = document.getElementById('entity-h2h-table');
     if (!table) return;
     table.innerHTML = `<thead><tr>
-        <th>Indicador</th>
+        <th>${L('Indicador', 'Indicator')}</th>
         <th class="num-col h2h-a">${ia.escapeHtml(nameA)}</th>
         <th class="num-col h2h-b">${ia.escapeHtml(nameB)}</th>
-        <th class="num-col">Diferença (2ª menos 1ª)</th>
+        <th class="num-col">${L('Diferença (2ª menos 1ª)', 'Difference (2nd minus 1st)')}</th>
       </tr></thead><tbody>${rows
         .map(([label, path, kind, better]) => {
           const va = ia.num(g(a, path));
@@ -225,7 +229,7 @@
       const sc = score(e.coenti, [e.entity_name], e.group_name);
       if (sc < 0) return;
       items.push({
-        kind: 'entity', tag: 'Seguradora', sc, order: 0, k,
+        kind: 'entity', tag: L('Seguradora', 'Insurer'), sc, order: 0, k,
         label: ia.cleanText(e.entity_name),
         meta: `#${e.rank} · ${e.coenti} · ${ia.fmtCurrencyCompact(e.issued_premium)}`,
         row: e,
@@ -235,9 +239,9 @@
       const sc = score(g.group_id, [g.group_name]);
       if (sc < 0) return;
       items.push({
-        kind: 'group', tag: 'Grupo', sc, order: 1, k,
+        kind: 'group', tag: L('Grupo', 'Group'), sc, order: 1, k,
         label: ia.cleanText(g.group_name),
-        meta: `#${g.rank} · ${ia.fmtInt(g.entity_count)} ${g.entity_count === 1 ? 'companhia' : 'companhias'}`,
+        meta: `#${g.rank} · ${ia.fmtInt(g.entity_count)} ${g.entity_count === 1 ? L('companhia', 'company') : L('companhias', 'companies')}`,
         row: g,
       });
     });
@@ -261,7 +265,7 @@
     sugItems = sugShowAll ? all : all.slice(0, SUG_LIMIT);
     sugIndex = -1;
     if (!all.length) {
-      box.innerHTML = '<div class="sug-empty">Nada encontrado nesta competência.</div>';
+      box.innerHTML = `<div class="sug-empty">${L('Nada encontrado nesta competência.', 'Nothing found for this period.')}</div>`;
       box.hidden = false;
       return;
     }
@@ -273,10 +277,10 @@
           <span class="sug-meta">${ia.escapeHtml(it.meta)}</span></button>`)
       .join('');
     const more = all.length > sugItems.length
-      ? `<button type="button" class="sug-more" data-sug-more="1">Mostrar todas (${ia.fmtInt(all.length)})</button>`
+      ? `<button type="button" class="sug-more" data-sug-more="1">${L('Mostrar todas', 'Show all')} (${ia.fmtInt(all.length)})</button>`
       : '';
     box.innerHTML = `<div class="sug-list">${rows}</div>
-      <div class="sug-foot"><span>${ia.fmtInt(sugItems.length)} de ${ia.fmtInt(all.length)}</span>${more}</div>`;
+      <div class="sug-foot"><span>${ia.fmtInt(sugItems.length)} ${L('de', 'of')} ${ia.fmtInt(all.length)}</span>${more}</div>`;
     box.hidden = false;
   }
 
@@ -337,7 +341,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const input = document.getElementById('filter-search');
     if (!input) return;
-    input.setAttribute('placeholder', 'Seguradora, grupo ou código SUSEP');
+    input.setAttribute('placeholder', L('Seguradora, grupo ou código SUSEP', 'Insurer, group or SUSEP code'));
     const openFull = () => {
       sugFull = true;
       renderSuggestions();
@@ -401,18 +405,16 @@
   const lbl = (pid) => `${MONTHS[Number(pid.slice(5, 7)) - 1]}/${pid.slice(0, 4)}`;
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   document.addEventListener('DOMContentLoaded', () => {
-    // Validations stays in the full version only. Summary becomes tab 04 here.
     document.body.classList.add('is-public');
-    const summaryIdx = document.querySelector('[data-tab="report"] .tab-index');
-    if (summaryIdx) summaryIdx.textContent = '04';
+    const en = window.IALang === 'en';
     const strip = document.createElement('div');
     strip.className = 'public-strip';
     const periods = (cfg.periods || []).map(lbl).join(', ');
     const repo = /^https:\/\//.test(cfg.repo_url || '')
-      ? ` · <a href="${esc(cfg.repo_url)}" target="_blank" rel="noopener">código no GitHub</a>`
+      ? ` · <a href="${esc(cfg.repo_url)}" target="_blank" rel="noopener">${en ? 'code on GitHub' : 'código no GitHub'}</a>`
       : '';
-    strip.innerHTML = `Dados abertos da SUSEP${repo}`;
-    strip.title = `Competências disponíveis: ${periods}`;
+    strip.innerHTML = `${en ? 'SUSEP open data' : 'Dados abertos da SUSEP'}${repo}`;
+    strip.title = `${en ? 'Periods available' : 'Competências disponíveis'}: ${periods}`;
     const bar = document.querySelector('.command-bar') || document.body.firstElementChild;
     if (bar && bar.parentNode) bar.parentNode.insertBefore(strip, bar.nextSibling);
     else document.body.prepend(strip);

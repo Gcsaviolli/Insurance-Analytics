@@ -56,6 +56,14 @@
     "source": "docs_susep/NOTAS_EXPLICATIVAS.md#9"
   },
   {
+    "id": "global_pension_portability_tipotransf",
+    "title": "Portabilidade em Previdencia: sentido de tipotransf R (aceita) e D (cedida)",
+    "scope": "global",
+    "target": null,
+    "body": "Na tabela ses_transferenciasexternas do SES, tipotransf igual a R identifica a entidade receptora (portabilidade aceita, entrada de recursos) e D identifica a entidade doadora ou cedente (portabilidade cedida, saida de recursos). A portabilidade liquida equivale a R menos D. A regra foi comprovada ate o R$ mil contra as DFs individuais de dez/2025 publicadas no repositorio da SUSEP (XP Vida e Previdencia +R$ 17.010.045 mil, BTG Pactual +R$ 7.838.135 mil e Brasilprev -R$ 10.034.148 mil).",
+    "source": "docs_susep/NOTAS_EXPLICATIVAS.md#10"
+  },
+  {
     "id": "metric_issued_premium",
     "title": "Premio Emitido Bruto (gross_issued_premium) vs Premio Retido (retained_issued_premium)",
     "scope": "metric",

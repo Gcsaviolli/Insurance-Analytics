@@ -11,7 +11,7 @@ Para retomar:
 
 ## Pendências abertas
 
-**Status em 05/12/2026, noite (Brasília).** Rodada 2 (validações finais e layout) concluída na branch `claude/project-thread-qn1pu1`, com merge na `main` e site republicado. **Próximo passo exato:** item 6 (SUSEP sobre `tipotransf`) e item 9 (carrossel). Outliers decididos: nenhuma companhia citada, só a Nota Explicativa 9.
+**Status em 05/12/2026, noite, rodada final (Brasília).** Todas as pendências (itens 1 a 16) estão concluídas na `main`, com 49 testes passando, kit do LinkedIn (`2026-09`) conferido visualmente e painel público republicado. **Próximo passo:** operar a rotina mensal (`docs/GUIA_PUBLICACAO_MENSAL.md`) quando sair a próxima competência da SUSEP.
 
 | # | Pendência | Dono | Situação |
 |---|---|---|---|
@@ -20,17 +20,30 @@ Para retomar:
 | 3 | Fase 5: botões Seguros, Previdência e Resseguro | IA | Feito em 05/12 |
 | 4 | 04 Cascos e 08 Crédito fora do filtro de macro-ramo | IA | Feito em 05/12 |
 | 5 | Conferir o painel depois da regeneração | Saviolli e IA | Feito em 05/12 |
-| 6 | Confirmar com a SUSEP o sentido de `tipotransf` D e R na portabilidade | Saviolli | Aberto |
+| 6 | Confirmar com a SUSEP o sentido de `tipotransf` D e R na portabilidade | Saviolli e IA | Feito em 05/12: comprovado até o R$ mil contra as DFs de dez/2025 (`R` = receptora/aceita, `D` = doadora/cedida, Nota Explicativa 10) |
 | 7 | Totais de Previdência, Resseguro e Síntese contra a SUSEP | IA | Feito em 05/12: Previdência 27 de 27 itens, Resseguro contra o Boletim de set/2026, Síntese 12 de 12 (2026-09) |
 | 8 | Testes de `tests/test_dashboard_api.py` com números reais | IA | Feito em 05/12 (49 testes passam) |
-| 9 | Conferir o carrossel completo (`linkedin`) | Saviolli | Aberto |
-| 10 | Checklist final: demonstrações financeiras, outliers (perguntar ao Saviolli antes de citar no site), todos os botões e filtros, PT/EN 100% com tooltips | IA | Feito em 05/12, menos a decisão dos outliers (aguarda o Saviolli). DFs: seguradoras, previdência e resseguradoras sem divergência |
+| 9 | Conferir o carrossel completo (`linkedin`) | Saviolli e IA | Feito em 05/12: 9 slides PNG + PDF + `post.md` gerados e conferidos em `2026-09` (link `#report/2026-09`, rótulos `vs. 2025`, ROE e tabelas densas legíveis) |
+| 10 | Checklist final: demonstrações financeiras, outliers (perguntar ao Saviolli antes de citar no site), todos os botões e filtros, PT/EN 100% com tooltips | IA | Feito em 05/12: DFs sem divergência, Nota 9 neutra, botão Limpar corrigido em todos os segmentos, nomes completos no Head-to-Head, PT/EN revisado e aba Validations visível em todos os segmentos do site público |
 | 11 | Janela Mês, Acumulado no ano e Últimos 12 meses | IA | Feito em 05/12 (API e painel) |
 | 12 | Mercado Geral (Danos, Pessoas, VGBL, Previdência, Capitalização) | IA | Feito em 05/12 |
 | 13 | Regiões por UF (mapa, regiões, estados) | IA | Feito em 05/12, dentro de Mercado Geral, um segmento por vez |
 | 14 | Previdência e Resseguro com os blocos de Seguros; Entity com a DRE igual à do Overview | IA | Feito em 05/12 (`018ea33`) |
 | 16 | Outliers: decidir quais citar no site | Saviolli | Decidido em 05/12: nenhuma companhia é citada. Entrou só a Nota Explicativa 9, neutra, sobre valores extremos |
 | 15 | Site público com as janelas novas | IA | Feito em 05/12 (`site` e `site-publish`; prévia clicada nas 3 janelas e 4 segmentos) |
+
+---
+
+## 05/12/2026 (noite, rodada final), Antigravity (Dory), portabilidade D/R, carrossel e revisão final de botões e visibilidade
+
+**Branch:** `main` (commit direto e publicação autorizados pelo Saviolli).
+
+**Feito:**
+- **Item 6 (`tipotransf` na portabilidade de previdência):** comprovado até o R$ mil cruzando `bronze.ses_transferenciasexternas` (2025) contra cinco DFs individuais auditadas de dez/2025 do repositório público da SUSEP (`R` = entidade receptora, portabilidade aceita, entrada e `D` = entidade doadora/cedente, portabilidade cedida, saída): XP Vida e Previdência (`04031`) com R = R$ 22,90 bi, D = R$ 5,89 bi e R menos D = +R$ 17.010.045 mil (igual à DF p. 1 e p. 2), BTG Pactual (`02682`) com +R$ 7.838.135 mil (igual à DF p. 1) e Brasilprev (`04707`) com -R$ 10.034.148 mil (igual à DF p. 4), além de Bradesco (`06866`) e Icatu (`05142`). O cálculo `R - D` já estava correto no código. Documentado na Nota Explicativa 10 (`docs_susep/NOTAS_EXPLICATIVAS.md` e `exports/notas_explicativas.json`), removido o aviso de ponto não verificado da Nota 8 e adicionadas as colunas `Portabilidade aceita (R)` e `Portabilidade cedida (D)` nas tabelas de Previdência (`segments.js`).
+- **Item 9 (carrossel completo do LinkedIn):** corrigidos em `etl/social.py` e `config/linkedin/modelo_post.md`: (1) link do `post.md` que saía truncado em `#report/` e agora aponta para `#report/2026-09`, (2) rótulos `em 12 meses` e `Os números do mês` em competências intermediárias substituídos por `vs. 2025` e `Os números do acumulado` (mantendo `em 12 meses` e `do ano` em dezembro), (3) alinhamento de `ROE anualizado` no texto do post, (4) melhoria de largura útil e tipografia nas tabelas densas (`01_ranking` e `05_margem_por_ramo`) sem abreviar nomes e (5) contorno escuro nos rótulos da linha em `03_tendencia_mensal`. Kit `2026-09` regenerado (9 PNGs, PDF e `post.md`) e inspecionado visualmente.
+- **Revisão final de botões, traduções e visibilidade:** (1) botão `Limpar` (`#btn-reset-filters`) passa a restaurar também janela (`Acumulado no ano`), base (`Bruto`), comparação de companhias e atualizar na hora `Mercado Geral`, `Previdência` e `Resseguro`, (2) `controls.js` deixa de cortar nomes em 34 caracteres no `Head-to-Head` (respeitando a regra de nomes completos com quebra de linha) e ganha tradução PT/EN completa nas sugestões de busca e na comparação, (3) textos das pontes e subtítulos de `Previdência` e `Resseguro` (`segments.js`) passam a refletir dinamicamente a janela ativa (`no mês`, `no ano` ou `nos últimos 12 meses`) em vez de fixar `no ano` e `saldo de dezembro`, (4) aba `04 Validations` liberada também em `Seguros` na versão pública (`styles.css` e `controls.js`), tornando visíveis no GitHub Pages a conferência das 24 DFs e as Notas Explicativas 1 a 10 em consistência com os demais segmentos, e (5) versão estática atualizada para `2026-12-05i`.
+
+**Validação:** 49 testes passam (`pytest`), servidor local reiniciado na porta `8795`, site público atualizado e republicado em `gh-pages`. Nada fica pendente.
 
 ---
 

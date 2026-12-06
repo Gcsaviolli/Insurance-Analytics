@@ -2391,8 +2391,8 @@ html[data-theme='light'] .tab-btn {
 }
 
 /* Head-to-head (Entity Analytics) */
-.h2h-table th.h2h-a { color: var(--violet-bright, #60a5fa); }
-.h2h-table th.h2h-b { color: var(--gold, #d4a359); }
+.h2h-table th.h2h-a { color: var(--violet-bright, #60a5fa); white-space: normal; line-height: 1.25; vertical-align: bottom; }
+.h2h-table th.h2h-b { color: var(--gold, #d4a359); white-space: normal; line-height: 1.25; vertical-align: bottom; }
 .h2h-table td.h2h-win { color: var(--emerald, #34d399); font-weight: 600; }
 .h2h-table td.h2h-diff { color: var(--ink-muted, #8b98ad); }
 #entity-h2h-section .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -2452,9 +2452,7 @@ html[data-theme="light"] .sug-more { color: #5b21b6; border-color: rgba(91, 33, 
 .brand-mark .brand-bar { fill: #60a5fa; }
 .brand-mark .brand-bar-top { fill: var(--gold); }
 
-/* Public version: Validations tab hidden */
-.is-public [data-tab="validations"],
-.is-public [data-report-tab="validations"] { display: none !important; }
+/* Public version: Validations stays visible across all segments (same data saved by static_site.py) */
 
 /* Entity Analytics: return cards */
 .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }
