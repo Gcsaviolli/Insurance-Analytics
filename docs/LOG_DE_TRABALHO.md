@@ -347,3 +347,7 @@ Para retomar:
 - Feito: PMBaC saiu do card 1 (quadro Previdência) e do texto do post (modelo_post.md). Continua só como coluna no ranking de previdência (card 4).
 - Kit set/2026 regerado (PDF, cards, post) e copiado para a pasta oficial Publicacoes\linkedin\2026-09.
 - Falta: o usuário publicar o post no LinkedIn (manual, só com o aval dele).
+
+### 10/12/2026 (tarde) - Novo texto do post
+- Feito: modelo_post.md trocado pelo texto do usuário (valores por extenso "bilhões", "alta/queda de X%", "recuou", Quadro Estatístico 23, #VibeCoding em linha própria). Números iguais aos do carrossel (cards não mudaram).
+- Falta: o usuário postar no LinkedIn (manual).
