@@ -49,10 +49,16 @@ Pense assim: `config` guarda o que você **decide** (o modelo do texto), `etl` e
 
 Abra o PowerShell na pasta do projeto e siga a ordem.
 
-**Passo 1. Atualizar a base com o mês novo da SUSEP.** Baixa o pacote oficial, recarrega as tabelas e recalcula tudo. Demora alguns minutos.
+**Passo 0. Ver se a SUSEP já publicou o mês novo.** Lê só um arquivo minúsculo de dentro do pacote da SUSEP (`Ses_diversos.csv`, linha `Data_Final`), sem baixar os 580 MB. Mostra a competência da SUSEP e a do seu PC; termina com código 10 quando há mês novo.
 
 ```powershell
-.venv\Scripts\insurance-analytics all
+.venv\Scripts\insurance-analytics check-susep
+```
+
+**Passo 1. Atualizar a base com o mês novo da SUSEP.** Baixa o pacote oficial, recarrega as tabelas e recalcula tudo. Demora alguns minutos. Use `--force`: sem ele, o comando reaproveita o pacote que já está no PC e não traz o mês novo.
+
+```powershell
+.venv\Scripts\insurance-analytics all --force
 ```
 
 **Passo 2. Gerar o kit do LinkedIn.** Sem parâmetros, usa a competência mais recente.
@@ -72,6 +78,8 @@ Para uma competência específica, informe o ano e o mês:
 **Passo 4. Conferir em 3 vias.** Carrossel, painel público e SUSEP (Síntese do Painel de Inteligência e Boletim) têm de bater em tudo que tem a mesma definição. Use como modelo a tabela de conferência de set/2026 (`Publicacoes\linkedin\2026-09\conferencia_carrossel.md` na pasta oficial).
 
 **Passo 5. Publicar.** No LinkedIn, cole o texto do `post.md` e anexe o `carrossel.pdf` como documento. Se preferir imagens, use os PNG da pasta `slides`. Na pasta oficial do projeto, guarde só `carrossel.pdf`, `post.md`, `cards\` e a conferência.
+
+**Aviso automático.** Uma tarefa agendada do Claude roda `check-susep` todo dia no PC (10h37, Brasília). Quando aparece mês novo, ela avisa no projeto e por e-mail e faz os passos 1 a 4 sozinha; o `site-publish` só sai se o placar `validate --susep` fechar, e o post no LinkedIn nunca sai sem o seu aval. Com o PC desligado, a verificação fica para o dia seguinte.
 
 ## 4. Opções do comando `linkedin`
 

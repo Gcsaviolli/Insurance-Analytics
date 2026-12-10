@@ -9,6 +9,20 @@ Para retomar:
 
 ---
 
+## 10/12/2026, Claude, aviso automático de mês novo da SUSEP
+
+**Branch:** `claude/project-thread-5uqd2v`.
+
+**Feito:**
+- Comando novo `insurance-analytics check-susep` (`etl/susep_check.py`): lê só o `Ses_diversos.csv` (linha `Data_Final;AAAAMM`) de dentro da BaseCompleta.zip da SUSEP com requisições HTTP `Range`, sem baixar o pacote. Compara com o zip do PC. Saída JSON; código 10 = mês novo. Testado no PC em 10/12: SUSEP 202609, PC 202609 (a SUSEP regrava o zip toda segunda de madrugada mesmo sem mês novo, por isso a data do arquivo não serve de sinal).
+- Achado: `insurance-analytics all` sem `--force` reaproveita o zip já baixado. A rotina mensal precisa de `all --force`. Guia mensal corrigido.
+- Tarefa agendada diária (10h37 Brasília) no Claude: roda `check-susep` no PC; com mês novo, avisa no projeto e por e-mail e roda `all --force` → Painel SUSEP → `validate --susep` → `site` → conferência 3 vias → `site-publish` (só com placar fechado) → `linkedin`. O post nunca sai sem aval do Saviolli.
+- Testes: `tests/test_susep_check.py` (3 passam).
+
+**Falta / próximo passo exato:** o PC estava 22 commits atrás da `main` em 10/12 (sem alterações locais). Antes da próxima rodada: `git pull` em `C:\Dev\InsuranceAnalytics` (a tarefa agendada faz isso se `git status` estiver limpo).
+
+---
+
 ## Pendências abertas
 
 **Status em 06/12/2026, manhã (Brasília).** Itens 1 a 22 concluídos na `main`. Versão pública com as 26 competências combinadas (meses de 2025 e 2026 + dezembros de 2020 a 2024), publicada em `gh-pages` em 06/12, sem validações. Decidido pelo Saviolli em 06/12: o painel mantém o prêmio contábil (conta 12009, o mesmo das DFs); a diferença para o prêmio direto do Painel SUSEP nos meses intermediários fica explicada no placar. Nada fica aberto. Testes: `test_api_overview_pure_basis_dre_ladder_and_roi` mede 250 ms e só falha com o PC ocupado (por exemplo, gerando o site ao mesmo tempo); a consulta nova de Danos/Pessoas custa ~2 ms. **Próximo passo exato:** quando a SUSEP publicar out/2026, rodar a rotina mensal (`docs/GUIA_PUBLICACAO_MENSAL.md`) e, antes do `site`, ler o mês novo na página Síntese do Painel de Inteligência, gravar com `uv run python audit/importar_painel_susep.py captura.json --consultado-em AAAA-MM-DD` e conferir `uv run insurance-analytics validate --susep` (tem de terminar com todos os itens dentro da tolerância).
