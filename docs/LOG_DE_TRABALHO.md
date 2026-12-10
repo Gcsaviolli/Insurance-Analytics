@@ -24,6 +24,17 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude, texto do post revisado pelo Saviolli
+
+**Feito:**
+- `config/linkedin/modelo_post.md` trocado pelo texto que o Saviolli escreveu em 10/12 (valores curtos "R$ 174,2 bi", variação entre parênteses "(+5,7% vs. 2025)", "caiu/cresceram", "Quadro 23"), com duas notas de rodapé: aviso de celular e link do GitHub (campo novo `{{url_github}}`). Substitui a versão por extenso (bilhões, alta/queda de).
+- `etl/social_compact.py`: campos do post em formato curto, iguais aos do carrossel e da conferência; helpers sem uso removidos.
+- 3 arquivos de set/2026 regerados juntos na pasta oficial.
+
+**Próximo passo exato:** nada pendente. Post só vai ao LinkedIn com aval do Saviolli.
+
+---
+
 ## 10/12/2026 (tarde), Claude, conferência do carrossel automática e agente sem janelas
 
 **Feito:**

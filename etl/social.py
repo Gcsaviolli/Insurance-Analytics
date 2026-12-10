@@ -34,6 +34,7 @@ TEMPLATE_PATH = CONFIG_DIR / "linkedin" / "modelo_post.md"
 TEMPLATE_FULL_PATH = CONFIG_DIR / "linkedin" / "modelo_post_completo.md"
 LOCAL_SETTINGS_PATH = CONFIG_DIR / "local.json"  # personal, gitignored
 PUBLIC_PANEL_URL = "https://gcsaviolli.github.io/Insurance-Analytics/"
+PUBLIC_REPO_URL = "https://github.com/Gcsaviolli/Insurance-Analytics"
 
 
 def _default_output_dir() -> Path:
