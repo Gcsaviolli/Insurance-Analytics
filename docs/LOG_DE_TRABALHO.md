@@ -24,6 +24,18 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude, conferência do carrossel automática e agente sem janelas
+
+**Feito:**
+- `etl/carousel_check.py`: o comando `linkedin` agora grava `conferencia_carrossel.md` junto com `post.md` e `carrossel.pdf` (mesma pasta de saída, a oficial via config/local.json). Compara cada número do carrossel com a Síntese (`config/susep_sintese.json`) e com o Painel de Inteligência/Boletim (`config/susep_painel_inteligencia.json`), tolerância 0,1%. Situações: Bate nos três, DIVERGE, Definição diferente, Sem referência da SUSEP, Sem publicação equivalente. Conferido com set/2026: tudo bate, resseguro com definição diferente (28,28 bruto x 22,23 líquido).
+- Regra do Saviolli (10/12): toda execução ou alteração deixa os 3 arquivos (carrossel.pdf, post.md, conferencia_carrossel.md) atualizados juntos na pasta oficial. Guia mensal atualizado.
+- Tarefa agendada diária: roda tudo como comandos que terminam sozinhos, fecha o que abriu e não deixa janela nem processo no PC (pedido do Saviolli).
+- Testes: `tests/test_carousel_check.py` (2 passam).
+
+**Próximo passo exato:** nada pendente nesta frente. Em out/2026, a tarefa diária roda a rotina e o `linkedin` gera os 3 arquivos.
+
+---
+
 ## 10/12/2026, Claude, aviso automático de mês novo da SUSEP
 
 **Branch:** `claude/project-thread-5uqd2v`.

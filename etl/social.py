@@ -1216,6 +1216,13 @@ def build_linkedin_kit(
     text, unknown = render_post(Path(template_path).read_text(encoding="utf-8"), values)
     (out / "post.md").write_text(text, encoding="utf-8")
 
+    conferencia: dict[str, Any] | None = None
+    if compact:
+        from etl.carousel_check import write_conferencia
+
+        conferencia = write_conferencia(compact_data, period_id,
+                                        _period_words(snap)["competencia"], out)
+
     extra_css = ""
     if compact:
         from etl.social_compact import COMPACT_CSS, build_compact_slides, collect_compact
@@ -1263,6 +1270,7 @@ def build_linkedin_kit(
         "period": period_id,
         "output_dir": str(out),
         "post": str(out / "post.md"),
+        "conferencia": conferencia,
         "slides": len(slides),
         "rendered": rendered,
         "unknown_placeholders": unknown,
