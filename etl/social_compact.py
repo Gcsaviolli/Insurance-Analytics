@@ -157,7 +157,7 @@ COMPACT_CSS = """
 .hb-t i { display: block; height: 12px; border-radius: 2px; }
 svg .sv { fill: #F8F7FC; font: 600 17px 'JetBrains Mono', Consolas, monospace; }
 svg .sy { fill: #CFCADF; font: 17px Inter, sans-serif; }
-.ufl { font: 600 11px Inter, sans-serif; text-anchor: middle; }
+.ufl { font: 400 11px Inter, sans-serif; fill: #000000; text-anchor: middle; }
 .uflg { display: flex; flex-wrap: nowrap; gap: 10px; font-size: 14px; color: #CFCADF; margin-top: 8px; }
 .uflg i { display: inline-block; width: 12px; height: 11px; border-radius: 2px; margin-right: 4px; }
 .uflg span { white-space: nowrap; }
@@ -218,12 +218,14 @@ def _stack_years(evo: dict[str, Any]) -> str:
 GEO_PATH = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "geo" / "brasil_uf.json"
 # Faixas fixas de participação: SP sozinho tem 40%, então uma escala contínua deixaria o resto do
 # país todo na mesma cor. Com faixas, as diferenças entre os demais estados aparecem.
-UF_BINS = [(0, 1, "até 1%", "#2A1D4A"), (1, 2, "1% a 2%", "#4C2F8F"), (2, 5, "2% a 5%", "#7C3AED"),
-           (5, 10, "5% a 10%", "#A78BFA"), (10, 1000, "acima de 10%", "#E9D5FF")]
+# Tons claros (do lilás quase branco ao roxo médio) para as siglas em preto ficarem legíveis em todas
+# as faixas; quanto mais escuro, maior a participação.
+UF_BINS = [(0, 1, "até 1%", "#F3EFFF"), (1, 2, "1% a 2%", "#DDD6FE"), (2, 5, "2% a 5%", "#C4B5FD"),
+           (5, 10, "5% a 10%", "#A78BFA"), (10, 1000, "acima de 10%", "#8B5CF6")]
 
 
-UF_NUDGE = {"DF": (4, -8), "GO": (-14, 6), "SE": (8, 4), "AL": (10, 0), "RN": (10, -2), "PB": (12, 0),
-            "PE": (-6, 2), "ES": (6, 2), "RJ": (-2, 0)}
+UF_NUDGE = {"DF": (4, -8), "GO": (-14, 6), "SE": (-4, 2), "AL": (-6, 0), "RN": (-4, 0), "PB": (-8, 0),
+            "PE": (-8, 2), "ES": (-5, 0), "RJ": (-2, 0)}
 
 
 def _uf_svg(ufs: list[dict[str, Any]], width: int = 440) -> str:
@@ -256,15 +258,13 @@ def _uf_svg(ufs: list[dict[str, Any]], width: int = 440) -> str:
         v = share.get(uf, 0)
         color = next(c for lo, hi, _, c in UF_BINS if lo <= v < hi)
         d = " ".join("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in map(xy, ring)) + "Z" for ring in rings)
-        paths.append(f'<path d="{d}" fill="{color}" stroke="#0B0A10" stroke-width="0.8"/>')
+        paths.append(f'<path d="{d}" fill="{color}" stroke="#4C2F8F" stroke-width="0.6"/>')
         big = max(rings, key=len)
         cx = sum(xy(p)[0] for p in big) / len(big)
         cy = sum(xy(p)[1] for p in big) / len(big)
         dx, dy = UF_NUDGE.get(uf, (0, 0))
         # Sem contorno na letra: alguns leitores de PDF engrossam o contorno e a sigla fica ilegível.
-        # Letra escura nas faixas claras e branca nas escuras.
-        fg = "#1E1533" if color in ("#A78BFA", "#E9D5FF") else "#FFFFFF"
-        labels.append(f'<text x="{cx + dx:.1f}" y="{cy + 4 + dy:.1f}" class="ufl" fill="{fg}">{uf}</text>')
+        labels.append(f'<text x="{cx + dx:.1f}" y="{cy + 4 + dy:.1f}" class="ufl">{uf}</text>')
     legend = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for _, _, t, c in UF_BINS)
     return (f'<svg width="{width}" height="{height:.0f}" viewBox="0 0 {width} {height:.0f}">'
             f'{"".join(paths)}{"".join(labels)}</svg><div class="uflg">{legend}</div>')
