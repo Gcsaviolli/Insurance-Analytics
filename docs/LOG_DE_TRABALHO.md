@@ -9,6 +9,22 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude (Dory), monograma GCS como ícone do painel
+
+**Branch:** `claude/project-thread-uj7nyv`.
+
+**Feito:**
+- Favicon novo: monograma GCS em lilás (#DDD6FE) sobre quadrado roxo escuro (#1E1038), legível em aba clara e escura. Arquivos em `dashboard/static/icons/` (favicon.ico 16/32/48, PNG 16/32/48/192/512, apple-touch-icon 180). `index.html` aponta para eles e ganhou `theme-color`.
+- Original do monograma e o script que gera os ícones em `assets/marca/` (`python3 assets/marca/gerar_icones.py <png> <pasta_saida>`).
+- Site público atualizado só nas páginas (`refresh_pages`), números iguais.
+- Carrossel, post e conferência não mudam (o ícone não entra no carrossel).
+
+- (decisão do Saviolli) Monograma também no cabeçalho (`brand-logo`: lilás #C4B5FD no tema escuro, roxo #3F2456 no claro, em `dashboard/static/icons/logo-gcs-*.png`) e na prévia de link (`dashboard/static/og-preview.png`, escudo trocado pelo monograma; `?v=gcs` na og:image para o LinkedIn buscar de novo). Testado no container nos temas escuro e claro e no celular (390 px).
+
+**Falta / próximo passo exato:** nada. PR 25 com merge na `main` e gh-pages publicado. Se o LinkedIn mostrar a prévia antiga, usar o Post Inspector (linkedin.com/post-inspector) com o link do painel.
+
+---
+
 ## 10/12/2026 (tarde), Claude (Dory), painel abre no último mês e em Mercado Geral
 
 **Branch:** `claude/project-thread-56det5`.

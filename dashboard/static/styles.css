@@ -3095,3 +3095,11 @@ html[data-theme='light'] {
   .tab-btn { padding-left: 0.55rem; padding-right: 0.55rem; }
   .kpi-val { white-space: nowrap; }
 }
+
+/* ===== Marca GCS (monograma) no cabeçalho ===== */
+.brand-mark { width: 40px !important; height: 40px !important; border: none !important; background: transparent !important; }
+.brand-logo { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand-logo-light { display: none; }
+html[data-theme='light'] .brand-logo-dark { display: none; }
+html[data-theme='light'] .brand-logo-light { display: block; }
+@media (max-width: 760px) { .brand-mark { width: 34px !important; height: 34px !important; } }
