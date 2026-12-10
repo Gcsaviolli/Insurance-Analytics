@@ -157,8 +157,8 @@ COMPACT_CSS = """
 .hb-t i { display: block; height: 12px; border-radius: 2px; }
 svg .sv { fill: #F8F7FC; font: 600 17px 'JetBrains Mono', Consolas, monospace; }
 svg .sy { fill: #CFCADF; font: 17px Inter, sans-serif; }
-.ufl { fill: #FFFFFF; font: 700 12px Inter, sans-serif; text-anchor: middle; paint-order: stroke;
-  stroke: #120C21; stroke-width: 3px; }
+.ufl { fill: #FFFFFF; font: 600 11px Inter, sans-serif; text-anchor: middle; }
+.ufl.ufs { fill: none; stroke: #120C21; stroke-width: 2.5px; stroke-linejoin: round; }
 .uflg { display: flex; flex-wrap: nowrap; gap: 10px; font-size: 14px; color: #CFCADF; margin-top: 8px; }
 .uflg i { display: inline-block; width: 12px; height: 11px; border-radius: 2px; margin-right: 4px; }
 .uflg span { white-space: nowrap; }
@@ -262,7 +262,9 @@ def _uf_svg(ufs: list[dict[str, Any]], width: int = 440) -> str:
         cx = sum(xy(p)[0] for p in big) / len(big)
         cy = sum(xy(p)[1] for p in big) / len(big)
         dx, dy = UF_NUDGE.get(uf, (0, 0))
-        labels.append(f'<text x="{cx + dx:.1f}" y="{cy + 4 + dy:.1f}" class="ufl">{uf}</text>')
+        # Contorno e letra em camadas separadas: no PDF o paint-order não vale e o contorno cobria a letra.
+        pos = f'x="{cx + dx:.1f}" y="{cy + 4 + dy:.1f}"'
+        labels.append(f'<text {pos} class="ufl ufs">{uf}</text><text {pos} class="ufl">{uf}</text>')
     legend = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for _, _, t, c in UF_BINS)
     return (f'<svg width="{width}" height="{height:.0f}" viewBox="0 0 {width} {height:.0f}">'
             f'{"".join(paths)}{"".join(labels)}</svg><div class="uflg">{legend}</div>')
