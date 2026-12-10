@@ -175,7 +175,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
             for i, g in enumerate(top, start=1)]
     body = ('<p class="lede">Os 10 maiores grupos em prêmio emitido bruto de seguros (danos e pessoas). '
             'Valores em R$ bilhões.</p>'
-            + _table(["#", "Grupo", "Prêmio emitido", "Participação", f"Variação {vs.replace('vs. ', 'vs ')}",
+            + _table(["#", "Grupo", "Prêmio emitido", "Participação<br>de mercado", f"Variação {vs.replace('vs. ', 'vs ')}",
                       "Índice combinado"], rows))
     slides.append(("02_ranking_emissao", _page(f"Seguradoras &middot; {_esc(comp)}",
                                                "Ranking por <em>emissão</em>", body, src, sig)))
@@ -206,7 +206,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
             for i, g in enumerate(pg_groups, start=1)]
     body = ('<p class="lede">Os 10 maiores grupos em contribuições de previdência (VGBL, PGBL e '
             'tradicional). Valores em R$ bilhões.</p>'
-            + _table(["#", "Grupo", "Contribuições", "Participação", f"Variação {vs.replace('vs. ', 'vs ')}",
+            + _table(["#", "Grupo", "Contribuições", "Participação<br>de mercado", f"Variação {vs.replace('vs. ', 'vs ')}",
                       "Reservas"], rows))
     slides.append(("04_ranking_previdencia", _page(f"Previdência &middot; {_esc(comp)}",
                                                    "Ranking da <em>previdência</em>", body, src, sig)))
@@ -219,7 +219,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
             for i, g in enumerate(rs_groups, start=1)]
     body = ('<p class="lede">Os 10 maiores resseguradores pelo prêmio que receberam das seguradoras '
             'brasileiras. Valores em R$ bilhões.</p>'
-            + _table(["#", "Ressegurador", "Prêmio recebido", "Participação",
+            + _table(["#", "Ressegurador", "Prêmio recebido", "Participação<br>de mercado",
                       f"Variação {vs.replace('vs. ', 'vs ')}", "Tipo"], rows))
     slides.append(("05_ranking_resseguro", _page(f"Resseguro &middot; {_esc(comp)}",
                                                  "Ranking do <em>resseguro</em>", body, src, sig)))
