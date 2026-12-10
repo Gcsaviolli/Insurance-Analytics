@@ -75,7 +75,9 @@ Para uma competência específica, informe o ano e o mês:
 
 **Passo 3. Revisar.** Abra `post.md` e `carrossel.pdf`. O carrossel tem 6 cards: (1) Mercado Geral, a capa, com total, segmentos, mesmo período de 2022 em diante, mapa por estado em faixas de participação e regiões; (2) overview com Seguros (Danos e Pessoas), Previdência e Resseguro, com barras do acumulado no ano (ano anterior x atual); (3) ranking das seguradoras por emissão; (4) ranking das seguradoras por resultado; (5) ranking da previdência; (6) ranking das resseguradoras. Tudo em acumulado no ano. O projeto não é opinativo: o post traz só dados.
 
-**Passo 4. Conferir em 3 vias.** Carrossel, painel público e SUSEP (Síntese do Painel de Inteligência e Boletim) têm de bater em tudo que tem a mesma definição. Use como modelo a tabela de conferência de set/2026 (`Publicacoes\linkedin\2026-09\conferencia_carrossel.md` na pasta oficial).
+**Passo 4. Conferir em 3 vias.** O `linkedin` grava sozinho o `conferencia_carrossel.md` ao lado do `post.md` e do `carrossel.pdf`: cada número do carrossel contra o painel público e contra a SUSEP (Síntese, Painel de Inteligência e Boletim), com a situação de cada um. O comando avisa no fim se algum número diverge ou se falta a referência da SUSEP do mês (aí leia a Síntese e grave com `audit/importar_painel_susep.py`, depois rode o `linkedin` de novo). Só publique com "Tudo bate com a SUSEP" no topo.
+
+**Regra dos 3 arquivos.** Toda execução ou alteração do carrossel termina com os três arquivos atualizados juntos na pasta oficial (`Publicacoes\linkedin\AAAA-MM`): `carrossel.pdf`, `post.md` e `conferencia_carrossel.md`. Basta rodar o `linkedin` de novo: ele regrava os três.
 
 **Passo 5. Publicar.** No LinkedIn, cole o texto do `post.md` e anexe o `carrossel.pdf` como documento. Se preferir imagens, use os PNG da pasta `slides`. Na pasta oficial do projeto, guarde só `carrossel.pdf`, `post.md`, `cards\` e a conferência.
 

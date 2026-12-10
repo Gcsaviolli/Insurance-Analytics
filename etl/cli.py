@@ -174,6 +174,13 @@ def _cmd_linkedin(args: argparse.Namespace) -> int:
     print(json.dumps(result, indent=2, ensure_ascii=False))
     if result["unknown_placeholders"]:
         print("[linkedin] Campos desconhecidos no modelo:", result["unknown_placeholders"])
+    conf = result.get("conferencia") or {}
+    if conf.get("divergencias"):
+        print(f"[linkedin] ATENÇÃO: {conf['divergencias']} número(s) divergem da SUSEP. "
+              f"Veja {conf['path']}")
+    elif conf.get("sem_referencia"):
+        print(f"[linkedin] Conferência incompleta: {conf['sem_referencia']} número(s) sem "
+              f"referência da SUSEP. Veja {conf['path']}")
     if result["author_slot_present"]:
         print("[linkedin] Lembrete: preencha ou apague o trecho [SUA LEITURA] no post.md")
     return 0
