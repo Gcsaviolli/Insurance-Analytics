@@ -1,6 +1,5 @@
 Insurance Analytics - Brasil | {{periodo_titulo}}
-
-Compartilho com a rede meu painel interativo com os dados analíticos do Mercado de Seguros no Brasil:
+Compartilho com a rede minha plataforma interativa com os dados analíticos do Mercado de Seguros no Brasil:
 {{url_painel}}
 
 Seguros: {{seg_premio}} em prêmios ({{seg_var}} vs. {{ano_anterior}}). Danos somou {{danos}} ({{danos_var}}) e Pessoas, {{pessoas}} ({{pessoas_var}}). As seguradoras lucraram {{lucro}}, com índice combinado de {{ic}}.
