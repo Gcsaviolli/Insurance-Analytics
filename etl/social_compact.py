@@ -81,10 +81,34 @@ def _table(head: list[str], rows: list[list[str]], num_from: int = 2) -> str:
     return f'<table class="rtable mid"><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>'
 
 
-def _seg_card(title: str, value: str, delta: str, lines: list[str]) -> str:
+def _name(raw: Any) -> str:
+    """Nome como está no cadastro, só trocando o acento agudo usado como apóstrofo (LLOYD´S)."""
+    return _esc(str(raw or "").replace("´", "'"))
+
+
+def _spark(values: list[float]) -> str:
+    """Barras dos últimos 12 meses, sem eixo nem legenda. O último mês fica em destaque."""
+    vals = [v for v in values if v is not None][-12:]
+    if len(vals) < 2:
+        return ""
+    w, h, gap = 300, 74, 5
+    bw = (w - gap * (len(vals) - 1)) / len(vals)
+    top = max(vals) or 1
+    bars = []
+    for i, v in enumerate(vals):
+        bh = max(3.0, v / top * h)
+        color = "#C4B5FD" if i == len(vals) - 1 else "#5B3FB0"
+        bars.append(f'<rect x="{i * (bw + gap):.1f}" y="{h - bh:.1f}" width="{bw:.1f}" '
+                    f'height="{bh:.1f}" rx="2" fill="{color}"/>')
+    return (f'<div class="spark"><svg width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'{"".join(bars)}</svg><span>últimos 12 meses</span></div>')
+
+
+def _seg_card(title: str, value: str, delta: str, lines: list[str], spark: str = "") -> str:
     li = "".join(f"<p>{x}</p>" for x in lines)
     return (f'<div class="seg"><div class="seg-h"><span class="seg-t">{title}</span>'
-            f'<span class="seg-d">{delta}</span></div><div class="seg-v">{value}</div>'
+            f'<span class="seg-d">{delta}</span></div>'
+            f'<div class="seg-row"><div class="seg-v">{value}</div>{spark}</div>'
             f'<div class="seg-l">{li}</div></div>')
 
 
@@ -101,6 +125,9 @@ COMPACT_CSS = """
 .rtable.mid td.nm { font-size: 21px; line-height: 1.2; }
 .rtable.mid td.rk { color: #A78BFA; font-weight: 700; width: 34px; }
 .rtable.mid tbody tr:nth-child(odd) td { background: #0E0C15; }
+.seg-row { display: flex; justify-content: space-between; align-items: flex-end; }
+.spark { display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 8px; }
+.spark span { font-size: 15px; color: #9C96B0; margin-top: 4px; letter-spacing: 0.5px; }
 .foot span { white-space: nowrap; }
 .foot-note { font-size: 18px; color: #9C96B0; line-height: 1.45; margin-top: 18px; }
 """
@@ -147,6 +174,11 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
         ins_total, ins_yoy = k.get("gross_issued_premium"), k.get("yoy_growth_pct")
         dn_v, dn_y = dn.get("issued_premium"), dn.get("yoy_growth_pct")
         ps_v, ps_y = ps.get("issued_premium"), ps.get("yoy_growth_pct")
+    monthly = (data.get("market") or {}).get("monthly") or []
+    sp_seg = _spark([(r.get("danos") or 0) + (r.get("pessoas") or 0) for r in monthly])
+    sp_prev = _spark([(r.get("vgbl") or 0) + (r.get("previdencia") or 0) for r in monthly])
+    sp_res = _spark([r.get("ceded") for r in sorted((data.get("reinsurance") or {}).get("monthly_trend") or [],
+                                                     key=lambda r: r.get("anomes") or 0)])
     cards = _seg_card(
         "Seguros", fmt_brl(ins_total),
         f"{fmt_signed_pct(ins_yoy)} {vs}",
@@ -154,6 +186,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
          f" &middot; Pessoas <b>{fmt_brl(ps_v)}</b> ({fmt_signed_pct(ps_y)})",
          f"Lucro líquido <b>{fmt_brl(k.get('dre_net_income'))}</b> &middot; ROE <b>{fmt_pct(k.get('roi_annualized_pct'))}</b>"
          f" &middot; Índice combinado <b>{fmt_pct(k.get('gross_combined_ratio_pct'))}</b>"],
+        sp_seg,
     )
     vg, pg = prod.get("VGBL") or {}, (mk.get("previdencia") or {})
     cards += _seg_card(
@@ -163,6 +196,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
          f" &middot; PGBL e tradicional <b>{fmt_brl(pg.get('ytd'))}</b> ({fmt_signed_pct(pg.get('ytd_yoy_pct'))})",
          f"Resgates <b>{fmt_brl(pk.get('surrenders'))}</b> &middot; PMBaC de VGBL e PGBL "
          f"<b>{_tri_or_bi(pk.get('reserves'))}</b> ({fmt_signed_pct(pk.get('reserves_yoy_pct'))})"],
+        sp_prev,
     )
     cards += _seg_card(
         "Resseguro", fmt_brl(rk.get("ceded")),
@@ -171,6 +205,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
          f"<b>{fmt_pct(rk.get('local_share_pct'))}</b> para resseguradores locais",
          f"Locais: prêmio emitido <b>{fmt_brl(loc.get('issued_premium'))}</b> &middot; lucro "
          f"<b>{fmt_brl(loc.get('net_income'))}</b> &middot; índice combinado <b>{fmt_pct(loc.get('combined_ratio_pct'))}</b>"],
+        sp_res,
     )
     body = (f'<p class="author">{_esc("Gabriel Cardoso Saviolli")}</p>'
             f'<p class="lede" style="margin-top:14px">Mercado segurador brasileiro &middot; {_esc(periodo)}</p>'
@@ -182,7 +217,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
 
     # 2. Ranking por emissão
     top = sorted(groups, key=lambda g: -(g.get("issued_premium") or 0))[:TOP_N]
-    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("issued_premium")), fmt_pct(g.get("market_share_pct")),
+    rows = [[str(i), _name(g["group_name"]), _bi(g.get("issued_premium")), fmt_pct(g.get("market_share_pct")),
              fmt_signed_pct(g.get("yoy_growth_pct")), fmt_pct(g.get("combined_ratio_pct"))]
             for i, g in enumerate(top, start=1)]
     body = ('<p class="lede">Os 10 maiores grupos em prêmio emitido bruto de seguros (danos e pessoas). '
@@ -196,7 +231,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
     eligible = [g for g in groups if (g.get("market_share_pct") or 0) >= MIN_SHARE_RESULT_RANKING
                 and g.get("net_income") is not None]
     top = sorted(eligible, key=lambda g: -(g.get("net_income") or 0))[:TOP_N]
-    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("net_income"), 2),
+    rows = [[str(i), _name(g["group_name"]), _bi(g.get("net_income"), 2),
              fmt_signed_pct(g.get("dre_net_income_yoy_pct")), fmt_pct(g.get("roi_annualized_pct")),
              _bi(g.get("issued_premium"))]
             for i, g in enumerate(top, start=1)]
@@ -212,7 +247,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
     # 4. Ranking previdência
     pg_groups = sorted((data.get("pension") or {}).get("ranking_groups", []),
                        key=lambda g: -(g.get("contributions") or 0))[:TOP_N]
-    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("contributions")),
+    rows = [[str(i), _name(g["group_name"]), _bi(g.get("contributions")),
              fmt_pct(g.get("share_contributions_pct")), fmt_signed_pct(g.get("contributions_yoy_pct")),
              _bi(g.get("reserves"), 0)]
             for i, g in enumerate(pg_groups, start=1)]
@@ -226,7 +261,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
     # 5. Ranking resseguradoras
     rs_groups = sorted((data.get("reinsurance") or {}).get("ranking_groups", []),
                        key=lambda g: -(g.get("ceded") or 0))[:TOP_N]
-    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("ceded"), 2), fmt_pct(g.get("share_pct")),
+    rows = [[str(i), _name(g["group_name"]), _bi(g.get("ceded"), 2), fmt_pct(g.get("share_pct")),
              fmt_signed_pct(g.get("ceded_yoy_pct")), "Local" if g.get("is_local") else "Exterior"]
             for i, g in enumerate(rs_groups, start=1)]
     body = ('<p class="lede">Os 10 maiores resseguradores pelo prêmio que receberam das seguradoras '
