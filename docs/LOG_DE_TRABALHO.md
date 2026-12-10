@@ -9,6 +9,20 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude (Dory), monograma GCS como ícone do painel
+
+**Branch:** `claude/project-thread-uj7nyv`.
+
+**Feito:**
+- Favicon novo: monograma GCS em lilás (#DDD6FE) sobre quadrado roxo escuro (#1E1038), legível em aba clara e escura. Arquivos em `dashboard/static/icons/` (favicon.ico 16/32/48, PNG 16/32/48/192/512, apple-touch-icon 180). `index.html` aponta para eles e ganhou `theme-color`.
+- Original do monograma e o script que gera os ícones em `assets/marca/` (`python3 assets/marca/gerar_icones.py <png> <pasta_saida>`).
+- Site público atualizado só nas páginas (`refresh_pages`), números iguais.
+- Carrossel, post e conferência não mudam (o ícone não entra no carrossel).
+
+**Falta / próximo passo exato:** Saviolli decidir se o monograma também substitui o escudo no cabeçalho do painel e na imagem de prévia de link (`static/og-preview.png`). Prévias em project files `insurance-analytics/icone-gcs/`. Depois, merge do PR desta branch.
+
+---
+
 ## 10/12/2026 (tarde), Claude (Dory), painel abre no último mês e em Mercado Geral
 
 **Branch:** `claude/project-thread-56det5`.
