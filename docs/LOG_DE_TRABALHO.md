@@ -19,7 +19,9 @@ Para retomar:
 - Site público atualizado só nas páginas (`refresh_pages`), números iguais.
 - Carrossel, post e conferência não mudam (o ícone não entra no carrossel).
 
-**Falta / próximo passo exato:** Saviolli decidir se o monograma também substitui o escudo no cabeçalho do painel e na imagem de prévia de link (`static/og-preview.png`). Prévias em project files `insurance-analytics/icone-gcs/`. Depois, merge do PR desta branch.
+- (decisão do Saviolli) Monograma também no cabeçalho (`brand-logo`: lilás #C4B5FD no tema escuro, roxo #3F2456 no claro, em `dashboard/static/icons/logo-gcs-*.png`) e na prévia de link (`dashboard/static/og-preview.png`, escudo trocado pelo monograma; `?v=gcs` na og:image para o LinkedIn buscar de novo). Testado no container nos temas escuro e claro e no celular (390 px).
+
+**Falta / próximo passo exato:** nada. PR 25 com merge na `main` e gh-pages publicado. Se o LinkedIn mostrar a prévia antiga, usar o Post Inspector (linkedin.com/post-inspector) com o link do painel.
 
 ---
 

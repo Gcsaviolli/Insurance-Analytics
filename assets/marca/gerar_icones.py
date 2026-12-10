@@ -24,5 +24,5 @@ for n in (16, 32, 48, 192, 512):
 tile(180, radius=0).save(f"{out}/apple-touch-icon.png")
 ico = tile(256, pad=0.06); ico.save(f"{out}/favicon.ico", sizes=[(16,16),(32,32),(48,48)])
 # header logos (transparent)
-glyph("#C4B5FD", 128, 0.02).save(f"{out}/logo-gcs-dark.png")
-glyph("#3F2456", 128, 0.02).save(f"{out}/logo-gcs-light.png")
+glyph("#C4B5FD", 256, 0.02).save(f"{out}/logo-gcs-dark.png")
+glyph("#3F2456", 256, 0.02).save(f"{out}/logo-gcs-light.png")
