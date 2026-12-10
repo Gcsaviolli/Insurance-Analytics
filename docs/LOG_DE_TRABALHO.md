@@ -24,6 +24,14 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude, documentação final
+
+**Feito:** guias atualizados com o estado final de 10/12: `check-susep`, `all --force`, conferência automática (`carousel_check.py`), regra dos 3 arquivos e conteúdo real da pasta `Publicacoes\linkedin\AAAA-MM` (`slides\`, não `cards\`). `PROJETO.md` da pasta oficial reescrito (estava de 03/12) e `GUIA_DO_REPOSITORIO.md` da pasta oficial sincronizado com o do repo.
+
+**Próximo passo exato:** nada pendente.
+
+---
+
 ## 10/12/2026 (tarde), Claude, texto do post revisado pelo Saviolli
 
 **Feito:**

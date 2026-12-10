@@ -52,7 +52,9 @@ Programas em Python que fazem o trabalho pesado. "ETL" quer dizer extrair, trans
 | `accounting.py` | Confere as contas (balanço fecha, DRE fecha). |
 | `exports.py`, `catalog.py`, `config.py` | Arquivos de apoio: exportações, catálogo de contas e configurações gerais. |
 | `static_site.py` | Gera e publica o painel público. |
-| `social.py`, `social_compact.py` | Geram o carrossel e o texto do post do LinkedIn. O modelo de 6 cards fica em `social_compact.py`. |
+| `social.py`, `social_compact.py` | Geram o carrossel e o texto do post do LinkedIn. O modelo de 6 cards fica em `social_compact.py`; o texto do post, em `config/linkedin/modelo_post.md`. |
+| `carousel_check.py` | Gera a `conferencia_carrossel.md`: cada número do carrossel contra o painel público e a SUSEP. Roda junto com o `linkedin`. |
+| `susep_check.py` | Comando `check-susep`: descobre se a SUSEP publicou mês novo lendo só um arquivo minúsculo de dentro do pacote, sem baixar os 580 MB. |
 
 ### `dashboard/`: o painel
 | Item | Para que serve |
@@ -110,14 +112,15 @@ Caderno de análise (`01_auditoria_contabil.ipynb`) usado para explorar e audita
 | Onde | O quê |
 |---|---|
 | `C:\Dev\InsuranceAnalytics` | O repositório com o banco de dados (cerca de 6 GB, fora do GitHub). |
-| `...\Insurance Analytics\Publicacoes\linkedin\AAAA-MM` | Carrossel (`carrossel.pdf`), cards em imagem (`cards\`), texto do post (`post.md`) e conferência do mês. |
+| `...\Insurance Analytics\Publicacoes\linkedin\AAAA-MM` | Os 3 arquivos do mês, sempre atualizados juntos: `carrossel.pdf`, `post.md` e `conferencia_carrossel.md`. Também ficam ali os cards em imagem (`slides\`) e os números usados (`dados.json`). |
 
 ## Rotina do mês, resumida
 
-1. `uv run insurance-analytics all` (baixa e processa a SUSEP).
+0. `uv run insurance-analytics check-susep` (diz se a SUSEP já publicou mês novo). Uma tarefa agendada do Claude faz isso todo dia às 10h37 e avisa por e-mail.
+1. `uv run insurance-analytics all --force` (baixa e processa a SUSEP; sem `--force` reaproveita a base antiga).
 2. `uv run insurance-analytics validate --susep` (tem que terminar sem divergência).
-3. `uv run insurance-analytics site`, conferir com `site-preview` e publicar com `site-publish`.
-4. `uv run insurance-analytics linkedin` (gera o carrossel de 6 cards e o post).
-5. Conferir carrossel, painel e SUSEP e só então postar. O post é sempre publicado por você.
+3. `uv run insurance-analytics site` e conferir com `site-preview`.
+4. `uv run insurance-analytics linkedin` (gera os 3 arquivos: carrossel de 6 cards, post e conferência).
+5. Só com "Tudo bate com a SUSEP" no topo da conferência: publicar o painel com `site-publish`. O post é sempre publicado por você.
 
 O passo a passo completo está em `docs/GUIA_PUBLICACAO_MENSAL.md`.
