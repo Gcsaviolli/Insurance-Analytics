@@ -42,7 +42,7 @@ Para retomar:
 
 ## 10/12/2026 (tarde), Claude, versão final do post
 
-**Feito:** modelo do post igual à versão final que o Saviolli publicou em set/2026: sem ROE na frase de Seguros e nota ** "disponível para reprodução no meu GitHub". Teste garante as duas notas e a ausência do ROE. O post.md de set/2026 na pasta oficial foi editado à mão pelo Saviolli e não foi regerado.
+**Feito:** modelo do post igual à versão final do Saviolli para set/2026: sem ROE na frase de Seguros; notas * e ** juntas logo após Resseguro (** "Todo o projeto, premissas e validações realizadas estão disponíveis no meu GitHub: <link>"); "Fontes: SUSEP (...)" depois das notas, colado nas hashtags. Título "Insurance Analytics - Brasil | <período>" mantido. Teste garante as duas notas e a ausência do ROE. O post.md de set/2026 na pasta oficial foi editado à mão pelo Saviolli e não foi regerado.
 
 **Próximo passo exato:** nada pendente.
 
