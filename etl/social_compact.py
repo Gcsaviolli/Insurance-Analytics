@@ -207,8 +207,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
         f"{fmt_signed_pct(pk.get('contributions_yoy_pct'))} {vs}",
         [f"VGBL <b>{fmt_brl(vg.get('contributions'))}</b> ({fmt_signed_pct(vg.get('contributions_yoy_pct'))})"
          f" &middot; PGBL e tradicional <b>{fmt_brl(pg.get('ytd'))}</b> ({fmt_signed_pct(pg.get('ytd_yoy_pct'))})",
-         f"Resgates <b>{fmt_brl(pk.get('surrenders'))}</b> &middot; PMBaC de VGBL e PGBL "
-         f"<b>{_tri_or_bi(pk.get('reserves'))}</b> ({fmt_signed_pct(pk.get('reserves_yoy_pct'))})"],
+         f"Resgates <b>{fmt_brl(pk.get('surrenders'))}</b>"],
         sp_prev,
     )
     cards += _seg_card(
