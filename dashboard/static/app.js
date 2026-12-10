@@ -495,8 +495,10 @@
     if (refPeriods.length > 0) {
       if (!state.period) {
         // Abre sempre na competência mais nova (a mesma do selo "Dados SUSEP até" e do post do mês).
-        const firstP = refPeriods[0];
-        state.period = typeof firstP === 'object' ? firstP.period_id : firstP;
+        // Pega a maior AAAA-MM da lista, sem depender da ordem em que ela vem.
+        state.period = refPeriods
+          .map((p) => String(typeof p === 'object' ? p.period_id : p))
+          .reduce((a, b) => (b > a ? b : a), '');
       }
       state.year = Number(String(state.period).slice(0, 4)) || latestFullYear;
 

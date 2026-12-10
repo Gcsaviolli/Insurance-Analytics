@@ -1849,7 +1849,16 @@
   function writeHash() {
     const base = window.location.pathname + window.location.search;
     if (seg.segment === 'insurance') {
-      if (/^#(mercado|previdencia|resseguro)/.test(window.location.hash)) history.replaceState(null, '', base);
+      // Seguros também ganha um # (#overview, #lob...): endereço sem # abre em Mercado Geral,
+      // então recarregar a página ou copiar o link precisa manter Seguros.
+      if (/^#(mercado|previdencia|resseguro)/.test(window.location.hash) || !window.location.hash) {
+        const st = (IA() && IA().state) || {};
+        let h = '#overview';
+        if (st.activeTab === 'lob') h = '#lob';
+        else if (st.activeTab === 'entity') h = st.selectedCoenti ? `#entity/${st.selectedCoenti}` : '#entity';
+        else if (st.activeTab === 'report') h = st.period ? `#report/${st.period}` : '#report';
+        history.replaceState(null, '', base + h);
+      }
       return;
     }
     history.replaceState(null, '', `${base}#${SLUG[seg.segment]}/${seg.tab}`);
@@ -2064,12 +2073,10 @@
 
   function start() {
     bind();
-    let saved = 'insurance';
-    try {
-      saved = sessionStorage.getItem('ia_segment') || 'insurance';
-    } catch (_) {
-      saved = 'insurance';
-    }
+    // Endereço sem # (quem chega pelo link do painel) abre sempre em Mercado Geral.
+    // Links com # continuam valendo: #mercado|#previdencia|#resseguro/<aba> abrem aquele segmento,
+    // e os de Seguros (#overview, #lob, #entity/..., #report/...) abrem Seguros.
+    let saved = window.location.hash ? 'insurance' : 'market';
     const hm = window.location.hash.match(/^#(mercado|previdencia|resseguro)(?:\/(\w+))?/);
     let tab = '';
     if (hm) {
