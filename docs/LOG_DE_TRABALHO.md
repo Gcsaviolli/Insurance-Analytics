@@ -43,6 +43,18 @@ Para retomar:
 
 ---
 
+## 10/12/2026, Claude (Dory), revisão crítica do painel público
+
+**Branch:** `claude/project-thread-2ikwqk`. Revisão só de leitura: nada mudou no site nem no código do painel.
+
+**Feito:** revisão consolidada em `docs/revisoes/REVISAO_PAINEL_PUBLICO_2026-12-10.md`, com 27 achados por severidade. Ela junta os 12 pontos da conversa do carrossel (PR 8) com 15 novos. Os principais novos: o site não tem prévia no LinkedIn (sem tags `og:` e sem favicon), o prêmio cedido é diferente entre Seguros (29,21 bi) e Resseguro (35,50 bi) em dez/2025, o modo EN tem 2 trechos em português ("brutos", "na DRE"), os nomes de companhias vêm com notas do cadastro da SUSEP ("(dados a partir de Junho/2002)", "(CANCELADA)", "(ANTIGA ...)"), o total de Regiões não bate com o Mercado Geral, o botão Voltar sai do site e o Summary mostra "1 meses". Conferido e certo: as somas internas fecham ao centavo (KPI = macro-ramos = ramos = grupos = companhias) e as janelas Mês e 12 meses batem com as diferenças entre acumulados.
+
+**Falta:** o Saviolli escolher os lotes de correção (A: rápidos, B: notas nos tooltips, C: visual e navegação).
+
+**Próximo passo exato:** aplicar os lotes escolhidos no `dashboard/static` e no `etl/static_site.py`, rodar `insurance-analytics site`, conferir em site-preview e depois `site-publish`.
+
+---
+
 ## 06/12/2026 (manhã), Claude (Dory), conclusão do /swarm do Antigravity
 
 **Branch:** `main` (commit direto e publicação autorizados pelo Saviolli). O /swarm do Antigravity parou com o trabalho sem commit no PC; esta rodada revisou esse código, completou o que faltava e publicou.
