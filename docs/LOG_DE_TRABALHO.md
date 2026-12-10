@@ -43,6 +43,27 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (noite), Claude (Dory), correções da revisão do painel público (lotes A, B e C)
+
+**Branch:** `claude/project-thread-2ikwqk` (PR 9). O site público foi atualizado em `gh-pages` sem regenerar o DuckDB: os arquivos de página foram trocados com `refresh_pages` e os nomes nos JSON já publicados foram limpos com a mesma regra do servidor.
+
+**Feito:**
+- **Nomes:** `dashboard/names.py` tira as notas do cadastro da SUSEP ("(dados a partir de Junho/2002)", "(ANTIGA ...)", "(ATUAL DENOMINAÇÃO ...)", "(CANCELADA)") e padroniza o sufixo para S.A.. O nome continua completo. Os grupos "BRASIL" e "BANCO PACTUAL" passam a se chamar "BANCO DO BRASIL" e "BTG PACTUAL". A regra entra em `sanitize_for_json`, então vale para o painel local, o site e o carrossel. BRASIL (Brasilprev/Brasilcap) e BBMAPFRE (Brasilseg/Aliança) são grupos diferentes da SUSEP, não o mesmo grupo com dois nomes. ALLIANZ SE e ALLIANZ GLOBAL CORPORATE & SPECIALTY SE também são resseguradoras estrangeiras diferentes da ALLIANZ local e continuam separadas.
+- **Prévia no LinkedIn:** tags `og:` e `twitter:` no `index.html`, imagem `static/og-preview.png` (1200x627, sem números, não precisa atualizar todo mês) e favicon em roxo.
+- **EN:** "brutos" e "na DRE" traduzidos (ordem das frases no `i18n.js`); os nomes das abas são iguais em PT e EN.
+- **Tooltips com "Nota":** SES x Quadro 23, cedido Seguros x Resseguro, vida individual (índice acima de 100%), contagens de companhias, ROA com reservas de VGBL, Mercado Geral x Seguros, Regiões x Mercado Geral e provisões da previdência.
+- **Visual:** gráficos e destaques em roxo (o antigo dourado virou lilás e o verde virou lilás claro; os negativos ficaram em rosa). A comparação de companhias ficou rosa. Na versão pública, as pílulas de índice não têm cor de alerta por companhia.
+- **Navegação:** o painel abre na competência mais nova (Set/2026). O seletor mostra só o mês, sem "(YTD 9m)". O endereço guarda a aba e a companhia (`#overview`, `#lob`, `#entity/CÓDIGO`) e o Voltar do navegador funciona. "Copiar link" leva a janela (`?window=month`). O Summary mostra "1 mês", e até 1600 px a tabela usa a largura toda. No celular, as 4 abas aparecem.
+- **Outros:** "n.s." explicado na faixa do topo e ao passar o mouse; CSV com o mês e a janela no nome; legenda do mapa com valores; rótulo "1,0" na ponte da previdência; campo "Ramo SUSEP" sem texto cortado; "Margem de contribuição bruta"; versão dos arquivos `2026-12-10a`.
+
+**Não feito, de propósito:** 04 Cascos e 08 Crédito seguem na tabela de macro-ramos, porque têm sinistros e margem residuais e, sem eles, o subtotal não fecharia. Os nomes de ramo continuam como a SUSEP publica. O botão "Lucro líquido" do Top 15 quebra linha de propósito (ajuste de 05/12).
+
+**Testes:** `tests/test_names.py` passa. Os testes de `test_server_synthetic.py` e `test_etl_core.py` falham aqui do mesmo jeito antes e depois da mudança (o DuckDB do container não lê `cp1252`). Também conferi no navegador as abas dos 4 segmentos em PT e EN (sem erro e sem português no EN), o celular de 390 px, os links e o Voltar.
+
+**Próximo passo exato:** no PC, depois do `git pull`, a próxima rodada mensal (`insurance-analytics site`) já gera os nomes limpos e as páginas novas. Não precisa refazer nada desta rodada.
+
+---
+
 ## 10/12/2026, Claude (Dory), revisão crítica do painel público
 
 **Branch:** `claude/project-thread-2ikwqk`. Revisão só de leitura: nada mudou no site nem no código do painel.

@@ -222,8 +222,8 @@
       <div class="report-header panel-card">
         <div class="report-nav report-nav-single">
           <div class="report-title-block">
-            <h2 class="report-title">${esc(ia.state.window && ia.state.window !== 'ytd' ? ia.currentPeriodLabel() : f.period_label || ia.currentPeriodLabel())}</h2>
-            <p class="panel-sub">${scope} · ${basisLbl} · ${n(k.months_included) || '?'} meses${prior ? ` · vs ${esc(ia.fmtAnomes(prior.replace("-", "")))}` : ''}</p>
+            <h2 class="report-title">${esc(ia.currentPeriodLabel())}</h2>
+            <p class="panel-sub">${scope} · ${basisLbl} · ${Number(k.months_included) === 1 ? "1 mês" : `${n(k.months_included) || "?"} meses`}${prior ? ` · vs ${esc(ia.fmtAnomes(prior.replace("-", "")))}` : ''}</p>
           </div>
         </div>
         <div class="report-badges">
@@ -509,7 +509,7 @@
     const cards = [
       kpiCard('ROE anualizado', pct(k.roi_annualized_pct),
         `${deltaPill(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct), fmtPp(ppDelta(k.roi_annualized_pct, p.roi_annualized_pct)))} <span>lucro anualizado / PL médio</span>`, true, 'is-gold'),
-      kpiCard('ROA anualizado', pct(k.roa_annualized_pct, 2), '<span>lucro anualizado / ativo total</span>'),
+      kpiCard('ROA anualizado', pct(k.roa_annualized_pct, 2), `<span>lucro anualizado / ativo total</span> ${IA().infoTipHtml({ nota: 'O ativo das seguradoras que também vendem VGBL inclui as reservas desse produto, que fica fora do prêmio de seguros. Por isso o ROA sai mais baixo que o de uma seguradora só de danos.' })}`),
       kpiCard('Retorno técnico antes de IR', pct(k.technical_roi_before_tax_pct), '<span>resultado técnico após despesas / PL médio</span>'),
       kpiCard('Retorno financeiro antes de IR', pct(k.financial_roi_before_tax_pct), '<span>financeiro e patrimonial / PL médio</span>'),
       kpiCard('PL médio', money(k.avg_equity), `<span>abertura ${money(k.opening_equity)} · final ${money(k.closing_equity)}</span>`),
@@ -710,7 +710,7 @@
           run += val; base.push(run); pos.push('-'); neg.push(-val); tot.push('-');
         }
       });
-      const fmtBi = (v) => (v === '-' ? '' : (v / 1e9).toLocaleString(window.IALOC(), { maximumFractionDigits: 1 }));
+      const fmtBi = (v) => (v === '-' ? '' : (v / 1e9).toLocaleString(window.IALOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
       dre.setOption({
         animation: false,
         grid: { left: 50, right: 10, top: 30, bottom: 92 },
@@ -742,7 +742,8 @@
 
     const pid = currentPeriodId();
     if (pid && window.location.hash !== `#report/${pid}`) {
-      history.replaceState(null, '', `#report/${pid}`);
+      const fromTab = /^#(overview|lob|entity)/.test(window.location.hash);
+      history[fromTab ? 'pushState' : 'replaceState'](null, '', `${window.location.pathname}${window.location.search}#report/${pid}`);
     }
 
     const draw = (prior, valid) => {
@@ -816,7 +817,8 @@
       } else if (t.hasAttribute('data-report-tab')) {
         ia.switchAnalyticalTab(t.getAttribute('data-report-tab'));
       } else if (t.id === 'btn-report-copy-link') {
-        const url = `${window.location.origin}${window.location.pathname}#report/${currentPeriodId()}`;
+        const win = ia.state.window && ia.state.window !== 'ytd' ? `?window=${ia.state.window}` : '';
+        const url = `${window.location.origin}${window.location.pathname}${win}#report/${currentPeriodId()}`;
         try {
           await navigator.clipboard.writeText(url);
           t.textContent = 'Link copiado';
