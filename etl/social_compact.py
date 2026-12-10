@@ -297,6 +297,28 @@ def _verb(v: Any, plural: bool) -> str:
     return f"{'caíram' if plural else 'caiu'} {fmt_pct(abs(v))}"
 
 
+def _verb_recuo(v: Any, plural: bool) -> str:
+    """Como _verb, mas usa 'recuou/recuaram' na queda (texto do post)."""
+    if v is not None and v < 0:
+        return f"{'recuaram' if plural else 'recuou'} {fmt_pct(abs(v))}"
+    return _verb(v, plural)
+
+
+def _variacao(v: Any) -> str:
+    """'alta de 5,7%' ou 'queda de 4,2%' para o texto do post."""
+    if v is None:
+        return "sem comparação"
+    return f"{'alta' if v >= 0 else 'queda'} de {fmt_pct(abs(v))}"
+
+
+def _por_extenso(valor: str) -> str:
+    """'R$ 174,2 bi' -> 'R$ 174,2 bilhões' (mesmos dígitos do carrossel)."""
+    for curto, longo in ((" tri", " trilhões"), (" bi", " bilhões"), (" mi", " milhões")):
+        if valor.endswith(curto):
+            return valor[: -len(curto)] + longo
+    return valor
+
+
 def build_compact_placeholders(data: dict[str, Any]) -> dict[str, str]:
     """Campos do modelo do post (config/linkedin/modelo_post.md), com os mesmos números do card 1."""
     from etl.social import PUBLIC_PANEL_URL
@@ -315,26 +337,25 @@ def build_compact_placeholders(data: dict[str, Any]) -> dict[str, str]:
     words = _period_words(snap)
     titulo = " ".join(w if w in ("a", "de") else w[:1].upper() + w[1:]
                       for w in words["periodo_extenso"].split(" "))
+    seg_var = (total / prior - 1) * 100 if prior else None
     return {
         **words,
         "periodo_titulo": titulo,
         "url_painel": PUBLIC_PANEL_URL,
-        "seg_premio": fmt_brl(total),
-        "seg_var": fmt_signed_pct((total / prior - 1) * 100 if prior else None),
-        "danos": fmt_brl(md.get("ytd")),
+        "seg_premio": _por_extenso(fmt_brl(total)),
+        "seg_var": _variacao(seg_var),
+        "danos": _por_extenso(fmt_brl(md.get("ytd"))),
         "danos_var": fmt_signed_pct(md.get("ytd_yoy_pct")),
-        "pessoas": fmt_brl(mp.get("ytd")),
+        "pessoas": _por_extenso(fmt_brl(mp.get("ytd"))),
         "pessoas_var": fmt_signed_pct(mp.get("ytd_yoy_pct")),
-        "lucro": fmt_brl(k.get("dre_net_income")),
+        "lucro": _por_extenso(fmt_brl(k.get("dre_net_income"))),
         "roe": fmt_pct(k.get("roi_annualized_pct")),
         "ic": fmt_pct(k.get("gross_combined_ratio_pct")),
-        "prev_contrib": fmt_brl(pk.get("contributions")),
-        "prev_var": fmt_signed_pct(pk.get("contributions_yoy_pct")),
-        "vgbl_frase": _verb((prod.get("VGBL") or {}).get("contributions_yoy_pct"), False),
-        "pgbl_frase": _verb(pg.get("ytd_yoy_pct"), True),
-        "pmbac": _tri_or_bi(pk.get("reserves")),
-        "pmbac_var": fmt_signed_pct(pk.get("reserves_yoy_pct")),
-        "cedido": fmt_brl(rk.get("ceded")),
-        "cedido_var": fmt_signed_pct(rk.get("ceded_yoy_pct")),
+        "prev_contrib": _por_extenso(fmt_brl(pk.get("contributions"))),
+        "prev_var": _variacao(pk.get("contributions_yoy_pct")),
+        "vgbl_frase": _verb_recuo((prod.get("VGBL") or {}).get("contributions_yoy_pct"), False),
+        "pgbl_frase": _verb_recuo(pg.get("ytd_yoy_pct"), True),
+        "cedido": _por_extenso(fmt_brl(rk.get("ceded"))),
+        "cedido_var": _variacao(rk.get("ceded_yoy_pct")),
         "local_share": fmt_pct(rk.get("local_share_pct")),
     }
