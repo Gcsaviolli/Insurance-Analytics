@@ -9,12 +9,10 @@ Previdência: {{prev_contrib}} em contribuições ({{prev_var}}). O VGBL {{vgbl_
 
 Resseguro: as seguradoras cederam {{cedido}} ({{cedido_var}}), e {{local_share}} desse valor foi para resseguradores locais.
 
-Fonte: SUSEP (SES, Quadro 23 e Painel de Inteligência)
-
 *A visualização da plataforma em dispositivos móveis pode ficar truncada ou ilegível.
+**Todo o projeto, premissas e validações realizadas estão disponíveis no meu GitHub: {{url_github}}
 
-**Todo o projeto está disponível para reprodução no meu GitHub: {{url_github}}
-
+Fontes: SUSEP (SES, Quadro 23 e Painel de Inteligência)
 #VibeCoding
 #seguros #previdencia #resseguro #SUSEP #mercadosegurador #dados
 #Insurance #pension #reinsurance #insurancemarket
