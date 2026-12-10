@@ -9,6 +9,18 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude (Dory), requisitos de máquina no README
+
+**Branch:** `claude/requisitos-maquina`.
+
+**Feito:**
+- Medição no PC do Saviolli: `ingest` e `models` rodados num banco DuckDB descartável (pasta temporária, `--no-parquet`), sem tocar o banco do painel. Ingest 42 s e pico de 2,4 GB de RAM. Models 27 s e pico de 5,6 GB. VRAM sem variação (DuckDB não usa GPU). Painel em cerca de 290 MB.
+- README, seção "Requisitos e Instalação": nova subseção "Máquina" com tabela de mínimo e recomendado e os números medidos. O mínimo de 8 GB é estimativa, não testada.
+
+**Falta / próximo passo exato:** merge do PR após o aval do Saviolli.
+
+---
+
 ## 10/12/2026 (tarde), Claude (Dory), monograma GCS como ícone do painel
 
 **Branch:** `claude/project-thread-uj7nyv`.

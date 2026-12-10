@@ -86,6 +86,31 @@ InsuranceAnalytics/
 
 ## Requisitos e Instalação
 
+### Máquina
+
+Valores para rodar o projeto inteiro: ETL completo (`all`), dashboard, site público e kit do LinkedIn.
+
+| Recurso | Mínimo | Recomendado |
+|---|---|---|
+| Memória RAM | 8 GB | 16 GB |
+| Processador | 4 núcleos | 8 núcleos ou mais |
+| Placa de vídeo (VRAM) | Não precisa | Não precisa |
+| Disco livre | 15 GB | 25 GB |
+| Sistema | Windows 10/11, macOS ou Linux com Python 3.11+ | Igual |
+| Navegador | Edge ou Chrome (gera as imagens do kit do LinkedIn) | Igual |
+
+Medido em 10/12/2026 com a base SUSEP de 63 milhões de linhas, num notebook de 24 núcleos e 64 GB de RAM:
+
+- Carga das bases (`ingest`): 42 s, pico de 2,4 GB de RAM.
+- Modelos analíticos (`models`): 27 s, pico de 5,6 GB de RAM.
+- Dashboard aberto: cerca de 290 MB de RAM.
+- Placa de vídeo: nenhum uso. O DuckDB processa tudo no processador.
+- Disco do projeto: cerca de 10 GB (7,4 GB de bases brutas e banco DuckDB, 1,5 GB de histórico git, 0,6 GB de site público, 0,4 GB de ambiente Python). A folga do recomendado cobre arquivos temporários do reprocessamento e o crescimento mensal das bases.
+
+O mínimo de 8 GB é estimativa e não foi testado: o DuckDB ajusta o uso à memória disponível e grava no disco o que não couber, então roda mais devagar sem falhar.
+
+### Instalação
+
 Requer **Python 3.11+**. Recomenda-se o uso de `uv` ou `venv` padrão:
 
 ```powershell
