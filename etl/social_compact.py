@@ -1,0 +1,230 @@
+"""Carrossel enxuto do LinkedIn (modelo padrão desde 10/12/2026, pedido do Saviolli).
+
+Cinco cards, todos lidos do site público gerado (mesmos números do painel):
+
+1. Overview geral: Seguros (Danos e Pessoas), Previdência e Resseguro
+2. Ranking das seguradoras por prêmio emitido
+3. Ranking das seguradoras por lucro líquido
+4. Ranking da previdência por contribuições
+5. Ranking das resseguradoras por prêmio recebido em cessão
+
+Grupos econômicos no agrupamento curado, acumulado no ano. Nomes nunca abreviados.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+from pathlib import Path
+from typing import Any
+
+from etl.social import (
+    _esc,
+    _period_words,
+    Snapshot,
+    fmt_bi,
+    fmt_brl,
+    fmt_pct,
+    fmt_pp,
+    fmt_signed_pct,
+)
+
+TOP_N = 10
+# Ranking por resultado: só grupos com pelo menos 0,5% do prêmio de seguros, para não misturar
+# companhias que quase não vendem seguro (o lucro delas vem de previdência).
+MIN_SHARE_RESULT_RANKING = 0.5
+
+GROUP_PLACEHOLDERS = {"OUTROS GRUPOS", "INDEPENDENTE"}
+
+
+def _load(site_dir: Path, rel: str) -> dict[str, Any] | None:
+    f = Path(site_dir) / "data" / rel
+    if not f.exists():
+        return None
+    with gzip.open(f, "rt", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def collect_compact(site_dir: Path, period: str) -> dict[str, Any]:
+    ov = _load(site_dir, f"overview/basis-gross__group_mode-curated__period-{period}.json.gz")
+    if ov is None:
+        raise FileNotFoundError(f"Competência {period} não está no site em {site_dir}")
+    prior = _load(site_dir, f"overview/basis-gross__group_mode-curated__period-{int(period[:4]) - 1}-{period[-2:]}.json.gz")
+    return {
+        "overview": ov,
+        "prior_kpis": prior["kpis"] if prior else None,
+        "market": _load(site_dir, f"market/group_mode-curated__period-{period}.json.gz") or {},
+        "pension": _load(site_dir, f"pension/group_mode-curated__period-{period}.json.gz") or {},
+        "reinsurance": _load(site_dir, f"reinsurance/group_mode-curated__period-{period}.json.gz") or {},
+    }
+
+
+def _bi(v: Any, d: int = 1) -> str:
+    return fmt_bi(v, d).lstrip("+") if v is not None else "N/D"
+
+
+def _tri_or_bi(v: Any) -> str:
+    if v is None:
+        return "N/D"
+    if abs(v) >= 1e12:
+        return f"R$ {v / 1e12:.2f} tri".replace(".", ",")
+    return fmt_brl(v)
+
+
+def _table(head: list[str], rows: list[list[str]], num_from: int = 2) -> str:
+    th = "".join(f'<th class="{"r" if i >= num_from else ""}">{h}</th>' for i, h in enumerate(head))
+    trs = "".join(
+        "<tr>" + "".join(f'<td class="{"r num" if i >= num_from else ("rk" if i == 0 else "nm")}">{c}</td>'
+                         for i, c in enumerate(r)) + "</tr>"
+        for r in rows
+    )
+    return f'<table class="rtable mid"><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>'
+
+
+def _seg_card(title: str, value: str, delta: str, lines: list[str]) -> str:
+    li = "".join(f"<p>{x}</p>" for x in lines)
+    return (f'<div class="seg"><div class="seg-h"><span class="seg-t">{title}</span>'
+            f'<span class="seg-d">{delta}</span></div><div class="seg-v">{value}</div>'
+            f'<div class="seg-l">{li}</div></div>')
+
+
+COMPACT_CSS = """
+.seg { background: #100E17; border: 1px solid #2E2546; border-left: 6px solid #7C3AED;
+  border-radius: 4px; padding: 26px 30px; margin-top: 22px; }
+.seg-h { display: flex; justify-content: space-between; align-items: baseline; }
+.seg-t { font-size: 24px; letter-spacing: 3px; text-transform: uppercase; color: #C4B5FD; font-weight: 700; }
+.seg-d { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 24px; color: #DDD6FE; }
+.seg-v { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 58px; font-weight: 600;
+  color: #F8F7FC; margin-top: 6px; }
+.seg-l { font-size: 23px; color: #CFCADF; line-height: 1.45; margin-top: 8px; }
+.seg-l b { color: #F8F7FC; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 600; }
+.rtable.mid td.nm { font-size: 21px; line-height: 1.2; }
+.rtable.mid td.rk { color: #A78BFA; font-weight: 700; width: 34px; }
+.rtable.mid tbody tr:nth-child(odd) td { background: #0E0C15; }
+.foot span { white-space: nowrap; }
+.foot-note { font-size: 18px; color: #9C96B0; line-height: 1.45; margin-top: 18px; }
+"""
+
+
+def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str, str]]:
+    from etl.social import _page
+
+    ov = data["overview"]
+    k = ov["kpis"]
+    prior = data.get("prior_kpis") or {}
+    snap = Snapshot(period=ov["filters"], kpis=k, prior_kpis=prior, macro_lobs=[], monthly_trend=[],
+                    ranking_groups=[])
+    words = _period_words(snap)
+    comp = words["competencia"]
+    month = str(ov["filters"].get("period", ""))[-2:]
+    vs = "em 12 meses" if month == "12" else f"vs. {words['ano_anterior']}"
+    periodo = ("Acumulado de " + words["periodo_curto"]) if month != "12" else f"Ano de {words['ano']}"
+    src = "Fonte: SUSEP · acumulado no ano"
+    sig = _esc(signature)
+    slides: list[tuple[str, str]] = []
+
+    # 1. Overview geral
+    subs = ov.get("segment_subtotals") or {}
+    dn, ps = subs.get("danos") or {}, subs.get("pessoas") or {}
+    pk = (data.get("pension") or {}).get("kpis") or {}
+    prod = {p.get("product"): p for p in (data.get("pension") or {}).get("by_product", [])}
+    mk = (data.get("market") or {}).get("kpis") or {}
+    rk = (data.get("reinsurance") or {}).get("kpis") or {}
+    loc = rk.get("local") or {}
+    roi_delta = None
+    if k.get("roi_annualized_pct") is not None and prior.get("roi_annualized_pct") is not None:
+        roi_delta = k["roi_annualized_pct"] - prior["roi_annualized_pct"]
+
+    cards = _seg_card(
+        "Seguros", fmt_brl(k.get("gross_issued_premium")),
+        f"{fmt_signed_pct(k.get('yoy_growth_pct'))} {vs}",
+        [f"Danos <b>{fmt_brl(dn.get('issued_premium'))}</b> ({fmt_signed_pct(dn.get('yoy_growth_pct'))})"
+         f" &middot; Pessoas <b>{fmt_brl(ps.get('issued_premium'))}</b> ({fmt_signed_pct(ps.get('yoy_growth_pct'))})",
+         f"Lucro líquido <b>{fmt_brl(k.get('dre_net_income'))}</b> &middot; ROE <b>{fmt_pct(k.get('roi_annualized_pct'))}</b>"
+         f" &middot; Índice combinado <b>{fmt_pct(k.get('gross_combined_ratio_pct'))}</b>"],
+    )
+    vg, pg = prod.get("VGBL") or {}, (mk.get("previdencia") or {})
+    cards += _seg_card(
+        "Previdência", fmt_brl(pk.get("contributions")),
+        f"{fmt_signed_pct(pk.get('contributions_yoy_pct'))} {vs}",
+        [f"VGBL <b>{fmt_brl(vg.get('contributions'))}</b> ({fmt_signed_pct(vg.get('contributions_yoy_pct'))})"
+         f" &middot; PGBL e tradicional <b>{fmt_brl(pg.get('ytd'))}</b> ({fmt_signed_pct(pg.get('ytd_yoy_pct'))})",
+         f"Captação líquida <b>{fmt_brl(pk.get('net_flow'))}</b> &middot; Reservas "
+         f"<b>{_tri_or_bi(pk.get('reserves_total'))}</b> ({fmt_signed_pct(pk.get('reserves_total_yoy_pct'))})"],
+    )
+    cards += _seg_card(
+        "Resseguro", fmt_brl(rk.get("ceded")),
+        f"{fmt_signed_pct(rk.get('ceded_yoy_pct'))} {vs}",
+        ["Prêmio cedido pelas seguradoras, "
+         f"<b>{fmt_pct(rk.get('local_share_pct'))}</b> para resseguradores locais",
+         f"Locais: prêmio emitido <b>{fmt_brl(loc.get('issued_premium'))}</b> &middot; lucro "
+         f"<b>{fmt_brl(loc.get('net_income'))}</b> &middot; índice combinado <b>{fmt_pct(loc.get('combined_ratio_pct'))}</b>"],
+    )
+    body = (f'<p class="author">{_esc("Gabriel Cardoso Saviolli")}</p>'
+            f'<p class="lede" style="margin-top:14px">Mercado segurador brasileiro &middot; {_esc(periodo)}</p>'
+            f'{cards}')
+    slides.append(("01_overview", _page(f"Dados públicos da SUSEP &middot; {_esc(comp)}",
+                                        "Insurance Analytics <em>- Brasil</em>", body, src, sig)))
+
+    groups = [g for g in ov.get("ranking_groups", []) if g.get("group_name") not in GROUP_PLACEHOLDERS]
+
+    # 2. Ranking por emissão
+    top = sorted(groups, key=lambda g: -(g.get("issued_premium") or 0))[:TOP_N]
+    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("issued_premium")), fmt_pct(g.get("market_share_pct")),
+             fmt_signed_pct(g.get("yoy_growth_pct")), fmt_pct(g.get("combined_ratio_pct"))]
+            for i, g in enumerate(top, start=1)]
+    body = ('<p class="lede">Os 10 maiores grupos em prêmio emitido bruto de seguros (danos e pessoas). '
+            'Valores em R$ bilhões.</p>'
+            + _table(["#", "Grupo", "Prêmio emitido", "Participação", f"Variação {vs.replace('vs. ', 'vs ')}",
+                      "Índice combinado"], rows))
+    slides.append(("02_ranking_emissao", _page(f"Seguradoras &middot; {_esc(comp)}",
+                                               "Ranking por <em>emissão</em>", body, src, sig)))
+
+    # 3. Ranking por resultado
+    eligible = [g for g in groups if (g.get("market_share_pct") or 0) >= MIN_SHARE_RESULT_RANKING
+                and g.get("net_income") is not None]
+    top = sorted(eligible, key=lambda g: -(g.get("net_income") or 0))[:TOP_N]
+    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("net_income"), 2),
+             fmt_signed_pct(g.get("dre_net_income_yoy_pct")), fmt_pct(g.get("roi_annualized_pct")),
+             _bi(g.get("issued_premium"))]
+            for i, g in enumerate(top, start=1)]
+    body = ('<p class="lede">Os 10 grupos com maior lucro líquido entre as seguradoras. '
+            'Valores em R$ bilhões.</p>'
+            + _table(["#", "Grupo", "Lucro líquido", f"Variação {vs.replace('vs. ', 'vs ')}", "ROE anualizado",
+                      "Prêmio emitido"], rows)
+            + '<p class="foot-note">Lucro da DRE inteira das companhias (nas seguradoras que também têm '
+              'previdência, inclui esse resultado). Só grupos com pelo menos 0,5% do prêmio de seguros.</p>')
+    slides.append(("03_ranking_resultado", _page(f"Seguradoras &middot; {_esc(comp)}",
+                                                 "Ranking por <em>resultado</em>", body, src, sig)))
+
+    # 4. Ranking previdência
+    pg_groups = sorted((data.get("pension") or {}).get("ranking_groups", []),
+                       key=lambda g: -(g.get("contributions") or 0))[:TOP_N]
+    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("contributions")),
+             fmt_pct(g.get("share_contributions_pct")), fmt_signed_pct(g.get("contributions_yoy_pct")),
+             _bi(g.get("reserves_total"), 0)]
+            for i, g in enumerate(pg_groups, start=1)]
+    body = ('<p class="lede">Os 10 maiores grupos em contribuições de previdência (VGBL, PGBL e '
+            'tradicional). Valores em R$ bilhões.</p>'
+            + _table(["#", "Grupo", "Contribuições", "Participação", f"Variação {vs.replace('vs. ', 'vs ')}",
+                      "Reservas"], rows))
+    slides.append(("04_ranking_previdencia", _page(f"Previdência &middot; {_esc(comp)}",
+                                                   "Ranking da <em>previdência</em>", body, src, sig)))
+
+    # 5. Ranking resseguradoras
+    rs_groups = sorted((data.get("reinsurance") or {}).get("ranking_groups", []),
+                       key=lambda g: -(g.get("ceded") or 0))[:TOP_N]
+    rows = [[str(i), _esc(g["group_name"]), _bi(g.get("ceded"), 2), fmt_pct(g.get("share_pct")),
+             fmt_signed_pct(g.get("ceded_yoy_pct")), "Local" if g.get("is_local") else "Exterior"]
+            for i, g in enumerate(rs_groups, start=1)]
+    body = ('<p class="lede">Os 10 maiores resseguradores pelo prêmio que receberam das seguradoras '
+            'brasileiras. Valores em R$ bilhões.</p>'
+            + _table(["#", "Ressegurador", "Prêmio recebido", "Participação",
+                      f"Variação {vs.replace('vs. ', 'vs ')}", "Tipo"], rows))
+    slides.append(("05_ranking_resseguro", _page(f"Resseguro &middot; {_esc(comp)}",
+                                                 "Ranking do <em>resseguro</em>", body, src, sig)))
+
+    total = len(slides)
+    return [(stem, sec.replace(f"<span>{sig}</span></div></section>",
+                               f"<span>{sig} &middot; {i}/{total}</span></div></section>"))
+            for i, (stem, sec) in enumerate(slides, start=1)]
