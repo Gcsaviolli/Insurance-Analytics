@@ -4,7 +4,8 @@ import gzip
 import json
 from pathlib import Path
 
-from etl.social_compact import build_compact_slides, collect_compact
+from etl.social import TEMPLATE_PATH, render_post
+from etl.social_compact import build_compact_placeholders, build_compact_slides, collect_compact
 
 
 def _w(base: Path, rel: str, data: dict) -> None:
@@ -47,3 +48,8 @@ def test_compact_carousel_has_overview_and_four_rankings(tmp_path: Path) -> None
     assert "OUTROS GRUPOS" not in html["02_ranking_emissao"]
     assert "GRUPO PEQUENO" not in html["03_ranking_resultado"]  # abaixo de 0,5% do prêmio
     assert "5/5" in html["05_ranking_resseguro"]
+
+    text, unknown = render_post(TEMPLATE_PATH.read_text(encoding="utf-8"),
+                                build_compact_placeholders(collect_compact(tmp_path, "2026-09")))
+    assert unknown == []
+    assert text.startswith("Insurance Analytics - Brasil | Janeiro a Setembro de 2026")
