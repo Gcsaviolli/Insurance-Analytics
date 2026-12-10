@@ -9,6 +9,21 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude (Dory), painel abre no último mês e em Mercado Geral
+
+**Branch:** `claude/project-thread-56det5`.
+
+**Feito:**
+- Quem abre o painel pelo endereço sem `#` cai sempre em **Mercado Geral**, no **último mês disponível** (`segments.js`, função `start`). Antes abria em Seguros ou no segmento guardado na aba do navegador.
+- O mês inicial é a maior competência da lista (`app.js`, `populateMetaControls`), sem depender da ordem da lista. Nada fixo em set/2026: na rotina mensal o mês novo vira o padrão sozinho.
+- Links com endereço explícito continuam valendo: `#overview`, `#lob`, `#entity/<código>`, `#report/AAAA-MM` (Seguros), `#mercado/<aba>`, `#previdencia/<aba>`, `#resseguro/<aba>` e `?window=month|12m`.
+- Ao clicar em Seguros, o endereço ganha `#overview` (ou a aba atual), para recarregar a página ou copiar o link não voltar para Mercado Geral.
+- Site público atualizado só nas páginas (`refresh_pages`), números iguais. Testado no container com Playwright: sem `#` abre Mercado Geral Set/2026; os 6 links explícitos abrem onde devem; Seguros + recarregar fica em Seguros.
+
+**Falta / próximo passo exato:** merge do PR desta branch na `main` (clique do Saviolli). O gh-pages já está publicado.
+
+---
+
 ## 10/12/2026, Claude, aviso automático de mês novo da SUSEP
 
 **Branch:** `claude/project-thread-5uqd2v`.
