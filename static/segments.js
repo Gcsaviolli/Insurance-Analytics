@@ -1613,8 +1613,6 @@
     const inst = chart(id);
     if (!inst) return;
     const pal = IA().chartPalette();
-    const light = IA().state.theme === 'light';
-    const vals = data.ufs.map((u) => num(u.value, 0) || 0);
     inst.setOption(
       {
         backgroundColor: 'transparent',
@@ -1629,18 +1627,23 @@
             return `<strong>${esc(u.name)} (${esc(u.uf)})</strong><br/>${esc(REGION_NAME(u))}<br/>${money(u.value)}<br/>${L('Participação', 'Share')}: <b>${pct(u.share_pct, 2)}</b><br/>${L('Variação anual', 'Year-on-year change')}: <b>${yoy(u.yoy_pct)}</b>`;
           },
         },
+        // Mesmas faixas de participação do carrossel: SP sozinho tem cerca de 40%, então uma
+        // escala contínua deixava o resto do país numa cor só.
         visualMap: {
-          type: 'continuous',
-          min: 0,
-          max: Math.max(...vals, 1),
+          type: 'piecewise',
           left: 8,
           bottom: 8,
-          calculable: false,
-          itemHeight: 110,
-          text: [money(Math.max(...vals, 1)), money(0)],
-          textStyle: { color: pal.muted, fontSize: 10 },
-          inRange: { color: light ? ['#ede9fe', '#a78bfa', '#5b21b6'] : ['#2a1d4a', '#7c3aed', '#e9d5ff'] },
-          formatter: (v) => money(v),
+          itemWidth: 14,
+          itemHeight: 12,
+          itemGap: 4,
+          textStyle: { color: pal.muted, fontSize: 11 },
+          pieces: [
+            { gte: 10, label: L('acima de 10%', 'above 10%'), color: '#8b5cf6' },
+            { gte: 5, lt: 10, label: L('5% a 10%', '5% to 10%'), color: '#a78bfa' },
+            { gte: 2, lt: 5, label: L('2% a 5%', '2% to 5%'), color: '#c4b5fd' },
+            { gte: 1, lt: 2, label: L('1% a 2%', '1% to 2%'), color: '#ddd6fe' },
+            { lt: 1, label: L('até 1%', 'up to 1%'), color: '#f3efff' },
+          ],
         },
         series: [
           {
@@ -1650,11 +1653,11 @@
             nameProperty: 'name',
             layoutCenter: ['54%', '50%'],
             layoutSize: '98%',
-            itemStyle: { borderColor: light ? '#ffffff' : '#120c21', borderWidth: 0.8 },
-            label: { show: true, color: light ? '#2e1065' : '#ffffff', fontSize: 9, fontWeight: 700, textBorderColor: light ? '#ffffff' : '#120c21', textBorderWidth: 2 },
-            emphasis: { label: { color: '#ffffff', textBorderColor: '#120c21' }, itemStyle: { areaColor: pal.gold } },
+            itemStyle: { borderColor: '#4c2f8f', borderWidth: 0.6 },
+            label: { show: true, color: '#000000', fontSize: 10, fontWeight: 400 },
+            emphasis: { label: { color: '#000000' }, itemStyle: { areaColor: pal.gold } },
             select: { disabled: true },
-            data: data.ufs.map((u) => ({ name: u.uf, value: num(u.value, 0) || 0 })),
+            data: data.ufs.map((u) => ({ name: u.uf, value: num(u.share_pct, 0) || 0 })),
           },
         ],
       },
