@@ -74,7 +74,7 @@
     return IA().fmtYoY(n);
   };
   const int = (v) => IA().fmtInt(v);
-  const tip = (calc, fonte) => IA().infoTipHtml({ calc, fonte });
+  const tip = (calc, fonte, nota) => IA().infoTipHtml({ calc, fonte, nota });
   const signCls = (v) => {
     const n = num(v);
     return n === null ? 'val-muted' : n >= 0 ? 'val-pos' : 'val-neg';
@@ -785,7 +785,7 @@
     const stock = [
       ['P1', `PMBAC ${L('em', 'at')} ${monthLbl(dec)}`, b.reserves_open, L('saldo antes da janela escolhida', 'balance before the chosen window'), ''],
       ['P2', L('Captação com portabilidade', 'Net inflow with portability'), b.net_flow_with_portability, `${L('fluxos', 'flows')} ${winFlow()}`, ''],
-      ['P3', L('Rendimento, tradicional e outros', 'Returns, traditional and other'), b.reserves_other_change, L('diferença que fecha o saldo', 'difference that closes the balance'), ''],
+      ['P3', L('Rendimento, tradicional e outros', 'Returns, traditional and other'), b.reserves_other_change, L('rendimento das aplicações e outros movimentos que fecham o saldo', 'investment returns and other movements that close the balance'), ''],
       ['P4', `PMBAC ${L('no mês', 'at month end')}`, b.reserves_close, `${L('variação', 'change')} ${winFlow()} ${money(b.reserves_change)}`, 'is-final-net'],
     ];
     return [
@@ -831,7 +831,7 @@
             tip: tip(L('Benefícios pagos (rendas e pecúlios), somados no período escolhido.', 'Benefits paid (annuities and lump sums), summed over the chosen period.'), 'SUSEP, SES: Ses_Contrib_Benef.') },
           { label: L('Provisões técnicas', 'Technical reserves'), val: money(k.reserves_total),
             sub: `${deltaPill(k.reserves_total_yoy_pct, vsPrior)} <span>PMBC ${money(k.reserves_pmbc)} · ${L('outras', 'other')} ${money(k.reserves_other)}</span>`,
-            tip: tip(L('PMBAC de VGBL e PGBL mais PMBC e outras provisões do VGBL. A base SES não abre por produto o PMBC e as outras provisões do PGBL, nem as provisões do tradicional.', 'VGBL and PGBL PMBAC plus VGBL PMBC and other reserves. The SES base has no product split for PGBL PMBC and other reserves, nor for traditional plan reserves.'), 'SUSEP, SES: ses_pgbl_fundos, ses_vgbl_fundos, ses_provramos (ramos 1392 e 0994).') },
+            tip: tip(L('PMBAC de VGBL e PGBL mais PMBC e outras provisões do VGBL. A base SES não abre por produto o PMBC e as outras provisões do PGBL, nem as provisões do tradicional.', 'VGBL and PGBL PMBAC plus VGBL PMBC and other reserves. The SES base has no product split for PGBL PMBC and other reserves, nor for traditional plan reserves.'), 'SUSEP, SES: ses_pgbl_fundos, ses_vgbl_fundos, ses_provramos (ramos 1392 e 0994).', L('Inclui a PMBAC do cartão ao lado. PMBC e outras, na linha de baixo, são as partes que somam a ela.', 'Includes the PMBAC in the next card. PMBC and other, in the line below, are the parts added to it.')) },
           { label: L('Participantes', 'Participants'), val: int(k.participants),
             sub: `<span>${int(k.companies_count)} ${L('companhias com operação', 'active companies')}</span>`,
             tip: tip(L('Estoque de participantes no fim do mês, somando os planos. Uma pessoa com dois planos conta duas vezes.', 'Stock of participants at month end, adding up plans. A person with two plans counts twice.'), 'SUSEP, SES: ses_quantprev_part.') },
@@ -1132,7 +1132,7 @@
         const cards = [
           { label: L('Prêmio cedido em resseguro', 'Premium ceded to reinsurers'), val: money(k.ceded), hl: true,
             sub: `${deltaPill(k.ceded_yoy_pct, vsPrior)} <span>${int(k.cessionaires_count)} ${L('resseguradoras', 'reinsurers')}</span>`,
-            tip: tip(L('Cessões das seguradoras a resseguradores locais, admitidos e eventuais (quadro 51), no período escolhido.', 'Cessions from insurers to local, admitted and occasional reinsurers (table 51), over the chosen period.'), SRC_CESS) },
+            tip: tip(L('Cessões das seguradoras a resseguradores locais, admitidos e eventuais (quadro 51), no período escolhido.', 'Cessions from insurers to local, admitted and occasional reinsurers (table 51), over the chosen period.'), SRC_CESS, L('Inclui as cessões de todas as cedentes e ramos. Na aba Seguros, o cedido vem do SES só dos ramos de danos e pessoas, por isso é menor.', 'Includes cessions from every cedent and line. In the Insurance tab, ceded premium comes from SES for property, casualty and life lines only, so it is lower.')) },
           { label: L('Recuperações de sinistros', 'Claims recovered'), val: money(k.recovered),
             sub: `<span>${ratio(k.recovery_rate_pct)} ${L('do cedido', 'of ceded')}</span>`,
             tip: tip(L('Sinistros recuperados dos resseguradores dividido pelo prêmio cedido.', 'Claims recovered from reinsurers divided by ceded premium.'), SRC_CESS) },
@@ -1637,7 +1637,7 @@
           bottom: 8,
           calculable: false,
           itemHeight: 110,
-          text: [L('Maior', 'Higher'), L('Menor', 'Lower')],
+          text: [money(Math.max(...vals, 1)), money(0)],
           textStyle: { color: pal.muted, fontSize: 10 },
           inRange: { color: light ? ['#ede9fe', '#a78bfa', '#5b21b6'] : ['#2a1d4a', '#7c3aed', '#e9d5ff'] },
           formatter: (v) => money(v),
@@ -1684,7 +1684,10 @@
                 previdencia: L('Contribuições do PGBL e dos planos tradicionais.', 'PGBL and traditional plan contributions.'),
                 capitalizacao: L('Receitas com títulos de capitalização.', 'Capitalization bond revenues.'),
               }[key],
-              SRC_MKT
+              SRC_MKT,
+              key === 'danos' || key === 'pessoas'
+                ? L('Mesma definição da Síntese da SUSEP (prêmio direto). A aba Seguros usa o prêmio emitido contábil, o mesmo das demonstrações financeiras, por isso o valor lá difere um pouco.', 'Same definition as the SUSEP Summary (direct premium). The Insurance tab uses booked written premium, the same as in the financial statements, so the value there differs slightly.')
+                : undefined
             ),
           };
         };
@@ -1758,7 +1761,7 @@
         const segLbl = (REGION_SEGS.find((x) => x[0] === mkt.region) || [])[1] || '';
         const cards = [
           { label: `${segLbl} · ${L('total das UFs', 'total of the states')}`, val: money(r.total), hl: true, sub: deltaPill(r.yoy_pct, vsPrior),
-            tip: tip(L('Soma das 27 unidades da federação na janela escolhida.', 'Sum of the 27 states in the chosen window.'), 'SUSEP, SES: ses_uf2, ses_pgbl_uf, ses_prev_uf, ses_cap_uf.') },
+            tip: tip(L('Soma das 27 unidades da federação na janela escolhida.', 'Sum of the 27 states in the chosen window.'), 'SUSEP, SES: ses_uf2, ses_pgbl_uf, ses_prev_uf, ses_cap_uf.', L('A base por UF traz o prêmio direto e as contribuições. Por isso o total fica um pouco abaixo do Mercado Geral, que usa as receitas da Síntese.', 'The state-level base has direct premium and contributions. So the total is slightly below the Total market, which uses the Summary revenues.')) },
           { label: L('Maior estado', 'Largest state'), val: top.name ? `${top.name}` : 'N/D', sub: `<span>${pct(top.share_pct)} ${L('do total', 'of total')}</span> ${deltaPill(top.yoy_pct, vsPrior)}` },
           { label: L('Maior região', 'Largest region'), val: topReg.region ? REGION_NAME(topReg) : 'N/D', sub: `<span>${pct(topReg.share_pct)} ${L('do total', 'of total')}</span> ${deltaPill(topReg.yoy_pct, vsPrior)}` },
           { label: L('Estados que cresceram', 'States that grew'), val: `${int(grew)} / ${int(ufs.length)}`, sub: `<span>${L('contra a mesma janela do ano anterior', 'against the same window a year earlier')}</span>` },
