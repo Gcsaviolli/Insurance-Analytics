@@ -86,22 +86,32 @@ def _name(raw: Any) -> str:
     return _esc(str(raw or "").replace("´", "'"))
 
 
-def _spark(values: list[float]) -> str:
-    """Barras dos últimos 12 meses, sem eixo nem legenda. O último mês fica em destaque."""
-    vals = [v for v in values if v is not None][-12:]
-    if len(vals) < 2:
+def _spark(rows: list[tuple[int, float | None]], year: int, month: int) -> str:
+    """Acumulado no ano mês a mês: de janeiro até o mês da competência, ano anterior (barra
+    apagada) ao lado do ano atual (barra lilás). Sem eixo, para não poluir."""
+    by = {int(a): v for a, v in rows if v is not None}
+    pairs = [(by.get((year - 1) * 100 + m), by.get(year * 100 + m)) for m in range(1, month + 1)]
+    if not pairs or any(c is None for _, c in pairs):
         return ""
-    w, h, gap = 300, 74, 5
-    bw = (w - gap * (len(vals) - 1)) / len(vals)
-    top = max(vals) or 1
+    w, h, gap, inner = 300, 74, 6, 2
+    top = max(max(p or 0, c or 0) for p, c in pairs) or 1
+    gw = (w - gap * (len(pairs) - 1)) / len(pairs)
+    bw = (gw - inner) / 2
     bars = []
-    for i, v in enumerate(vals):
-        bh = max(3.0, v / top * h)
-        color = "#C4B5FD" if i == len(vals) - 1 else "#5B3FB0"
-        bars.append(f'<rect x="{i * (bw + gap):.1f}" y="{h - bh:.1f}" width="{bw:.1f}" '
-                    f'height="{bh:.1f}" rx="2" fill="{color}"/>')
+    for i, (p, c) in enumerate(pairs):
+        x = i * (gw + gap)
+        for j, (v, color) in enumerate(((p, "#3B2A6E"), (c, "#C4B5FD"))):
+            if v is None:
+                continue
+            bh = max(3.0, v / top * h)
+            bars.append(f'<rect x="{x + j * (bw + inner):.1f}" y="{h - bh:.1f}" width="{bw:.1f}" '
+                        f'height="{bh:.1f}" rx="1.5" fill="{color}"/>')
+    from etl.social import MONTHS_PT
+
+    last = MONTHS_PT[f"{month:02d}"][1].lower()
     return (f'<div class="spark"><svg width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
-            f'{"".join(bars)}</svg><span>últimos 12 meses</span></div>')
+            f'{"".join(bars)}</svg><span><i class="k1"></i>{year - 1} <i class="k2"></i>{year}'
+            f' &middot; jan a {last}</span></div>')
 
 
 def _seg_card(title: str, value: str, delta: str, lines: list[str], spark: str = "") -> str:
@@ -128,6 +138,8 @@ COMPACT_CSS = """
 .seg-row { display: flex; justify-content: space-between; align-items: flex-end; }
 .spark { display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 8px; }
 .spark span { font-size: 15px; color: #9C96B0; margin-top: 4px; letter-spacing: 0.5px; }
+.spark i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin: 0 5px 0 8px; }
+.spark i.k1 { background: #3B2A6E; } .spark i.k2 { background: #C4B5FD; }
 .foot span { white-space: nowrap; }
 .foot-note { font-size: 18px; color: #9C96B0; line-height: 1.45; margin-top: 18px; }
 """
@@ -174,11 +186,12 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
         ins_total, ins_yoy = k.get("gross_issued_premium"), k.get("yoy_growth_pct")
         dn_v, dn_y = dn.get("issued_premium"), dn.get("yoy_growth_pct")
         ps_v, ps_y = ps.get("issued_premium"), ps.get("yoy_growth_pct")
+    yr, mo = int(ov["filters"]["year"]), int(str(ov["filters"]["period"])[-2:])
     monthly = (data.get("market") or {}).get("monthly") or []
-    sp_seg = _spark([(r.get("danos") or 0) + (r.get("pessoas") or 0) for r in monthly])
-    sp_prev = _spark([(r.get("vgbl") or 0) + (r.get("previdencia") or 0) for r in monthly])
-    sp_res = _spark([r.get("ceded") for r in sorted((data.get("reinsurance") or {}).get("monthly_trend") or [],
-                                                     key=lambda r: r.get("anomes") or 0)])
+    sp_seg = _spark([(r["anomes"], (r.get("danos") or 0) + (r.get("pessoas") or 0)) for r in monthly], yr, mo)
+    sp_prev = _spark([(r["anomes"], (r.get("vgbl") or 0) + (r.get("previdencia") or 0)) for r in monthly], yr, mo)
+    sp_res = _spark([(r["anomes"], r.get("ceded"))
+                     for r in (data.get("reinsurance") or {}).get("monthly_trend") or []], yr, mo)
     cards = _seg_card(
         "Seguros", fmt_brl(ins_total),
         f"{fmt_signed_pct(ins_yoy)} {vs}",
