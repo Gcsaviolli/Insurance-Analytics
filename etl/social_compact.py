@@ -240,3 +240,54 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
     return [(stem, sec.replace(f"<span>{sig}</span></div></section>",
                                f"<span>{sig} &middot; {i}/{total}</span></div></section>"))
             for i, (stem, sec) in enumerate(slides, start=1)]
+
+
+def _verb(v: Any, plural: bool) -> str:
+    if v is None:
+        return "ficou sem comparação"
+    if v >= 0:
+        return f"{'cresceram' if plural else 'cresceu'} {fmt_pct(v)}"
+    return f"{'caíram' if plural else 'caiu'} {fmt_pct(abs(v))}"
+
+
+def build_compact_placeholders(data: dict[str, Any]) -> dict[str, str]:
+    """Campos do modelo do post (config/linkedin/modelo_post.md), com os mesmos números do card 1."""
+    from etl.social import PUBLIC_PANEL_URL
+
+    ov = data["overview"]
+    k = ov["kpis"]
+    mk = (data.get("market") or {}).get("kpis") or {}
+    pk = (data.get("pension") or {}).get("kpis") or {}
+    prod = {p.get("product"): p for p in (data.get("pension") or {}).get("by_product", [])}
+    rk = (data.get("reinsurance") or {}).get("kpis") or {}
+    md, mp, pg = mk.get("danos") or {}, mk.get("pessoas") or {}, mk.get("previdencia") or {}
+    total = (md.get("ytd") or 0) + (mp.get("ytd") or 0)
+    prior = (md.get("ytd_ly") or 0) + (mp.get("ytd_ly") or 0)
+    snap = Snapshot(period=ov["filters"], kpis=k, prior_kpis=None, macro_lobs=[], monthly_trend=[],
+                    ranking_groups=[])
+    words = _period_words(snap)
+    titulo = " ".join(w if w in ("a", "de") else w[:1].upper() + w[1:]
+                      for w in words["periodo_extenso"].split(" "))
+    return {
+        **words,
+        "periodo_titulo": titulo,
+        "url_painel": PUBLIC_PANEL_URL,
+        "seg_premio": fmt_brl(total),
+        "seg_var": fmt_signed_pct((total / prior - 1) * 100 if prior else None),
+        "danos": fmt_brl(md.get("ytd")),
+        "danos_var": fmt_signed_pct(md.get("ytd_yoy_pct")),
+        "pessoas": fmt_brl(mp.get("ytd")),
+        "pessoas_var": fmt_signed_pct(mp.get("ytd_yoy_pct")),
+        "lucro": fmt_brl(k.get("dre_net_income")),
+        "roe": fmt_pct(k.get("roi_annualized_pct")),
+        "ic": fmt_pct(k.get("gross_combined_ratio_pct")),
+        "prev_contrib": fmt_brl(pk.get("contributions")),
+        "prev_var": fmt_signed_pct(pk.get("contributions_yoy_pct")),
+        "vgbl_frase": _verb((prod.get("VGBL") or {}).get("contributions_yoy_pct"), False),
+        "pgbl_frase": _verb(pg.get("ytd_yoy_pct"), True),
+        "pmbac": _tri_or_bi(pk.get("reserves")),
+        "pmbac_var": fmt_signed_pct(pk.get("reserves_yoy_pct")),
+        "cedido": fmt_brl(rk.get("ceded")),
+        "cedido_var": fmt_signed_pct(rk.get("ceded_yoy_pct")),
+        "local_share": fmt_pct(rk.get("local_share_pct")),
+    }

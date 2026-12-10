@@ -31,6 +31,7 @@ from typing import Any
 from etl.config import CONFIG_DIR, DUCKDB_PATH, PROJECT_ROOT
 
 TEMPLATE_PATH = CONFIG_DIR / "linkedin" / "modelo_post.md"
+TEMPLATE_FULL_PATH = CONFIG_DIR / "linkedin" / "modelo_post_completo.md"
 LOCAL_SETTINGS_PATH = CONFIG_DIR / "local.json"  # personal, gitignored
 PUBLIC_PANEL_URL = "https://gcsaviolli.github.io/Insurance-Analytics/"
 
@@ -1203,7 +1204,15 @@ def build_linkedin_kit(
     slides_dir = out / "slides"
     slides_dir.mkdir(parents=True, exist_ok=True)
 
-    values = build_placeholders(snap)
+    if compact:
+        from etl.social_compact import build_compact_placeholders, collect_compact
+
+        compact_data = collect_compact(Path(site_dir), period_id)
+        values = build_compact_placeholders(compact_data)
+    else:
+        values = build_placeholders(snap)
+        if Path(template_path) == TEMPLATE_PATH:
+            template_path = TEMPLATE_FULL_PATH
     text, unknown = render_post(Path(template_path).read_text(encoding="utf-8"), values)
     (out / "post.md").write_text(text, encoding="utf-8")
 
@@ -1211,7 +1220,7 @@ def build_linkedin_kit(
     if compact:
         from etl.social_compact import COMPACT_CSS, build_compact_slides, collect_compact
 
-        slides = build_compact_slides(collect_compact(Path(site_dir), period_id), signature)
+        slides = build_compact_slides(compact_data, signature)
         extra_css = COMPACT_CSS
     else:
         slides = build_slides(snap, signature, include_ranking)

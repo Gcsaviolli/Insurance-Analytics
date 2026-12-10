@@ -1,30 +1,14 @@
-Insurance Analytics - Brasil | {{periodo_extenso}}
+Insurance Analytics - Brasil | {{periodo_titulo}}
 
-O mercado de seguros de danos e pessoas emitiu {{premio_emitido}} em prêmios no acumulado de {{periodo_curto}}, {{variacao_premio_frase}} sobre o mesmo período de {{ano_anterior}}.
+Compartilho com a rede meu painel interativo com os dados analíticos do Mercado de Seguros no Brasil (fonte SUSEP): {{url_painel}}
 
-O que os dados públicos da SUSEP mostram nesta competência:
+Seguros: {{seg_premio}} em prêmios ({{seg_var}} vs. {{ano_anterior}}). Danos somou {{danos}} ({{danos_var}}) e Pessoas, {{pessoas}} ({{pessoas_var}}). As seguradoras lucraram {{lucro}}, com ROE de {{roe}} e índice combinado de {{ic}}.
 
-1. Crescimento
-Prêmio emitido de {{premio_emitido}} ({{variacao_premio}} vs. {{ano_anterior}}). {{destaque_crescimento}}
+Previdência: {{prev_contrib}} em contribuições ({{prev_var}}). O VGBL {{vgbl_frase}}, enquanto PGBL e tradicional {{pgbl_frase}}. As reservas (PMBaC de VGBL e PGBL) chegaram a {{pmbac}} ({{pmbac_var}}).
 
-2. Subscrição
-Índice combinado bruto de {{ic_bruto}} ({{ic_bruto_delta}} vs. {{ano_anterior}}) e margem de contribuição de {{margem_bruta}} ({{margem_bruta_pct}} do prêmio ganho). {{destaque_margem}}
+Resseguro: as seguradoras cederam {{cedido}} ({{cedido_var}}), e {{local_share}} desse valor foi para resseguradores locais.
 
-3. Resseguro
-O mercado cedeu {{premio_cedido}} em resseguro e reteve {{retencao}} do prêmio emitido. O efeito líquido do resseguro sobre a margem foi de {{impacto_resseguro}}, levando o índice combinado retido para {{ic_retido}}.
+Fonte: SUSEP (SES, Quadro 23 e Painel de Inteligência)
 
-4. Resultado das companhias
-O lucro líquido somado foi de {{lucro_liquido}} ({{variacao_lucro}} vs. {{ano_anterior}}), com ROE anualizado de {{roi}} sobre o patrimônio líquido médio. O resultado financeiro e patrimonial respondeu por {{resultado_financeiro}}.
-
-5. Sinal recente
-{{destaque_tendencia}}
-
-{{leitura_do_autor}}
-
-Os quadros completos estão no carrossel, na mesma ordem do Summary do painel.
-
-{{link_painel}}
-
-Fonte: SUSEP, Sistema de Estatísticas (SES) e Quadro 23, base pública. Escopo: seguros de danos e pessoas, como no Painel de Inteligência da SUSEP. Competência {{competencia}}. Valores acumulados no ano, em reais correntes. {{nota_auditoria}} Elaboração própria.
-
-#seguros #mercadosegurador #SUSEP #resseguro #dados #analytics
+#seguros #previdencia #resseguro #SUSEP #mercadosegurador #dados
+#Insurance #pension #reinsurance #insurancemarket #vibecoding
