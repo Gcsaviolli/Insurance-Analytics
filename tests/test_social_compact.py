@@ -60,4 +60,5 @@ def test_modelo_post_mantem_notas_de_rodape():
 
     texto = TEMPLATE_PATH.read_text(encoding="utf-8")
     assert "*A visualização da plataforma em dispositivos móveis" in texto
-    assert "**Todo o projeto está disponível para reprodução local no meu GitHub: {{url_github}}" in texto
+    assert "**Todo o projeto está disponível para reprodução no meu GitHub: {{url_github}}" in texto
+    assert "ROE" not in texto
