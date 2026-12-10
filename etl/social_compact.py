@@ -135,11 +135,23 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
     if k.get("roi_annualized_pct") is not None and prior.get("roi_annualized_pct") is not None:
         roi_delta = k["roi_annualized_pct"] - prior["roi_annualized_pct"]
 
+    # Seguros no card geral: mesma definição da aba Mercado Geral e do Painel de Inteligência da
+    # SUSEP (Síntese), para os três baterem. Os rankings usam o prêmio contábil da aba Seguros.
+    md, mp = mk.get("danos") or {}, mk.get("pessoas") or {}
+    if md.get("ytd") is not None and mp.get("ytd") is not None:
+        ins_total = md["ytd"] + mp["ytd"]
+        prev_total = (md.get("ytd_ly") or 0) + (mp.get("ytd_ly") or 0)
+        ins_yoy = (ins_total / prev_total - 1) * 100 if prev_total else None
+        dn_v, dn_y, ps_v, ps_y = md["ytd"], md.get("ytd_yoy_pct"), mp["ytd"], mp.get("ytd_yoy_pct")
+    else:
+        ins_total, ins_yoy = k.get("gross_issued_premium"), k.get("yoy_growth_pct")
+        dn_v, dn_y = dn.get("issued_premium"), dn.get("yoy_growth_pct")
+        ps_v, ps_y = ps.get("issued_premium"), ps.get("yoy_growth_pct")
     cards = _seg_card(
-        "Seguros", fmt_brl(k.get("gross_issued_premium")),
-        f"{fmt_signed_pct(k.get('yoy_growth_pct'))} {vs}",
-        [f"Danos <b>{fmt_brl(dn.get('issued_premium'))}</b> ({fmt_signed_pct(dn.get('yoy_growth_pct'))})"
-         f" &middot; Pessoas <b>{fmt_brl(ps.get('issued_premium'))}</b> ({fmt_signed_pct(ps.get('yoy_growth_pct'))})",
+        "Seguros", fmt_brl(ins_total),
+        f"{fmt_signed_pct(ins_yoy)} {vs}",
+        [f"Danos <b>{fmt_brl(dn_v)}</b> ({fmt_signed_pct(dn_y)})"
+         f" &middot; Pessoas <b>{fmt_brl(ps_v)}</b> ({fmt_signed_pct(ps_y)})",
          f"Lucro líquido <b>{fmt_brl(k.get('dre_net_income'))}</b> &middot; ROE <b>{fmt_pct(k.get('roi_annualized_pct'))}</b>"
          f" &middot; Índice combinado <b>{fmt_pct(k.get('gross_combined_ratio_pct'))}</b>"],
     )
@@ -149,8 +161,8 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
         f"{fmt_signed_pct(pk.get('contributions_yoy_pct'))} {vs}",
         [f"VGBL <b>{fmt_brl(vg.get('contributions'))}</b> ({fmt_signed_pct(vg.get('contributions_yoy_pct'))})"
          f" &middot; PGBL e tradicional <b>{fmt_brl(pg.get('ytd'))}</b> ({fmt_signed_pct(pg.get('ytd_yoy_pct'))})",
-         f"Captação líquida <b>{fmt_brl(pk.get('net_flow'))}</b> &middot; Reservas "
-         f"<b>{_tri_or_bi(pk.get('reserves_total'))}</b> ({fmt_signed_pct(pk.get('reserves_total_yoy_pct'))})"],
+         f"Resgates <b>{fmt_brl(pk.get('surrenders'))}</b> &middot; PMBaC de VGBL e PGBL "
+         f"<b>{_tri_or_bi(pk.get('reserves'))}</b> ({fmt_signed_pct(pk.get('reserves_yoy_pct'))})"],
     )
     cards += _seg_card(
         "Resseguro", fmt_brl(rk.get("ceded")),
@@ -202,12 +214,12 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
                        key=lambda g: -(g.get("contributions") or 0))[:TOP_N]
     rows = [[str(i), _esc(g["group_name"]), _bi(g.get("contributions")),
              fmt_pct(g.get("share_contributions_pct")), fmt_signed_pct(g.get("contributions_yoy_pct")),
-             _bi(g.get("reserves_total"), 0)]
+             _bi(g.get("reserves"), 0)]
             for i, g in enumerate(pg_groups, start=1)]
     body = ('<p class="lede">Os 10 maiores grupos em contribuições de previdência (VGBL, PGBL e '
             'tradicional). Valores em R$ bilhões.</p>'
             + _table(["#", "Grupo", "Contribuições", "Participação<br>de mercado", f"Variação {vs.replace('vs. ', 'vs ')}",
-                      "Reservas"], rows))
+                      "PMBaC"], rows))
     slides.append(("04_ranking_previdencia", _page(f"Previdência &middot; {_esc(comp)}",
                                                    "Ranking da <em>previdência</em>", body, src, sig)))
 
