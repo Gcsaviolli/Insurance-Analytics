@@ -142,10 +142,10 @@ COMPACT_CSS = """
 .spark i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin: 0 5px 0 8px; }
 .spark i.k1 { background: #3B2A6E; } .spark i.k2 { background: #C4B5FD; }
 .foot span { white-space: nowrap; }
-.mg-top { display: flex; align-items: baseline; gap: 26px; margin-top: 18px; }
+.mg-top { display: flex; align-items: baseline; gap: 26px; margin-top: 8px; }
 .mg-v { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 64px; font-weight: 600; color: #F8F7FC; }
 .mg-d { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 26px; color: #DDD6FE; }
-.mg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; margin-top: 18px; }
+.mg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; margin-top: 12px; }
 .mg-grid h3 { font-size: 21px; letter-spacing: 2.5px; text-transform: uppercase; color: #C4B5FD; margin: 0; }
 .mg-k { font-size: 16px; color: #9C96B0; margin: 4px 0 12px; }
 .hb { margin-bottom: 10px; }
@@ -157,6 +157,11 @@ COMPACT_CSS = """
 .hb-t i { display: block; height: 12px; border-radius: 2px; }
 svg .sv { fill: #F8F7FC; font: 600 17px 'JetBrains Mono', Consolas, monospace; }
 svg .sy { fill: #CFCADF; font: 17px Inter, sans-serif; }
+.ufl { fill: #FFFFFF; font: 700 12px Inter, sans-serif; text-anchor: middle; paint-order: stroke;
+  stroke: #120C21; stroke-width: 3px; }
+.uflg { display: flex; flex-wrap: nowrap; gap: 10px; font-size: 14px; color: #CFCADF; margin-top: 8px; }
+.uflg i { display: inline-block; width: 12px; height: 11px; border-radius: 2px; margin-right: 4px; }
+.uflg span { white-space: nowrap; }
 .ufmap { position: relative; margin: 2px auto 0; }
 .uf { position: absolute; width: 44px; height: 44px; border-radius: 4px; display: flex; flex-direction: column;
   align-items: center; justify-content: center; line-height: 1.05; }
@@ -211,19 +216,56 @@ def _stack_years(evo: dict[str, Any]) -> str:
     return (f'<svg width="{w}" height="{h + 30}" viewBox="0 0 {w} {h + 30}">{"".join(parts)}</svg>')
 
 
-def _uf_map(ufs: list[dict[str, Any]]) -> str:
-    by = {u["uf"]: u for u in ufs}
-    top = max((u.get("share_pct") or 0) for u in ufs) or 1
-    s = 44
-    tiles = []
-    for uf, (c, r) in UF_TILES.items():
-        sh = (by.get(uf) or {}).get("share_pct") or 0
-        t = (sh / top) ** 0.45  # realça as UFs pequenas sem esconder o peso de SP
-        bg = _mix("#241B3D", "#C4B5FD", t)
-        fg = "#100E17" if t > 0.6 else "#F8F7FC"
-        tiles.append(f'<div class="uf" style="left:{c * (s + 4)}px;top:{r * (s + 4)}px;background:{bg};color:{fg}">'
-                     f'<b>{uf}</b><span>{fmt_pct(sh, 1) if sh >= 1 else ""}</span></div>')
-    return f'<div class="ufmap" style="width:{6 * (s + 4)}px;height:{8 * (s + 4)}px">{"".join(tiles)}</div>'
+GEO_PATH = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "geo" / "brasil_uf.json"
+# Faixas fixas de participação: SP sozinho tem 40%, então uma escala contínua deixaria o resto do
+# país todo na mesma cor. Com faixas, as diferenças entre os demais estados aparecem.
+UF_BINS = [(0, 1, "até 1%", "#2A1D4A"), (1, 2, "1% a 2%", "#4C2F8F"), (2, 5, "2% a 5%", "#7C3AED"),
+           (5, 10, "5% a 10%", "#A78BFA"), (10, 1000, "acima de 10%", "#E9D5FF")]
+
+
+UF_NUDGE = {"DF": (10, -2), "GO": (-14, 6), "SE": (8, 4), "AL": (10, 0), "RN": (10, -2), "PB": (12, 0),
+            "PE": (-6, 2), "ES": (6, 2), "RJ": (6, 4)}
+
+
+def _uf_svg(ufs: list[dict[str, Any]], width: int = 440) -> str:
+    """Mapa do Brasil por UF (malha do IBGE, a mesma da aba Regiões), colorido por faixa de participação."""
+    import json
+    import math
+
+    try:
+        geo = json.loads(GEO_PATH.read_text(encoding="utf-8"))
+    except OSError:
+        return ""
+    share = {u["uf"]: u.get("share_pct") or 0 for u in ufs}
+    rings_by_uf: dict[str, list[list[list[float]]]] = {}
+    for f in geo["features"]:
+        g = f["geometry"]
+        polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+        rings_by_uf[f["properties"]["name"]] = [ring for poly in polys for ring in poly[:1]]
+    pts = [pt for rings in rings_by_uf.values() for ring in rings for pt in ring]
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    kx = math.cos(math.radians((y0 + y1) / 2))
+    sc = width / ((x1 - x0) * kx)
+    height = (y1 - y0) * sc
+
+    def xy(p: list[float]) -> tuple[float, float]:
+        return (p[0] - x0) * kx * sc, (y1 - p[1]) * sc
+
+    paths, labels = [], []
+    for uf, rings in rings_by_uf.items():
+        v = share.get(uf, 0)
+        color = next(c for lo, hi, _, c in UF_BINS if lo <= v < hi)
+        d = " ".join("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in map(xy, ring)) + "Z" for ring in rings)
+        paths.append(f'<path d="{d}" fill="{color}" stroke="#0B0A10" stroke-width="0.8"/>')
+        big = max(rings, key=len)
+        cx = sum(xy(p)[0] for p in big) / len(big)
+        cy = sum(xy(p)[1] for p in big) / len(big)
+        dx, dy = UF_NUDGE.get(uf, (0, 0))
+        labels.append(f'<text x="{cx + dx:.1f}" y="{cy + 4 + dy:.1f}" class="ufl">{uf}</text>')
+    legend = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for _, _, t, c in UF_BINS)
+    return (f'<svg width="{width}" height="{height:.0f}" viewBox="0 0 {width} {height:.0f}">'
+            f'{"".join(paths)}{"".join(labels)}</svg><div class="uflg">{legend}</div>')
 
 
 def _mix(a: str, b: str, t: float) -> str:
@@ -242,26 +284,34 @@ def build_market_slide(data: dict[str, Any], comp: str, vs: str, src: str, sig: 
         return None
     tot = kp["total"]
     mes = _esc(comp.split("/")[0].lower())
+    ano = mk.get("year", "")
     segs = _hbars([(lbl, (kp.get(key) or {}).get("ytd") or 0, color, _bi((kp.get(key) or {}).get("ytd")),
                     f"{fmt_pct((kp.get(key) or {}).get('share_ytd_pct'))} &middot; "
                     f"{fmt_signed_pct((kp.get(key) or {}).get('ytd_yoy_pct'))}")
                    for key, lbl, color in MG_SEGS], 380)
     regs = _hbars([(r["region"], r["value"], "#A78BFA", _bi(r["value"]),
                     f"{fmt_pct(r['share_pct'])} &middot; {fmt_signed_pct(r['yoy_pct'])}")
-                   for r in rg["regions"]], 380)
+                   for r in rg["regions"]], 360)
+    top_ufs = sorted(rg.get("ufs") or [], key=lambda u: -(u.get("value") or 0))[:3]
+    ufs = _hbars([(_esc(u["name"]), u["value"], "#7C3AED", _bi(u["value"]),
+                   f"{fmt_pct(u['share_pct'])} &middot; {fmt_signed_pct(u['yoy_pct'])}")
+                  for u in top_ufs], 360)
     body = (
-        f'<p class="lede">Seguros, previdência e capitalização &middot; acumulado de jan a {mes} de {mk.get("year", "")}</p>'
+        f'<p class="author">{_esc("Gabriel Cardoso Saviolli")}</p>'
+        f'<p class="lede" style="margin-top:10px">Mercado Geral &middot; acumulado de jan a {mes} de {ano}</p>'
         f'<div class="mg-top"><span class="mg-v">{fmt_brl(tot["ytd"])}</span>'
         f'<span class="mg-d">{fmt_signed_pct(tot.get("ytd_yoy_pct"))} {vs}</span></div>'
         '<div class="mg-grid">'
         f'<div><h3>Por segmento</h3><p class="mg-k">R$ bi &middot; participação &middot; variação</p>{segs}</div>'
-        f'<div><h3>Mesmo período, 2022 a {mk.get("year", "")}</h3><p class="mg-k">R$ bi, jan a {mes} de cada ano '
-        f'&middot; cores dos segmentos</p>{_stack_years(mk.get("evolution") or {})}</div>'
-        f'<div><h3>Por região</h3><p class="mg-k">R$ bi &middot; participação &middot; variação</p>{regs}</div>'
-        f'<div><h3>Por estado</h3><p class="mg-k">participação no total</p>{_uf_map(rg.get("ufs") or [])}</div>'
+        f'<div><h3>Jan a {mes}, 2022 a {ano}</h3><p class="mg-k">R$ bi &middot; cores dos segmentos</p>'
+        f'{_stack_years(mk.get("evolution") or {})}</div>'
+        f'<div><h3>Por estado</h3>{_uf_svg(rg.get("ufs") or [], 400)}</div>'
+        f'<div><h3>Por região</h3><p class="mg-k">R$ bi &middot; participação &middot; variação</p>{regs}'
+        f'<h3 style="margin-top:22px">Maiores estados</h3><div style="margin-top:10px">{ufs}</div></div>'
         '</div>'
     )
-    return _page(f"Mercado Geral &middot; {_esc(comp)}", "Mercado <em>supervisionado</em>", body, src, sig)
+    return _page(f"Dados públicos da SUSEP &middot; {_esc(comp)}", "Insurance Analytics <em>- Brasil</em>",
+                 body, src, sig)
 
 
 def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str, str]]:
@@ -338,15 +388,18 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
          f"<b>{fmt_brl(loc.get('net_income'))}</b> &middot; índice combinado <b>{fmt_pct(loc.get('combined_ratio_pct'))}</b>"],
         sp_res,
     )
-    body = (f'<p class="author">{_esc("Gabriel Cardoso Saviolli")}</p>'
-            f'<p class="lede" style="margin-top:14px">Mercado segurador brasileiro &middot; {_esc(periodo)}</p>'
-            f'{cards}')
-    slides.append(("01_overview", _page(f"Dados públicos da SUSEP &middot; {_esc(comp)}",
-                                        "Insurance Analytics <em>- Brasil</em>", body, src, sig)))
-
     mg = build_market_slide(data, comp, vs, src, sig)
     if mg:
-        slides.append(("02_mercado_geral", mg))
+        slides.append(("01_mercado_geral", mg))
+        body = (f'<p class="lede">{_esc(periodo)}</p>{cards}')
+        slides.append(("02_overview", _page(f"Overview &middot; {_esc(comp)}",
+                                            "Seguros, previdência <em>e resseguro</em>", body, src, sig)))
+    else:
+        body = (f'<p class="author">{_esc("Gabriel Cardoso Saviolli")}</p>'
+                f'<p class="lede" style="margin-top:14px">Mercado segurador brasileiro &middot; {_esc(periodo)}</p>'
+                f'{cards}')
+        slides.append(("01_overview", _page(f"Dados públicos da SUSEP &middot; {_esc(comp)}",
+                                            "Insurance Analytics <em>- Brasil</em>", body, src, sig)))
 
     groups = [g for g in ov.get("ranking_groups", []) if g.get("group_name") not in GROUP_PLACEHOLDERS]
 
