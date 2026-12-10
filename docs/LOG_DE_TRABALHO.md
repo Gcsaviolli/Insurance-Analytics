@@ -342,3 +342,8 @@ Para retomar:
 **Não verificado (desconhecido):** comportamento com o armazém real. Não havia DuckDB com os dados da SUSEP na sessão. Os números da Bridge aberta vistos no teste local saíram de uma soma provisória feita só para visualizar o layout.
 
 **Como testei sem os dados reais:** cópia do repo com `encoding='latin-1'` no lugar de `cp1252` (o DuckDB da sessão não tinha a extensão de encodings), site estático de teste com os JSONs publicados e varredura com Playwright em PT e EN.
+
+### 10/12/2026 (tarde) - PMBaC fora do card de Previdência
+- Feito: PMBaC saiu do card 1 (quadro Previdência) e do texto do post (modelo_post.md). Continua só como coluna no ranking de previdência (card 4).
+- Kit set/2026 regerado (PDF, cards, post) e copiado para a pasta oficial Publicacoes\linkedin\2026-09.
+- Falta: o usuário publicar o post no LinkedIn (manual, só com o aval dele).
