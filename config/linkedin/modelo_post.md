@@ -16,7 +16,7 @@ O mercado cedeu {{premio_cedido}} em resseguro e reteve {{retencao}} do prêmio 
 4. Resultado das companhias
 O lucro líquido somado foi de {{lucro_liquido}} ({{variacao_lucro}} vs. {{ano_anterior}}), com ROE anualizado de {{roi}} sobre o patrimônio líquido médio. O resultado financeiro e patrimonial respondeu por {{resultado_financeiro}}.
 
-5. Sinal do mês
+5. Sinal recente
 {{destaque_tendencia}}
 
 {{leitura_do_autor}}

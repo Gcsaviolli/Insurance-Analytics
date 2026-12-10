@@ -168,6 +168,7 @@ def _cmd_linkedin(args: argparse.Namespace) -> int:
         signature=args.assinatura,
         include_ranking=args.incluir_ranking,
         render=not args.sem_imagens,
+        site_dir=Path(args.do_site) if args.do_site else None,
     )
     print(json.dumps(result, indent=2, ensure_ascii=False))
     if result["unknown_placeholders"]:
@@ -327,6 +328,9 @@ def build_parser() -> argparse.ArgumentParser:
                       help="Tira o card do ranking (quadro 01 do Summary)")
     p_li.add_argument("--sem-imagens", action="store_true",
                       help="Gera só texto e HTML, sem abrir o navegador para criar PNG e PDF")
+    p_li.add_argument("--do-site", default=None,
+                      help="Lê os números do site público gerado (pasta com build.json e data/), "
+                           "sem precisar do DuckDB. Ex.: site_publico ou um clone do gh-pages")
     p_li.set_defaults(func=_cmd_linkedin)
 
     # site (public static version)

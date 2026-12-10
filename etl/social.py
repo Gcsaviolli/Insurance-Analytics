@@ -32,6 +32,7 @@ from etl.config import CONFIG_DIR, DUCKDB_PATH, PROJECT_ROOT
 
 TEMPLATE_PATH = CONFIG_DIR / "linkedin" / "modelo_post.md"
 LOCAL_SETTINGS_PATH = CONFIG_DIR / "local.json"  # personal, gitignored
+PUBLIC_PANEL_URL = "https://gcsaviolli.github.io/Insurance-Analytics/"
 
 
 def _default_output_dir() -> Path:
@@ -213,6 +214,44 @@ def collect_snapshot(period: str, db_path: Path = DUCKDB_PATH) -> Snapshot:
     return snap
 
 
+def collect_snapshot_from_site(period: str, site_dir: Path, group_mode: str = "curated") -> Snapshot:
+    """Same snapshot, read from the published static site (`data/overview/*.json.gz`).
+
+    Lets the kit run anywhere (no DuckDB) and guarantees the carousel shows exactly the
+    numbers of the public dashboard. `site_dir` is a clone of `gh-pages` or `site_publico`.
+    """
+    import gzip
+
+    base = Path(site_dir) / "data" / "overview"
+
+    def load(pid: str) -> dict[str, Any] | None:
+        f = base / f"basis-gross__group_mode-{group_mode}__period-{pid}.json.gz"
+        if not f.exists():
+            return None
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
+            return json.load(fh)
+
+    cur = load(period)
+    if cur is None:
+        raise FileNotFoundError(f"Competência {period} não está no site em {base}")
+    prior = load(f"{int(period[:4]) - 1}-{period[-2:]}")
+    snap = Snapshot(
+        period=cur["filters"],
+        kpis=cur["kpis"],
+        prior_kpis=prior["kpis"] if prior else None,
+        macro_lobs=cur.get("by_macro_lob", []),
+        monthly_trend=cur.get("monthly_trend", []),
+        ranking_groups=cur.get("ranking_groups", []),
+    )
+    snap.derived = _derive(snap)
+    return snap
+
+
+def latest_site_period(site_dir: Path) -> str:
+    data = json.loads((Path(site_dir) / "build.json").read_text(encoding="utf-8"))
+    return str(data["periods"][0])
+
+
 def _monthly_combined(rows: list[dict[str, Any]]) -> float | None:
     earned = sum(float(r.get("earned_premium") or 0) for r in rows)
     cost = sum(
@@ -242,7 +281,11 @@ def _derive(snap: Snapshot) -> dict[str, Any]:
     big = [r for r in snap.macro_lobs
            if (r.get("market_share_pct") or 0) >= MIN_SHARE_FOR_HIGHLIGHT]
     with_growth = [r for r in big if r.get("yoy_growth_pct") is not None]
-    with_margin = [r for r in big if r.get("contribution_margin_pct") is not None]
+    # Vida individual de longo prazo: boa parte do prêmio vai para provisão matemática e não vira
+    # prêmio ganho, então a margem sobre o prêmio ganho não é comparável com os outros ramos.
+    # Só entram no destaque de margem os macro-ramos com prêmio ganho >= 50% do emitido.
+    with_margin = [r for r in big if r.get("contribution_margin_pct") is not None
+                   and (r.get("earned_premium") or 0) >= 0.5 * (r.get("issued_premium") or 0)]
     if with_growth:
         out["top_growth"] = max(with_growth, key=lambda r: r["yoy_growth_pct"])
         out["bottom_growth"] = min(with_growth, key=lambda r: r["yoy_growth_pct"])
@@ -378,7 +421,7 @@ def _panel_link(period_id: str) -> str:
     except (OSError, ValueError, AttributeError):
         url = ""
     if not url.startswith("https://"):
-        return ""
+        url = PUBLIC_PANEL_URL
     url = url if url.endswith("/") else url + "/"
     return f"Painel interativo com todos os números da competência: {url}#report/{period_id}"
 
@@ -408,8 +451,8 @@ def render_post(template: str, values: dict[str, str]) -> tuple[str, list[str]]:
 
 VIOLET = "#7C3AED"
 VIOLET_L = "#A78BFA"
-GOLD = "#D4AF37"
-GOLD_L = "#E5C158"
+GOLD = "#C4B5FD"  # destaque em lilás: a identidade é só em tons de roxo
+GOLD_L = "#DDD6FE"
 INK = "#F8F7FC"
 MUTED = "#9C96B0"
 BORDER = "#262038"
@@ -621,6 +664,14 @@ svg .ref {{ font: 600 22px 'Segoe UI', Arial, sans-serif; fill: {GOLD_L}; }}
 .rtable .r {{ text-align: right; }}
 .rtable .num {{ font-family: 'JetBrains Mono', Consolas, monospace; font-size: 24px; }}
 .rtable tr:last-child td {{ border-bottom: none; }}
+.rtable.mid {{ font-size: 23px; margin-top: 36px; }}
+.rtable.mid th {{ font-size: 15px; letter-spacing: 0.5px; padding: 0 8px 14px; vertical-align: bottom;
+  line-height: 1.25; }}
+.rtable.mid td {{ padding: 15px 8px; line-height: 1.2; }}
+.rtable.mid .num {{ font-size: 22px; white-space: nowrap; }}
+.cover-tiles {{ margin-top: 40px; }}
+.cover-tiles .tile {{ padding: 26px 28px; }}
+.cover-tiles .tile .n {{ font-size: 46px; }}
 """
 
 
@@ -800,13 +851,14 @@ def svg_hwaterfall(steps: list[tuple[str, float | None, str]], width: int, heigh
     return "".join(parts)
 
 
-def _table(head: list[str], rows: list[list[str]], num_from: int = 1, dense: bool = False) -> str:
+def _table(head: list[str], rows: list[list[str]], num_from: int = 1, dense: bool = False,
+           mid: bool = False) -> str:
     th = "".join(f'<th class="{"r" if i >= num_from else ""}">{_esc(h)}</th>' for i, h in enumerate(head))
     trs = "".join(
         "<tr>" + "".join(f'<td class="{"r num" if i >= num_from else ""}">{c}</td>' for i, c in enumerate(r)) + "</tr>"
         for r in rows
     )
-    cls = "rtable dense" if dense else "rtable"
+    cls = "rtable dense" if dense else ("rtable mid" if mid else "rtable")
     return f'<table class="{cls}"><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>'
 
 
@@ -840,12 +892,28 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
                    f"e retido de <b>{fmt_pct(k.get('net_combined_ratio_pct'))}</b>")
     bullets.append(f"Lucro líquido de <b>{fmt_brl(k.get('dre_net_income'))}</b> "
                    f"({fmt_signed_pct(d.get('net_income_yoy_pct'))} {vs_lbl})")
-    cover_body = (f'<p class="lede">{_esc(words["periodo_extenso"])}. {SCOPE_TEXT}.</p>'
-                  f'<p class="author">por {_esc("Gabriel Cardoso Saviolli")}</p>'
-                  '<div class="list" style="margin-top:48px">' + "".join(f"<p>{b}</p>" for b in bullets)
+    cover_tiles = "".join(
+        f'<div class="tile"><div class="t">{t}</div><div class="n{c}">{n}</div>'
+        f'<div class="d">{dd}</div></div>'
+        for t, n, dd, c in [
+            ("Prêmio emitido", fmt_brl(k.get("gross_issued_premium")),
+             f"{fmt_signed_pct(d.get('premium_yoy_pct'))} {vs_lbl}", ""),
+            ("Índice combinado bruto", fmt_pct(k.get("gross_combined_ratio_pct")),
+             f"{fmt_pp(d.get('combined_gross_delta_pp'))} {vs_lbl}", ""),
+            ("Lucro líquido", fmt_brl(k.get("dre_net_income")),
+             f"{fmt_signed_pct(d.get('net_income_yoy_pct'))} {vs_lbl}", " gold"),
+            ("ROE anualizado", fmt_pct(k.get("roi_annualized_pct")),
+             f"{fmt_pp(d.get('roi_delta_pp'))} {vs_lbl}", " gold"),
+        ]
+    )
+    cover_body = (f'<p class="author">{_esc("Gabriel Cardoso Saviolli")}</p>'
+                  f'<p class="lede">Mercado de seguros de danos e pessoas &middot; '
+                  f'{_esc(words["periodo_extenso"].lower() if words["periodo_extenso"].startswith("Janeiro") else words["periodo_extenso"])}</p>'
+                  f'<div class="tiles cover-tiles">{cover_tiles}</div>'
+                  '<div class="list" style="margin-top:36px">' + "".join(f"<p>{b}</p>" for b in bullets[:1])
                   + "</div>")
-    slides.append(("00_capa", _page(f"Insurance Analytics - Brasil &middot; {_esc(comp)}",
-                                    "O mercado de seguros <em>em números</em>", cover_body, src, sig)))
+    slides.append(("00_capa", _page(f"Dados públicos da SUSEP &middot; {_esc(comp)}",
+                                    "Insurance Analytics <em>- Brasil</em>", cover_body, src, sig)))
 
     # 01 Ranking: as mesmas colunas, na mesma ordem, do ranking do painel. Nome inteiro.
     if include_ranking and snap.ranking_groups:
@@ -874,12 +942,20 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
             bi(r.get("net_income", r.get("dre_net_income")), 2),
             bi(r.get("equity", r.get("total_equity")), 1),
         ] for i, r in enumerate(top)]
-        body = ('<p class="lede">Maiores grupos econômicos por prêmio emitido bruto. '
+        # As 12 colunas do ranking do painel, divididas em dois cards para ficarem legíveis no
+        # celular: mesmos rótulos e mesma ordem, primeiro tamanho e depois resultado.
+        size_cols, result_cols = [0, 1, 2, 3, 4, 5], [0, 1, 6, 7, 8, 9, 10, 11]
+        body = ('<p class="lede">Os 10 maiores grupos econômicos por prêmio emitido bruto. '
                 'Valores em R$ bilhões.</p>'
-                + _table(RANKING_HEADERS, rows, num_from=2, dense=True))
-        slides.append(
-            ("01_ranking", _page(kick("ranking"), "Os maiores <em>grupos</em>", body, src, sig, dense=True))
-        )
+                + _table([RANKING_HEADERS[c] for c in size_cols],
+                         [[r[c] for c in size_cols] for r in rows], num_from=2, mid=True))
+        slides.append(("01_ranking", _page(kick("ranking"), "Os maiores <em>grupos</em>", body, src, sig)))
+        body = ('<p class="lede">Os mesmos 10 grupos: subscrição e resultado. '
+                'Valores em R$ bilhões.</p>'
+                + _table([RANKING_HEADERS[c] for c in result_cols],
+                         [[r[c] for c in result_cols] for r in rows], num_from=2, mid=True))
+        slides.append(("01b_ranking_resultado",
+                       _page(kick("ranking"), "Quem <em>entrega resultado</em>", body, src, sig)))
 
     # 02 Indicadores
     tiles = "".join(
@@ -942,11 +1018,18 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
         fmt_pct(r.get("combined_ratio_pct")),
         str(r.get("entity_count") or "N/D"),
     ] for r in big]
-    body = ('<p class="lede">Os maiores macro-ramos, base bruta. Valores em R$ bilhões.</p>'
-            + _table(MACRO_HEADERS, rows, dense=True))
-    slides.append(
-        ("05_margem_por_ramo", _page(kick("ramos"), "Quem ganha na <em>subscrição</em>", body, src, sig, dense=True))
-    )
+    # As 13 colunas da tabela de macro-ramos do painel, em dois cards legíveis no celular.
+    size_cols, uw_cols = [0, 1, 4, 3, 2, 12], [0, 5, 6, 7, 8, 9, 10, 11]
+    body = ('<p class="lede">Os 8 maiores macro-ramos, base bruta. Valores em R$ bilhões.</p>'
+            + _table([MACRO_HEADERS[c] for c in size_cols], [[r[c] for c in size_cols] for r in rows],
+                     mid=True))
+    slides.append(("05_ramos_tamanho", _page(kick("ramos"), "Onde está o <em>prêmio</em>", body, src, sig)))
+    body = ('<p class="lede">Do prêmio ganho à margem de contribuição, por macro-ramo. '
+            'Valores em R$ bilhões.</p>'
+            + _table([MACRO_HEADERS[c] for c in uw_cols], [[r[c] for c in uw_cols] for r in rows],
+                     mid=True))
+    slides.append(("05b_margem_por_ramo",
+                   _page(kick("ramos"), "Quem ganha na <em>subscrição</em>", body, src, sig)))
 
     # 06 Resseguro: bruto, efeito e retido, com custos de aquisição nas duas bases
     def money(v: Any) -> str:
@@ -995,12 +1078,14 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
              else "dados mensais enviados à SUSEP, sem auditoria intermediária")
     body = ('<div class="list">'
             f'<p><b>Escopo.</b> {SCOPE_TEXT}. Só entram seguradoras com prêmio no SES. '
-            'EAPCs, capitalização e resseguradores ficam fora.</p>'
+            'O prêmio de pessoas inclui vida em capitalização; VGBL, previdência e resseguradores '
+            'ficam fora.</p>'
             f'<p><b>Fonte.</b> SUSEP, SES e Quadro 23. Competência {_esc(comp)}, {audit}. '
             'Valores acumulados no ano, comparados ao mesmo período do ano anterior.</p>'
             '<p><b>Bruto e retido.</b> Retido = depois do resseguro. A comissão de resseguro '
             'reduz o custo de aquisição retido e entra na cessão.</p>'
             '<p><b>Companhias.</b> DRE individual somada. ROE = lucro anualizado sobre o PL médio.</p>'
+            f'<p><b>Painel interativo.</b> {_esc(PUBLIC_PANEL_URL.replace("https://", ""))}</p>'
             '</div>')
     slides.append(("99_metodologia", _page(f"Insurance Analytics - Brasil &middot; {_esc(comp)}",
                                            "Como ler <em>estes números</em>", body, src, sig)))
@@ -1098,9 +1183,14 @@ def build_linkedin_kit(
     signature: str = "Insurance Analytics - Brasil · Gabriel Cardoso Saviolli",
     include_ranking: bool = True,
     render: bool = True,
+    site_dir: Path | None = None,
 ) -> dict[str, Any]:
-    period_id = period or latest_period_id(db_path)
-    snap = collect_snapshot(period_id, db_path)
+    if site_dir is not None:
+        period_id = period or latest_site_period(site_dir)
+        snap = collect_snapshot_from_site(period_id, site_dir)
+    else:
+        period_id = period or latest_period_id(db_path)
+        snap = collect_snapshot(period_id, db_path)
 
     out = Path(output_dir) / period_id
     slides_dir = out / "slides"

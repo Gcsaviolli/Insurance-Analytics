@@ -43,6 +43,25 @@ Para retomar:
 
 ---
 
+## 10/12/2026, Claude (Dory), carrossel set/2026 e revisão crítica do painel público
+
+**Branch:** `claude/project-thread-x9zegw` (merge na `main` autorizado).
+
+**Feito:**
+- `insurance-analytics linkedin --do-site <pasta>`: o kit lê os números direto do site público gerado (`site_publico` ou clone do `gh-pages`), sem DuckDB. Garante que o carrossel mostra exatamente os números do painel público (agrupamento curado, bruto, acumulado no ano).
+- Carrossel com 11 cards: capa com título "Insurance Analytics - Brasil", nome abaixo e 4 KPIs; ranking e macro-ramos divididos em dois cards cada (mesmas colunas e rótulos do painel, legíveis no celular); destaque em lilás no lugar do dourado (identidade em roxo); metodologia cita vida em capitalização sem VGBL e o link do painel.
+- Link do painel no `post.md` passa a ter padrão (`PUBLIC_PANEL_URL`), mesmo sem `config/local.json`.
+- Destaque de "menor margem" ignora macro-ramos com prêmio ganho < 50% do emitido (vida individual de longo prazo, índice não comparável).
+- Modelo do post: item 5 renomeado para "Sinal recente".
+- Kit 2026-09 gerado e conferido: prêmio R$ 174,3 bi (+5,8%) contra R$ 174,16 bi da Síntese SUSEP (0,08%). Arquivos na pasta do projeto `insurance-analytics/linkedin/2026-09/`.
+- Revisão crítica do painel público: `insurance-analytics/revisao_painel_publico_2026-12-10.md` (pasta do projeto). 12 pontos; nenhum aplicado ainda.
+
+**Falta:** aval do Saviolli no post e no carrossel (preencher ou apagar [SUA LEITURA]); decidir quais pontos da revisão aplicar (principais: nota sobre vida individual, sinistralidade SES x Quadro 23, nomes de grupos iguais entre abas, cores do painel em roxo).
+
+**Próximo passo exato:** com o aval, publicar o post no LinkedIn (manual). Depois aplicar no painel os pontos aprovados da revisão, rodar `site` e `site-publish`.
+
+---
+
 ## 06/12/2026 (manhã), Claude (Dory), conclusão do /swarm do Antigravity
 
 **Branch:** `main` (commit direto e publicação autorizados pelo Saviolli). O /swarm do Antigravity parou com o trabalho sem commit no PC; esta rodada revisou esse código, completou o que faltava e publicou.
