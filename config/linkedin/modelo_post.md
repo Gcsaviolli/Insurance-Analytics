@@ -1,18 +1,19 @@
 Insurance Analytics - Brasil | {{periodo_titulo}}
 
-Compartilho com a rede meu painel interativo com os dados analíticos do Mercado de Seguros no Brasil:
+Compartilho com a rede meu painel interativo com os dados do mercado de seguros no Brasil:
 {{url_painel}}
 
-Seguros: os prêmios somaram {{seg_premio}}, {{seg_var}} em relação ao mesmo período de {{ano_anterior}}. O segmento de Danos alcançou {{danos}} ({{danos_var}}) e o de Pessoas, {{pessoas}} ({{pessoas_var}}). No período, as seguradoras registraram lucro líquido de {{lucro}}, ROE de {{roe}} e índice combinado de {{ic}}.
+Seguros: {{seg_premio}} em prêmios ({{seg_var}} vs. {{ano_anterior}}). Danos somou {{danos}} ({{danos_var}}) e Pessoas, {{pessoas}} ({{pessoas_var}}). As seguradoras lucraram {{lucro}}, com ROE de {{roe}} e índice combinado de {{ic}}.
 
-Previdência: as contribuições totalizaram {{prev_contrib}}, {{prev_var}}. O VGBL {{vgbl_frase}}, enquanto o PGBL e os planos tradicionais {{pgbl_frase}}.
+Previdência: {{prev_contrib}} em contribuições ({{prev_var}}). O VGBL {{vgbl_frase}}, enquanto PGBL e tradicional {{pgbl_frase}}.
 
-Resseguro: as cessões de resseguro somaram {{cedido}}, {{cedido_var}}. Desse total, {{local_share}} foram destinados a resseguradores locais.
+Resseguro: as seguradoras cederam {{cedido}} ({{cedido_var}}), e {{local_share}} desse valor foi para resseguradores locais.
 
-Fonte: SUSEP (SES, Quadro Estatístico 23 e Painel de Inteligência)
+Fonte: SUSEP (SES, Quadro 23 e Painel de Inteligência)
+
+*No celular, o painel pode aparecer cortado. Para a melhor experiência, abra no computador.
+**O projeto completo, com código e passo a passo para rodar no seu computador, está no GitHub: {{url_github}}
 
 #VibeCoding
-
 #seguros #previdencia #resseguro #SUSEP #mercadosegurador #dados
-
 #Insurance #pension #reinsurance #insurancemarket
