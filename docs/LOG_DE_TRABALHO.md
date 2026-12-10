@@ -366,3 +366,9 @@ Para retomar:
 ### 10/12/2026 (tarde) - Novo texto do post
 - Feito: modelo_post.md trocado pelo texto do usuário (valores por extenso "bilhões", "alta/queda de X%", "recuou", Quadro Estatístico 23, #VibeCoding em linha própria). Números iguais aos do carrossel (cards não mudaram).
 - Falta: o usuário postar no LinkedIn (manual).
+
+### 10/12/2026 (tarde) - Mercado Geral no carrossel e mapa por UF
+- Feito: carrossel passa a ter 6 cards. Card 1 = Mercado Geral (capa): total 315,2 bi, segmentos, jan a set 2022-2026, mapa do Brasil (malha IBGE) em 5 faixas de participação (até 1%, 1-2%, 2-5%, 5-10%, acima de 10%) em tons claros com siglas finas em preto, regiões e 3 maiores estados. Card 2 = Overview (Seguros, Previdência, Resseguro).
+- Mesma paleta em faixas aplicada ao mapa da aba Regiões do painel (segments.js mapChart) e publicada no gh-pages (sobre o PR 20, sem desfazer).
+- Conferência: total e segmentos batem com a Síntese SUSEP; soma das UFs 315,19 x total 315,20.
+- Falta: usuário postar no LinkedIn (manual). Kit final em Publicacoes\linkedin\2026-09.

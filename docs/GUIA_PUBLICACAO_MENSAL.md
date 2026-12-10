@@ -29,7 +29,7 @@ InsuranceAnalytics/
 │       └── 2026-09/
 │           ├── post.md         <- Texto pronto para colar no LinkedIn
 │           ├── carrossel.pdf   <- Carrossel para postar como documento
-│           ├── slides/         <- Os 5 cards em PNG (1080 x 1350) e em HTML
+│           ├── slides/         <- Os 6 cards em PNG (1080 x 1350) e em HTML
 │           └── dados.json      <- Todos os números usados, para conferência
 └── tests/
     └── test_social.py          <- Testes automáticos do kit
@@ -73,7 +73,7 @@ Para uma competência específica, informe o ano e o mês:
 .venv\Scripts\insurance-analytics linkedin --periodo 2026-09
 ```
 
-**Passo 3. Revisar.** Abra `post.md` e `carrossel.pdf`. O carrossel tem 5 cards: (1) overview geral com Seguros (Danos e Pessoas), Previdência e Resseguro, com barras do acumulado no ano (ano anterior x atual); (2) ranking das seguradoras por emissão; (3) ranking das seguradoras por resultado; (4) ranking da previdência; (5) ranking das resseguradoras. Tudo em acumulado no ano. O projeto não é opinativo: o post traz só dados.
+**Passo 3. Revisar.** Abra `post.md` e `carrossel.pdf`. O carrossel tem 6 cards: (1) Mercado Geral, a capa, com total, segmentos, mesmo período de 2022 em diante, mapa por estado em faixas de participação e regiões; (2) overview com Seguros (Danos e Pessoas), Previdência e Resseguro, com barras do acumulado no ano (ano anterior x atual); (3) ranking das seguradoras por emissão; (4) ranking das seguradoras por resultado; (5) ranking da previdência; (6) ranking das resseguradoras. Tudo em acumulado no ano. O projeto não é opinativo: o post traz só dados.
 
 **Passo 4. Conferir em 3 vias.** Carrossel, painel público e SUSEP (Síntese do Painel de Inteligência e Boletim) têm de bater em tudo que tem a mesma definição. Use como modelo a tabela de conferência de set/2026 (`Publicacoes\linkedin\2026-09\conferencia_carrossel.md` na pasta oficial).
 
@@ -87,7 +87,7 @@ Para uma competência específica, informe o ano e o mês:
 |---|---|
 | `--periodo 2026-09` | Escolhe a competência. Sem ela, usa a mais recente |
 | `--assinatura "Seu Nome"` | Texto do rodapé de cada card. O padrão é `Insurance Analytics - Brasil · Gabriel Cardoso Saviolli` |
-| `--completo` | Gera o carrossel antigo de 11 cards, na ordem do Summary (o padrão é o de 5 cards) |
+| `--completo` | Gera o carrossel antigo de 11 cards, na ordem do Summary (o padrão é o de 6 cards) |
 | `--sem-ranking` | Só com `--completo`: tira o card do ranking |
 | `--do-site PASTA` | Lê os números do site público gerado (padrão: `site_publico`), sem precisar do banco |
 | `--sem-imagens` | Gera só o texto e os HTML, sem abrir o navegador |
