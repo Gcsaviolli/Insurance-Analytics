@@ -511,8 +511,15 @@
     const repo = /^https:\/\//.test(cfg.repo_url || '')
       ? ` · <a href="${esc(cfg.repo_url)}" target="_blank" rel="noopener">${en ? 'code on GitHub' : 'código no GitHub'}</a>`
       : '';
-    strip.innerHTML = `${en ? 'SUSEP open data' : 'Dados abertos da SUSEP'}${repo}`;
+    strip.innerHTML = `${en ? 'SUSEP open data' : 'Dados abertos da SUSEP'}${repo} · ${en ? 'n.s. = not meaningful (sign change or very small base)' : 'n.s. = não significativo (mudança de sinal ou base muito pequena)'}`;
     strip.title = `${en ? 'Periods available' : 'Competências disponíveis'}: ${periods}`;
+    // Qualquer "n.s." da página explica o que é ao passar o mouse
+    document.addEventListener('mouseover', (ev) => {
+      const el = ev.target;
+      if (el && el.childElementCount === 0 && !el.title && (el.textContent || '').trim() === 'n.s.') {
+        el.title = en ? 'Not meaningful: sign change or very small base' : 'Não significativo: mudança de sinal ou base muito pequena';
+      }
+    });
     const bar = document.querySelector('.command-bar') || document.body.firstElementChild;
     if (bar && bar.parentNode) bar.parentNode.insertBefore(strip, bar.nextSibling);
     else document.body.prepend(strip);
