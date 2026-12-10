@@ -1099,9 +1099,9 @@ def build_slides(snap: Snapshot, signature: str, include_ranking: bool = True) -
     return numbered
 
 
-def _doc(sections: list[str]) -> str:
+def _doc(sections: list[str], extra_css: str = "") -> str:
     return ('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'
-            f"<style>{SLIDE_CSS}</style></head><body>{''.join(sections)}</body></html>")
+            f"<style>{SLIDE_CSS}{extra_css}</style></head><body>{''.join(sections)}</body></html>")
 
 
 # ---------------------------------------------------------------------------
@@ -1184,7 +1184,14 @@ def build_linkedin_kit(
     include_ranking: bool = True,
     render: bool = True,
     site_dir: Path | None = None,
+    compact: bool = True,
 ) -> dict[str, Any]:
+    """`compact=True` (padrão desde 10/12/2026): 5 cards (overview geral e 4 rankings), lidos do
+    site público. `compact=False`: carrossel completo na ordem do Summary."""
+    if compact and site_dir is None:
+        from etl.static_site import default_site_dir
+
+        site_dir = default_site_dir()
     if site_dir is not None:
         period_id = period or latest_site_period(site_dir)
         snap = collect_snapshot_from_site(period_id, site_dir)
@@ -1200,17 +1207,24 @@ def build_linkedin_kit(
     text, unknown = render_post(Path(template_path).read_text(encoding="utf-8"), values)
     (out / "post.md").write_text(text, encoding="utf-8")
 
-    slides = build_slides(snap, signature, include_ranking)
+    extra_css = ""
+    if compact:
+        from etl.social_compact import COMPACT_CSS, build_compact_slides, collect_compact
+
+        slides = build_compact_slides(collect_compact(Path(site_dir), period_id), signature)
+        extra_css = COMPACT_CSS
+    else:
+        slides = build_slides(snap, signature, include_ranking)
     for old in slides_dir.glob("*"):
         if old.suffix in (".html", ".png"):
             old.unlink()
     html_files = []
     for stem, section in slides:
         f = slides_dir / f"{stem}.html"
-        f.write_text(_doc([section]), encoding="utf-8")
+        f.write_text(_doc([section], extra_css), encoding="utf-8")
         html_files.append(f)
     pdf_source = out / "carrossel.html"
-    pdf_source.write_text(_doc([s for _, s in slides]), encoding="utf-8")
+    pdf_source.write_text(_doc([s for _, s in slides], extra_css), encoding="utf-8")
 
     rendered: dict[str, Any] = {"png": 0, "pdf": False, "browser": None}
     if render:

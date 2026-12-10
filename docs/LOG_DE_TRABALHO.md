@@ -43,6 +43,24 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (manhã), Claude (Dory), carrossel enxuto de 5 cards (novo modelo)
+
+**Branch:** `claude/project-thread-x9zegw`, montada em cima do PR 10 (correções do painel), para a `main` ficar coerente com qualquer ordem de merge.
+
+**Decisão do Saviolli (fato, 10/12):** o carrossel de 11 cards foi reprovado. Novo modelo com poucas páginas: (1) overview geral com Seguros (Danos e Pessoas), Previdência e Resseguro; (2) ranking das seguradoras por emissão; (3) ranking das seguradoras por resultado; (4) ranking da previdência; (5) ranking das resseguradoras. **Regra:** nenhum texto de post é criado ou publicado sem autorização explícita do Saviolli.
+
+**Feito:**
+- `etl/social_compact.py`: os 5 cards, lidos do site público (`data/overview`, `market`, `pension`, `reinsurance`, agrupamento curado, acumulado no ano). Top 10 em cada ranking, nomes inteiros. Ranking por resultado só com grupos de pelo menos 0,5% do prêmio de seguros (sem isso entram grupos de previdência com prêmio quase zero) e nota de que o lucro é da DRE inteira.
+- `insurance-analytics linkedin` agora gera o modelo enxuto por padrão (lê `site_publico/` ou `--do-site`); `--completo` gera o antigo, na ordem do Summary.
+- Testes: `tests/test_social_compact.py`; `test_linkedin_carousel_follows_summary_sections` corrigido para 11 cards (`compact=False`).
+- Carrossel de set/2026 gerado sobre o site publicado (commit `a58610d`) e entregue na pasta do projeto `insurance-analytics/linkedin-2026-09/carrossel_enxuto.pdf`. O `post.md` gerado pelo comando é só rascunho interno e não foi entregue.
+
+**Falta:** merge do PR 10 e deste PR pelo Saviolli (o merge pela API foi bloqueado no ambiente da IA); aval do Saviolli no carrossel.
+
+**Próximo passo exato:** com os dois merges, rodar no PC `git pull` e `uv run insurance-analytics linkedin` para conferir que o kit sai igual ao entregue. Texto do post só quando o Saviolli pedir.
+
+---
+
 ## 10/12/2026 (noite), Claude (Dory), correções da revisão do painel público (lotes A, B e C)
 
 **Branch:** `claude/project-thread-2ikwqk` (PR 9). O site público foi atualizado em `gh-pages` sem regenerar o DuckDB: os arquivos de página foram trocados com `refresh_pages` e os nomes nos JSON já publicados foram limpos com a mesma regra do servidor.

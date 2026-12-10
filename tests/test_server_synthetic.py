@@ -125,10 +125,11 @@ def test_linkedin_carousel_follows_summary_sections(synthetic_warehouse: ReadOnl
 
     db_path = synthetic_warehouse.db_path
     synthetic_warehouse.close()
-    result = build_linkedin_kit(period="2026-02", output_dir=tmp_path / "kit", db_path=db_path, render=False)
+    result = build_linkedin_kit(period="2026-02", output_dir=tmp_path / "kit", db_path=db_path, render=False,
+                                compact=False)
     stems = sorted(p.stem for p in (tmp_path / "kit" / "2026-02" / "slides").glob("*.html"))
-    # capa + um card por quadro do Summary + metodologia
-    assert result["slides"] == len(SUMMARY_SECTIONS) + 2
+    # capa + um card por quadro do Summary (ranking e ramos em dois cards cada) + metodologia
+    assert result["slides"] == len(SUMMARY_SECTIONS) + 4
     assert stems[0] == "00_capa" and stems[-1] == "99_metodologia"
     post = (tmp_path / "kit" / "2026-02" / "post.md").read_text(encoding="utf-8")
     assert post.startswith("Insurance Analytics - Brasil")
