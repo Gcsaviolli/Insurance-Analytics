@@ -29,7 +29,7 @@ InsuranceAnalytics/
 │       └── 2026-09/
 │           ├── post.md         <- Texto pronto para colar no LinkedIn
 │           ├── carrossel.pdf   <- Carrossel para postar como documento
-│           ├── slides/         <- Cada card em PNG (1080 x 1350) e em HTML
+│           ├── slides/         <- Os 5 cards em PNG (1080 x 1350) e em HTML
 │           └── dados.json      <- Todos os números usados, para conferência
 └── tests/
     └── test_social.py          <- Testes automáticos do kit
@@ -67,11 +67,11 @@ Para uma competência específica, informe o ano e o mês:
 .venv\Scripts\insurance-analytics linkedin --periodo 2026-09
 ```
 
-**Passo 3. Revisar.** Abra `publicacoes/linkedin/AAAA-MM/post.md`. Procure o trecho `[SUA LEITURA: ...]` e troque por 2 ou 3 linhas com a sua interpretação, ou apague. Abra o `carrossel.pdf` e passe pelas páginas.
+**Passo 3. Revisar.** Abra `post.md` e `carrossel.pdf`. O carrossel tem 5 cards: (1) overview geral com Seguros (Danos e Pessoas), Previdência e Resseguro, com barras do acumulado no ano (ano anterior x atual); (2) ranking das seguradoras por emissão; (3) ranking das seguradoras por resultado; (4) ranking da previdência; (5) ranking das resseguradoras. Tudo em acumulado no ano. O projeto não é opinativo: o post traz só dados.
 
-**Passo 4. Conferir no painel.** Com o servidor ligado, abra a aba **05 Report** na mesma competência. Os números do post precisam bater com os do relatório.
+**Passo 4. Conferir em 3 vias.** Carrossel, painel público e SUSEP (Síntese do Painel de Inteligência e Boletim) têm de bater em tudo que tem a mesma definição. Use como modelo a tabela de conferência de set/2026 (`Publicacoes\linkedin\2026-09\conferencia_carrossel.md` na pasta oficial).
 
-**Passo 5. Publicar.** No LinkedIn, cole o texto do `post.md` e anexe o `carrossel.pdf` como documento. Se preferir imagens, use os PNG da pasta `slides`.
+**Passo 5. Publicar.** No LinkedIn, cole o texto do `post.md` e anexe o `carrossel.pdf` como documento. Se preferir imagens, use os PNG da pasta `slides`. Na pasta oficial do projeto, guarde só `carrossel.pdf`, `post.md`, `cards\` e a conferência.
 
 ## 4. Opções do comando `linkedin`
 
@@ -79,7 +79,9 @@ Para uma competência específica, informe o ano e o mês:
 |---|---|
 | `--periodo 2026-09` | Escolhe a competência. Sem ela, usa a mais recente |
 | `--assinatura "Seu Nome"` | Texto do rodapé de cada card. O padrão é `Insurance Analytics - Brasil · Gabriel Cardoso Saviolli` |
-| `--sem-ranking` | Tira o card do ranking. Por padrão o carrossel segue os quadros do Summary, na mesma ordem: capa, Ranking, Indicadores, Tendência mensal, DRE do mercado, Margem por ramo, Resseguro, Rentabilidade e metodologia |
+| `--completo` | Gera o carrossel antigo de 11 cards, na ordem do Summary (o padrão é o de 5 cards) |
+| `--sem-ranking` | Só com `--completo`: tira o card do ranking |
+| `--do-site PASTA` | Lê os números do site público gerado (padrão: `site_publico`), sem precisar do banco |
 | `--sem-imagens` | Gera só o texto e os HTML, sem abrir o navegador |
 | `--saida OUTRA_PASTA` | Grava o kit em outra pasta |
 
@@ -87,7 +89,7 @@ As imagens são feitas pelo próprio Microsoft Edge (ou Chrome) em modo invisív
 
 ## 5. Como mudar o texto do post
 
-Abra `config/linkedin/modelo_post.md` num editor de texto. Tudo o que estiver entre chaves duplas, como `{{premio_emitido}}`, é trocado pelo número do mês. O resto é texto livre e pode ser reescrito.
+Abra `config/linkedin/modelo_post.md` num editor de texto. Tudo o que estiver entre chaves duplas, como `{{seg_premio}}`, é trocado pelo número do mês (lista em `build_compact_placeholders`, em `etl/social_compact.py`). A tabela abaixo vale para o modelo antigo (`modelo_post_completo.md`). O resto é texto livre e pode ser reescrito.
 
 | Campo | Exemplo em Set/2026 |
 |---|---|
@@ -180,7 +182,7 @@ A partir daí, o `post.md` ganha uma linha com o link direto para o relatório d
 ## 8. Cuidados antes de publicar
 
 - Meses que não são junho nem dezembro **não têm DF publicada**. O post já avisa isso no rodapé.
-- Confira se o trecho `[SUA LEITURA]` foi preenchido ou apagado.
+- O post nunca é publicado sem o seu aval, e quem publica é você.
 - Não cite informação que não esteja na base pública da SUSEP.
 - A pasta `publicacoes/` não vai para o GitHub. Ela é só sua.
 - A pasta `site_publico/` também fica fora do código. Ela é publicada à parte, num ramo próprio do GitHub (`gh-pages`), substituído a cada mês para o repositório não crescer sem parar.
