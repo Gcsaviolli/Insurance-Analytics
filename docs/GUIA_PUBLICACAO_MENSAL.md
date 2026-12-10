@@ -29,8 +29,9 @@ InsuranceAnalytics/
 │       └── 2026-09/
 │           ├── post.md         <- Texto pronto para colar no LinkedIn
 │           ├── carrossel.pdf   <- Carrossel para postar como documento
+│           ├── conferencia_carrossel.md <- Carrossel x painel x SUSEP, número a número
 │           ├── slides/         <- Os 6 cards em PNG (1080 x 1350) e em HTML
-│           └── dados.json      <- Todos os números usados, para conferência
+│           └── dados.json      <- Todos os números usados
 └── tests/
     └── test_social.py          <- Testes automáticos do kit
 ```
@@ -79,7 +80,7 @@ Para uma competência específica, informe o ano e o mês:
 
 **Regra dos 3 arquivos.** Toda execução ou alteração do carrossel termina com os três arquivos atualizados juntos na pasta oficial (`Publicacoes\linkedin\AAAA-MM`): `carrossel.pdf`, `post.md` e `conferencia_carrossel.md`. Basta rodar o `linkedin` de novo: ele regrava os três.
 
-**Passo 5. Publicar.** No LinkedIn, cole o texto do `post.md` e anexe o `carrossel.pdf` como documento. Se preferir imagens, use os PNG da pasta `slides`. Na pasta oficial do projeto, guarde só `carrossel.pdf`, `post.md`, `cards\` e a conferência.
+**Passo 5. Publicar.** No LinkedIn, cole o texto do `post.md` e anexe o `carrossel.pdf` como documento. Se preferir imagens, use os PNG da pasta `slides`. Na pasta oficial do projeto ficam `carrossel.pdf`, `post.md`, `conferencia_carrossel.md`, os cards em `slides\` e o `dados.json`.
 
 **Aviso automático.** Uma tarefa agendada do Claude roda `check-susep` todo dia no PC (10h37, Brasília). Quando aparece mês novo, ela avisa no projeto e por e-mail e faz os passos 1 a 4 sozinha; o `site-publish` só sai se o placar `validate --susep` fechar, e o post no LinkedIn nunca sai sem o seu aval. Com o PC desligado, a verificação fica para o dia seguinte.
 
