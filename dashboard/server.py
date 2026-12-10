@@ -24,6 +24,7 @@ if _ROOT_DIR not in sys.path:
     sys.path.insert(0, _ROOT_DIR)
 
 from dashboard.market import get_market
+from dashboard.names import NAME_KEYS, clean_display_name
 from dashboard.regions import get_regions
 from dashboard.segments import get_pension, get_reinsurance
 from dashboard.windows import (
@@ -113,7 +114,10 @@ def sanitize_for_json(value: Any) -> Any:
     if isinstance(value, (datetime, date)):
         return value.isoformat()
     if isinstance(value, dict):
-        return {str(k): sanitize_for_json(v) for k, v in value.items()}
+        return {
+            str(k): clean_display_name(v) if k in NAME_KEYS and isinstance(v, str) else sanitize_for_json(v)
+            for k, v in value.items()
+        }
     if isinstance(value, (list, tuple, set)):
         return [sanitize_for_json(item) for item in value]
     return str(value)

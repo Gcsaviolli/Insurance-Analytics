@@ -16,6 +16,8 @@
     // Janela dos fluxos: 'month' (Mês), 'ytd' (Acumulado no ano), '12m' (Últimos 12 meses)
     window: (() => {
       try {
+        const fromUrl = new URLSearchParams(window.location.search).get('window');
+        if (fromUrl === 'month' || fromUrl === '12m' || fromUrl === 'ytd') return fromUrl;
         const w = sessionStorage.getItem('ia_window');
         return w === 'month' || w === '12m' ? w : 'ytd';
       } catch (e) {
@@ -124,10 +126,10 @@
     const t = typeof tip === 'string' ? { calc: tip } : tip || {};
     // O aria-label não passa pelo tradutor de texto da página: traduz aqui, parte por parte.
     const T = window.IATr || ((x) => x);
-    const plain = [t.calc && `${T('Cálculo')}: ${T(t.calc)}`, t.fonte && `${T('Fonte')}: ${T(t.fonte)}`].filter(Boolean).join(' ');
+    const plain = [t.calc && `${T('Cálculo')}: ${T(t.calc)}`, t.nota && `${T('Nota')}: ${T(t.nota)}`, t.fonte && `${T('Fonte')}: ${T(t.fonte)}`].filter(Boolean).join(' ');
     return `<span class="info-tip" tabindex="0" role="button" aria-label="${escapeHtml(plain)}">?<span class="info-pop" role="tooltip">${
       t.calc ? `<strong>Cálculo</strong><span>${escapeHtml(t.calc)}</span>` : ''
-    }${t.fonte ? `<strong>Fonte</strong><span>${escapeHtml(t.fonte)}</span>` : ''}</span></span>`;
+    }${t.nota ? `<strong>Nota</strong><span>${escapeHtml(t.nota)}</span>` : ''}${t.fonte ? `<strong>Fonte</strong><span>${escapeHtml(t.fonte)}</span>` : ''}</span></span>`;
   }
 
   // Mantém o balão do "?" dentro da tela (cartões da primeira coluna cortavam à esquerda).
@@ -373,13 +375,15 @@
       grid: isLight ? 'rgba(76, 29, 149, 0.1)' : 'rgba(167, 139, 250, 0.14)',
       tooltipBg: isLight ? 'rgba(255, 255, 255, 0.97)' : 'rgba(18, 12, 33, 0.97)',
       tooltipBorder: isLight ? 'rgba(109, 40, 217, 0.3)' : 'rgba(177, 151, 252, 0.5)',
-      gold: isLight ? '#b47b26' : '#d4a359',
-      goldSoft: isLight ? '#d49a42' : '#e6be7a',
-      cyan: isLight ? '#7c3aed' : '#c4b5fd',
-      emerald: isLight ? '#059669' : '#34d399',
-      coral: isLight ? '#dc2626' : '#f87171',
-      amber: isLight ? '#d97706' : '#fbbf24',
-      violet: isLight ? '#7c3aed' : '#a78bfa',
+      // Identidade em tons de roxo: totais em violeta escuro, positivos em lilás claro,
+      // negativos em rosa. Os nomes antigos (gold, emerald...) ficam para não mexer nos gráficos.
+      gold: isLight ? '#5b21b6' : '#7c3aed',
+      goldSoft: isLight ? '#7c3aed' : '#a78bfa',
+      cyan: isLight ? '#4f46e5' : '#818cf8',
+      emerald: isLight ? '#a78bfa' : '#ddd6fe',
+      coral: isLight ? '#e11d48' : '#fb7185',
+      amber: isLight ? '#c026d3' : '#e879f9',
+      violet: isLight ? '#9333ea' : '#c084fc',
     };
   }
 
@@ -447,23 +451,20 @@
       if (/^\d{4}-\d{2}$/.test(cleanText(pid || ''))) return windowSuffixLabel(pid);
     }
     if (typeof p === 'object') {
-      if (p.label) return cleanText(p.label);
+      // O mês basta: a janela (Mês, Acumulado no ano, 12 meses) já está nos botões ao lado.
+      if (p.label) return cleanText(p.label).replace(/\s*\((?:YTD\s*)?\d+m\)\s*$/i, '');
       const pid = cleanText(p.period_id || '');
       const yr = p.year || (pid.length >= 4 ? Number(pid.slice(0, 4)) : '');
       const mm = Number(p.ref_month || (pid.length >= 7 ? pid.slice(5, 7) : 12));
       const mName = MONTH_NAMES_PT[mm] || String(mm).padStart(2, '0');
-      if (p.period_type === 'DEC_12M' || mm === 12) return `${mName}/${yr} (12m)`;
-      if (p.period_type === 'JUN_6M' || mm === 6) return `${mName}/${yr} (6m)`;
-      return `${mName}/${yr} (YTD ${mm}m)`;
+      return `${mName}/${yr}`;
     }
     const s = cleanText(p);
     if (/^\d{4}-\d{2}$/.test(s)) {
       const yr = Number(s.slice(0, 4));
       const mm = Number(s.slice(5, 7));
       const mName = MONTH_NAMES_PT[mm] || s.slice(5, 7);
-      if (mm === 12) return `${mName}/${yr} (12m)`;
-      if (mm === 6) return `${mName}/${yr} (6m)`;
-      return `${mName}/${yr} (YTD ${mm}m)`;
+      return `${mName}/${yr}`;
     }
     return s;
   }
@@ -493,11 +494,8 @@
 
     if (refPeriods.length > 0) {
       if (!state.period) {
-        const defaultDec = refPeriods.find((p) => {
-          const id = typeof p === 'object' ? p.period_id : p;
-          return id === `${latestFullYear}-12`;
-        });
-        const firstP = defaultDec || refPeriods[0];
+        // Abre sempre na competência mais nova (a mesma do selo "Dados SUSEP até" e do post do mês).
+        const firstP = refPeriods[0];
         state.period = typeof firstP === 'object' ? firstP.period_id : firstP;
       }
       state.year = Number(String(state.period).slice(0, 4)) || latestFullYear;
@@ -562,7 +560,7 @@
     if (window.IAStatic) {
       // The public version saves macro-LoB cuts only. Line-level filters need the full version.
       state.coramo = '';
-      ramoSel.innerHTML = '<option value="">Ramo a ramo: só na versão completa</option>';
+      ramoSel.innerHTML = '<option value="">Só na versão completa</option>';
       ramoSel.disabled = true;
       return;
     }
@@ -876,11 +874,11 @@
             : cededPrem !== null ? `<span>Cedido: ${fmtCurrencyCompact(cededPrem)}</span>` : ''
         }`,
         tip: isNet
-          ? { calc: 'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado no período escolhido (mês, acumulado no ano ou 12 meses).', fonte: 'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).' }
+          ? { nota: isNet ? undefined : 'O cedido aqui vem do SES dos ramos de danos e pessoas. A aba Resseguro usa as cessões do quadro 51, de todas as cedentes e ramos, por isso o valor lá é maior.', calc: 'Prêmio emitido bruto menos o prêmio cedido em resseguro. Somado no período escolhido (mês, acumulado no ano ou 12 meses).', fonte: 'SUSEP, SES: Ses_seguros e SES_ValoresMovRamos (conta 12045 + prêmio em capitalização).' }
           : { calc: 'Prêmio emitido (premio_emitido2) mais prêmio emitido em capitalização (premio_emitido_cap), sem VGBL. Somado no período escolhido (mês, acumulado no ano ou 12 meses).', fonte: 'SUSEP, SES: Ses_seguros.' },
       },
       {
-        label: `Margem de contribuição ${basisWord}`,
+        label: `Margem de contribuição ${isNet ? 'retida' : 'bruta'}`,
         val: fmtCurrencyCompact(techRes),
         valCls: techRes === null ? '' : techRes >= 0 ? 'val-pos' : 'val-neg',
         highlight: true,
@@ -892,16 +890,16 @@
         val: fmtPct(lossRatio),
         sub: `<span>${LBL.claims()}: ${fmtCurrencyCompact(claims)}</span>${altLossRatio !== null ? ` · <span>${isNet ? 'Bruta' : 'Retida'}: ${fmtPct(altLossRatio, 1)}</span>` : ''}`,
         tip: isNet
-          ? { calc: 'Sinistros ocorridos retidos dividido pelo prêmio ganho retido, vezes 100. Retido = bruto menos a parte do resseguro.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido menos receita_resseguro, premio_ganho menos despesa_resseguros) e Quadro 23 (conta 11324, comissão de resseguro).' }
-          : { calc: 'Sinistros ocorridos brutos dividido pelo prêmio ganho bruto, vezes 100.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido e premio_ganho).' },
+          ? { nota: 'Este quadro usa o SES, que abre por ramo. A DRE logo abaixo usa o Quadro 23 das demonstrações contábeis, por isso o prêmio ganho e a sinistralidade diferem um pouco.', calc: 'Sinistros ocorridos retidos dividido pelo prêmio ganho retido, vezes 100. Retido = bruto menos a parte do resseguro.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido menos receita_resseguro, premio_ganho menos despesa_resseguros) e Quadro 23 (conta 11324, comissão de resseguro).' }
+          : { nota: 'Este quadro usa o SES, que abre por ramo. A DRE logo abaixo usa o Quadro 23 das demonstrações contábeis, por isso o prêmio ganho e a sinistralidade diferem um pouco.', calc: 'Sinistros ocorridos brutos dividido pelo prêmio ganho bruto, vezes 100.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido e premio_ganho).' },
       },
       {
         label: 'Índice combinado operacional',
         val: fmtPct(combRatio),
         sub: `<span>${LBL.acq()}: ${fmtPct(commRatio)}${otherRatio !== null && Math.abs(otherRatio) >= 0.05 ? ` · outras: ${fmtPct(otherRatio)}` : ''}</span>`,
         tip: isNet
-          ? { calc: 'Sinistros ocorridos retidos mais custos de aquisição retidos mais outras despesas técnicas, dividido pelo prêmio ganho retido, vezes 100. Custos de aquisição retidos = custos de aquisição menos a comissão de resseguro. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido, receita_resseguro, desp_com, sinistros_ocorridos_cap, premio_ganho, despesa_resseguros) e Quadro 23 (conta 11324).' }
-          : { calc: 'Sinistros ocorridos mais custos de aquisição mais outras despesas técnicas, dividido pelo prêmio ganho, vezes 100. É igual a 100% menos a margem de contribuição %. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido, desp_com, sinistros_ocorridos_cap, premio_ganho).' },
+          ? { nota: 'Em vida individual de longo prazo (ramo 1391) boa parte do prêmio vira provisão e não entra no prêmio ganho. Nesses ramos, e nos grupos fortes neles, o índice passa de 100% sem indicar prejuízo.', calc: 'Sinistros ocorridos retidos mais custos de aquisição retidos mais outras despesas técnicas, dividido pelo prêmio ganho retido, vezes 100. Custos de aquisição retidos = custos de aquisição menos a comissão de resseguro. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido, receita_resseguro, desp_com, sinistros_ocorridos_cap, premio_ganho, despesa_resseguros) e Quadro 23 (conta 11324).' }
+          : { nota: 'Em vida individual de longo prazo (ramo 1391) boa parte do prêmio vira provisão e não entra no prêmio ganho. Nesses ramos, e nos grupos fortes neles, o índice passa de 100% sem indicar prejuízo.', calc: 'Sinistros ocorridos mais custos de aquisição mais outras despesas técnicas, dividido pelo prêmio ganho, vezes 100. É igual a 100% menos a margem de contribuição %. Sem despesas administrativas e tributos, que só existem na DRE de cada companhia.', fonte: 'SUSEP, SES: Ses_seguros (sinistro_ocorrido, desp_com, sinistros_ocorridos_cap, premio_ganho).' },
       },
       {
         label: `Prêmio ganho ${basisWord}`,
@@ -916,14 +914,14 @@
       {
         label: 'Receitas operacionais',
         val: fmtCurrencyCompact(revenues),
-        sub: `<span>Resultado do resseguro: ${fmtCurrencyCompact(reinsNet)}</span>`,
+        sub: `<span>Resultado do resseguro: <span style="white-space:nowrap">${fmtCurrencyCompact(reinsNet)}</span></span>`,
         tip: { calc: 'Prêmio ganho mais receita com resseguro mais recuperação de sinistros em capitalização.', fonte: 'SUSEP, SES: Ses_seguros (premio_ganho, receita_resseguro, recuperacao_sinistros_ocorridos_cap).' },
       },
       {
         label: 'Concentração',
         val: `Top 5: ${fmtPct(top5)}`,
         sub: `<span>HHI ${fmtInt(hhi)} · ${fmtInt(k.entity_count)} seguradoras em ${fmtInt(k.group_count)} grupos</span>`,
-        tip: { calc: 'Top 5: soma da participação dos 5 maiores no prêmio emitido. HHI: soma dos quadrados das participações em %, de 0 a 10.000. Acima de 1.500 indica concentração moderada.', fonte: 'SUSEP, SES: Ses_seguros, agrupado conforme o filtro Agrupamento.' },
+        tip: { nota: 'As contagens mudam de bloco para bloco: o cabeçalho conta as seguradoras com prêmio, a DRE só as que entregaram o Quadro 23 e o ranking junta as companhias em grupos.', calc: 'Top 5: soma da participação dos 5 maiores no prêmio emitido. HHI: soma dos quadrados das participações em %, de 0 a 10.000. Acima de 1.500 indica concentração moderada.', fonte: 'SUSEP, SES: Ses_seguros, agrupado conforme o filtro Agrupamento.' },
       },
       {
         label: 'Solvência (PLA / CMR)',
@@ -3473,7 +3471,7 @@
     }
   }
 
-  function switchAnalyticalTab(tab) {
+  function switchAnalyticalTab(tab, opts = {}) {
     state.activeTab = tab;
     applyPublicLobLock(tab);
     document.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -3489,7 +3487,41 @@
 
     renderActiveAnalyticalTab();
     setTimeout(resizeAllCharts, 40);
+    if (!opts.fromHistory) pushTabHash(tab);
   }
+
+  // Endereço da aba de Seguros (#overview, #lob, #entity/CÓDIGO), para o botão Voltar do
+  // navegador voltar à tela anterior e para o link abrir na mesma companhia.
+  function tabHash(tab) {
+    if (tab === 'entity') return state.selectedCoenti ? `#entity/${state.selectedCoenti}` : '#entity';
+    if (tab === 'overview' || tab === 'lob') return `#${tab}`;
+    return null;
+  }
+
+  function pushTabHash(tab) {
+    const h = tabHash(tab);
+    if (!h || window.location.hash === h) return;
+    if (/^#(mercado|previdencia|resseguro)/.test(window.location.hash)) return;
+    history.pushState(null, '', `${window.location.pathname}${window.location.search}${h}`);
+  }
+
+  function tabFromHash() {
+    const m = /^#(overview|lob|entity)(?:\/([\w-]+))?$/.exec(window.location.hash || '');
+    return m ? { tab: m[1], coenti: m[2] || '' } : null;
+  }
+
+  window.addEventListener('popstate', () => {
+    if (state.appMode !== 'analytical' || !state.overview) return;
+    const t = tabFromHash();
+    if (t) {
+      if (t.coenti) state.selectedCoenti = t.coenti;
+      if (t.tab !== state.activeTab || t.tab === 'entity') switchAnalyticalTab(t.tab, { fromHistory: true });
+    } else if (/^#report/.test(window.location.hash)) {
+      if (state.activeTab !== 'report') switchAnalyticalTab('report', { fromHistory: true });
+    } else if (!window.location.hash && state.activeTab !== 'overview') {
+      switchAnalyticalTab('overview', { fromHistory: true });
+    }
+  });
 
   function renderActiveAnalyticalTab() {
     if (state.activeTab === 'overview') {
@@ -3511,9 +3543,7 @@
     } else if (state.activeTab === 'report' && window.IAReport) {
       window.IAReport.render();
     }
-    if (state.activeTab !== 'report' && /^#report/.test(window.location.hash)) {
-      history.replaceState(null, '', window.location.pathname);
-    }
+
   }
 
   function rerenderVisibleCharts() {
@@ -3796,7 +3826,7 @@
           state.rankingSortKey,
           state.rankingSortDir
         );
-        downloadCsv(`ranking_susep_${state.year}_${state.basis}_${state.aggregation}.csv`, getMasterColumns(), rows);
+        downloadCsv(`ranking_${state.period || state.year}_${state.window || 'ytd'}_${state.basis === 'net' ? 'retido' : 'bruto'}.csv`, getMasterColumns(), rows);
       });
     }
 
@@ -3823,7 +3853,7 @@
       expMacroBtn.addEventListener('click', () => {
         const cols = MACRO_LOB_COLS.filter((c) => c.key);
         const rows = sortRows((state.overview && state.overview.by_macro_lob) || [], state.macroLobSortKey, state.macroLobSortDir);
-        downloadCsv(`macro_lobs_susep_${state.year}.csv`, cols, rows);
+        downloadCsv(`macro_ramos_${state.period || state.year}_${state.window || 'ytd'}.csv`, cols, rows);
       });
     }
 
@@ -3831,7 +3861,7 @@
     if (expRamoBtn) {
       expRamoBtn.addEventListener('click', () => {
         const rows = sortRows(getFilteredGranularRamos(), state.ramoSortKey, state.ramoSortDir);
-        downloadCsv(`ramos_susep_${state.year}.csv`, GRANULAR_RAMO_COLS, rows);
+        downloadCsv(`ramos_${state.period || state.year}_${state.window || 'ytd'}.csv`, GRANULAR_RAMO_COLS, rows);
       });
     }
 
@@ -3858,7 +3888,7 @@
           ...r,
           ramo_display: cleanText(pick(r, ['ramo_name', 'line_of_business_name', 'name'], r.coramo)),
         }));
-        downloadCsv(`carteira_${state.selectedCoenti}_${state.year}.csv`, ENTITY_PORTFOLIO_COLS, rows);
+        downloadCsv(`carteira_${state.selectedCoenti}_${state.period || state.year}.csv`, ENTITY_PORTFOLIO_COLS, rows);
       });
     }
 
@@ -4080,7 +4110,13 @@
       populateMetaControls();
       const deepLinked = applyReportDeepLink();
       await refreshOverview();
-      if (!deepLinked && restore && restore.tab && restore.tab !== state.activeTab && document.getElementById(`tab-panel-${restore.tab}`)) {
+      // Sem endereço, a página ganha #overview, para o Voltar do navegador ter para onde voltar.
+      if (!deepLinked && !window.location.hash) history.replaceState(null, '', `${window.location.pathname}${window.location.search}#overview`);
+      const hashTab = !deepLinked ? tabFromHash() : null;
+      if (hashTab) {
+        if (hashTab.coenti) state.selectedCoenti = hashTab.coenti;
+        if (hashTab.tab !== state.activeTab) switchAnalyticalTab(hashTab.tab, { fromHistory: true });
+      } else if (!deepLinked && restore && restore.tab && restore.tab !== state.activeTab && document.getElementById(`tab-panel-${restore.tab}`)) {
         switchAnalyticalTab(restore.tab);
       }
     } catch (err) {
