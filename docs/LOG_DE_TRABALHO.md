@@ -24,6 +24,17 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude, rodapé da capa e notas do post
+
+**Feito:**
+- Capa do carrossel (Mercado Geral): o conteúdo passava da altura do card e empurrava o rodapé ("Fonte: SUSEP ... 1/6") para cima da borda. Mapa um pouco menor (360 px), barras e espaços mais justos; sobram ~39 px até o limite. Os outros 5 cards não mudam.
+- Post: modelo voltou exatamente ao texto do Saviolli ("dados analíticos do Mercado de Seguros") com as duas notas dele (*celular e **GitHub, agora com o link), separadas por linha em branco. Teste novo garante que as notas não somem do modelo.
+- 3 arquivos de set/2026 regerados juntos na pasta oficial.
+
+**Próximo passo exato:** nada pendente.
+
+---
+
 ## 10/12/2026 (tarde), Claude, documentação final
 
 **Feito:** guias atualizados com o estado final de 10/12: `check-susep`, `all --force`, conferência automática (`carousel_check.py`), regra dos 3 arquivos e conteúdo real da pasta `Publicacoes\linkedin\AAAA-MM` (`slides\`, não `cards\`). `PROJETO.md` da pasta oficial reescrito (estava de 03/12) e `GUIA_DO_REPOSITORIO.md` da pasta oficial sincronizado com o do repo.

@@ -53,3 +53,11 @@ def test_compact_carousel_has_overview_and_four_rankings(tmp_path: Path) -> None
                                 build_compact_placeholders(collect_compact(tmp_path, "2026-09")))
     assert unknown == []
     assert text.startswith("Insurance Analytics - Brasil | Janeiro a Setembro de 2026")
+
+
+def test_modelo_post_mantem_notas_de_rodape():
+    from etl.social import TEMPLATE_PATH
+
+    texto = TEMPLATE_PATH.read_text(encoding="utf-8")
+    assert "*A visualização da plataforma em dispositivos móveis" in texto
+    assert "**Todo o projeto está disponível para reprodução local no meu GitHub: {{url_github}}" in texto

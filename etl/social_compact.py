@@ -145,16 +145,16 @@ COMPACT_CSS = """
 .mg-top { display: flex; align-items: baseline; gap: 26px; margin-top: 8px; }
 .mg-v { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 64px; font-weight: 600; color: #F8F7FC; }
 .mg-d { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 26px; color: #DDD6FE; }
-.mg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; margin-top: 12px; }
+.mg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; margin-top: 6px; }
 .mg-grid h3 { font-size: 21px; letter-spacing: 2.5px; text-transform: uppercase; color: #C4B5FD; margin: 0; }
 .mg-k { font-size: 16px; color: #9C96B0; margin: 4px 0 12px; }
-.hb { margin-bottom: 10px; }
+.hb { margin-bottom: 6px; }
 .hb-l { display: flex; gap: 10px; align-items: baseline; font-size: 19px; color: #CFCADF; }
 .hb-l b { font-family: 'JetBrains Mono', Consolas, monospace; color: #F8F7FC; font-weight: 600; }
 .hb-l em { font-style: normal; margin-left: auto; font-size: 16px; color: #9C96B0;
   font-family: 'JetBrains Mono', Consolas, monospace; }
-.hb-t { height: 12px; background: #17131F; border-radius: 2px; margin-top: 4px; }
-.hb-t i { display: block; height: 12px; border-radius: 2px; }
+.hb-t { height: 10px; background: #17131F; border-radius: 2px; margin-top: 4px; }
+.hb-t i { display: block; height: 10px; border-radius: 2px; }
 svg .sv { fill: #F8F7FC; font: 600 17px 'JetBrains Mono', Consolas, monospace; }
 svg .sy { fill: #CFCADF; font: 17px Inter, sans-serif; }
 .ufl { font: 400 11px Inter, sans-serif; fill: #000000; text-anchor: middle; }
@@ -307,9 +307,9 @@ def build_market_slide(data: dict[str, Any], comp: str, vs: str, src: str, sig: 
         f'<div><h3>Por segmento</h3><p class="mg-k">R$ bi &middot; participação &middot; variação</p>{segs}</div>'
         f'<div><h3>Jan a {mes}, 2022 a {ano}</h3><p class="mg-k">R$ bi &middot; cores dos segmentos</p>'
         f'{_stack_years(mk.get("evolution") or {})}</div>'
-        f'<div><h3>Por estado</h3>{_uf_svg(rg.get("ufs") or [], 400)}</div>'
+        f'<div><h3>Por estado</h3>{_uf_svg(rg.get("ufs") or [], 360)}</div>'
         f'<div><h3>Por região</h3><p class="mg-k">R$ bi &middot; participação &middot; variação</p>{regs}'
-        f'<h3 style="margin-top:22px">Maiores estados</h3><div style="margin-top:10px">{ufs}</div></div>'
+        f'<h3 style="margin-top:12px">Maiores estados</h3><div style="margin-top:8px">{ufs}</div></div>'
         '</div>'
     )
     return _page(f"Dados públicos da SUSEP &middot; {_esc(comp)}", "Insurance Analytics <em>- Brasil</em>",
