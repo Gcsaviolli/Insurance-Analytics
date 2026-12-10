@@ -239,6 +239,12 @@ def _cmd_all(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_check_susep(args: argparse.Namespace) -> int:
+    from etl.susep_check import main_check
+
+    return main_check(args.zip)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the root CLI argument parser with all pipeline subcommands."""
     parser = argparse.ArgumentParser(
@@ -364,6 +370,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_pub.add_argument("--pasta", default=None)
     p_pub.set_defaults(func=_cmd_site_publish)
+
+    # check-susep
+    p_chk = sub.add_parser(
+        "check-susep",
+        help="Verifica se a SUSEP publicou competência nova (saída 10 = mês novo)",
+    )
+    p_chk.add_argument("--zip", default=str(RAW_ZIP_PATH))
+    p_chk.set_defaults(func=_cmd_check_susep)
 
     # all
     p_all = sub.add_parser("all", help="Run full end-to-end ETL pipeline")
