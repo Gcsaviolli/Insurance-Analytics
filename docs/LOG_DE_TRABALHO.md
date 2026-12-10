@@ -43,7 +43,7 @@ Para retomar:
 ## 10/12/2026 (tarde), Claude, rodapé da capa e notas do post
 
 **Feito:**
-- Capa do carrossel (Mercado Geral): o conteúdo passava da altura do card e empurrava o rodapé ("Fonte: SUSEP ... 1/6") para cima da borda. Mapa um pouco menor (360 px), barras e espaços mais justos; sobram ~39 px até o limite. Os outros 5 cards não mudam.
+- Capa do carrossel (Mercado Geral): o conteúdo passava da altura do card e empurrava o rodapé ("Fonte: SUSEP ... 1/6") para cima da borda. Mapa um pouco menor (360 px), barras e espaços mais justos; sobram ~39 px até o limite. No PC (Edge, fonte Segoe UI) o card 2 (overview) também passava: blocos de Seguros/Previdência/Resseguro mais compactos. Conferido nos PNG do PC: os 6 cards terminam o texto na mesma linha (y=1272), 50 px antes da borda.
 - Post: modelo voltou exatamente ao texto do Saviolli ("dados analíticos do Mercado de Seguros") com as duas notas dele (*celular e **GitHub, agora com o link), separadas por linha em branco. Teste novo garante que as notas não somem do modelo.
 - 3 arquivos de set/2026 regerados juntos na pasta oficial.
 

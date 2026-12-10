@@ -125,13 +125,13 @@ def _seg_card(title: str, value: str, delta: str, lines: list[str], spark: str =
 
 COMPACT_CSS = """
 .seg { background: #100E17; border: 1px solid #2E2546; border-left: 6px solid #7C3AED;
-  border-radius: 4px; padding: 26px 30px; margin-top: 22px; }
+  border-radius: 4px; padding: 20px 30px; margin-top: 16px; }
 .seg-h { display: flex; justify-content: space-between; align-items: baseline; }
 .seg-t { font-size: 24px; letter-spacing: 3px; text-transform: uppercase; color: #C4B5FD; font-weight: 700; }
 .seg-d { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 24px; color: #DDD6FE; }
-.seg-v { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 58px; font-weight: 600;
-  color: #F8F7FC; margin-top: 6px; }
-.seg-l { font-size: 23px; color: #CFCADF; line-height: 1.45; margin-top: 8px; }
+.seg-v { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 52px; font-weight: 600;
+  color: #F8F7FC; margin-top: 4px; }
+.seg-l { font-size: 23px; color: #CFCADF; line-height: 1.35; margin-top: 6px; }
 .seg-l b { color: #F8F7FC; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 600; }
 .rtable.mid td.nm { font-size: 21px; line-height: 1.2; }
 .rtable.mid td.rk { color: #A78BFA; font-weight: 700; width: 34px; }
