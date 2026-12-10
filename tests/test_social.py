@@ -2,6 +2,7 @@
 
 from etl.social import (
     AUTHOR_SLOT,
+    TEMPLATE_FULL_PATH,
     TEMPLATE_PATH,
     clean_lob_name,
     fmt_bi,
@@ -33,7 +34,7 @@ def test_clean_lob_name() -> None:
 
 
 def test_template_placeholders_are_all_known() -> None:
-    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    template = TEMPLATE_FULL_PATH.read_text(encoding="utf-8")
     names = {
         "periodo_extenso", "periodo_curto", "competencia", "ano", "ano_anterior",
         "premio_emitido", "variacao_premio", "variacao_premio_frase", "ic_bruto",

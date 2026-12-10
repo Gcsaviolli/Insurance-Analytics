@@ -43,6 +43,14 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (manhã, 2), Claude (Dory), modelo do post e carrossel batidos com a SUSEP
+
+**Feito:** carrossel enxuto conferido em 3 vias (carrossel, painel e Painel de Inteligência/Boletim SUSEP); card Seguros com a definição do Mercado Geral, Previdência com Resgates e PMBaC (PRs 12 e 13). Modelo do post definido pelo Saviolli em `config/linkedin/modelo_post.md` (texto curto: link do painel, Seguros, Previdência, Resseguro, fonte e hashtags), preenchido por `build_compact_placeholders` com os mesmos números do card 1. O modelo antigo ficou em `modelo_post_completo.md` (usado com `--completo`). Carrossel e post de set/2026 aprovados pelo Saviolli; a publicação no LinkedIn é sempre manual, dele.
+
+**Próximo passo exato:** na próxima competência, rodar a rotina mensal e `uv run insurance-analytics linkedin`; conferir as 3 vias (`insurance-analytics/linkedin-2026-09/conferencia_carrossel.md` é o modelo da conferência) antes de entregar.
+
+---
+
 ## 10/12/2026 (manhã), Claude (Dory), carrossel enxuto de 5 cards (novo modelo)
 
 **Branch:** `claude/project-thread-x9zegw`, montada em cima do PR 10 (correções do painel), para a `main` ficar coerente com qualquer ordem de merge.
