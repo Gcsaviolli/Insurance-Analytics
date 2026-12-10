@@ -52,7 +52,7 @@ Programas em Python que fazem o trabalho pesado. "ETL" quer dizer extrair, trans
 | `accounting.py` | Confere as contas (balanço fecha, DRE fecha). |
 | `exports.py`, `catalog.py`, `config.py` | Arquivos de apoio: exportações, catálogo de contas e configurações gerais. |
 | `static_site.py` | Gera e publica o painel público. |
-| `social.py`, `social_compact.py` | Geram o carrossel e o texto do post do LinkedIn. O modelo de 5 cards fica em `social_compact.py`. |
+| `social.py`, `social_compact.py` | Geram o carrossel e o texto do post do LinkedIn. O modelo de 6 cards fica em `social_compact.py`. |
 
 ### `dashboard/`: o painel
 | Item | Para que serve |
@@ -117,7 +117,7 @@ Caderno de análise (`01_auditoria_contabil.ipynb`) usado para explorar e audita
 1. `uv run insurance-analytics all` (baixa e processa a SUSEP).
 2. `uv run insurance-analytics validate --susep` (tem que terminar sem divergência).
 3. `uv run insurance-analytics site`, conferir com `site-preview` e publicar com `site-publish`.
-4. `uv run insurance-analytics linkedin` (gera o carrossel de 5 cards e o post).
+4. `uv run insurance-analytics linkedin` (gera o carrossel de 6 cards e o post).
 5. Conferir carrossel, painel e SUSEP e só então postar. O post é sempre publicado por você.
 
 O passo a passo completo está em `docs/GUIA_PUBLICACAO_MENSAL.md`.

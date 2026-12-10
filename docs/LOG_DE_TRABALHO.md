@@ -9,6 +9,21 @@ Para retomar:
 
 ---
 
+## 10/12/2026 (tarde), Claude (Dory), painel abre no último mês e em Mercado Geral
+
+**Branch:** `claude/project-thread-56det5`.
+
+**Feito:**
+- Quem abre o painel pelo endereço sem `#` cai sempre em **Mercado Geral**, no **último mês disponível** (`segments.js`, função `start`). Antes abria em Seguros ou no segmento guardado na aba do navegador.
+- O mês inicial é a maior competência da lista (`app.js`, `populateMetaControls`), sem depender da ordem da lista. Nada fixo em set/2026: na rotina mensal o mês novo vira o padrão sozinho.
+- Links com endereço explícito continuam valendo: `#overview`, `#lob`, `#entity/<código>`, `#report/AAAA-MM` (Seguros), `#mercado/<aba>`, `#previdencia/<aba>`, `#resseguro/<aba>` e `?window=month|12m`.
+- Ao clicar em Seguros, o endereço ganha `#overview` (ou a aba atual), para recarregar a página ou copiar o link não voltar para Mercado Geral.
+- Site público atualizado só nas páginas (`refresh_pages`), números iguais. Testado no container com Playwright: sem `#` abre Mercado Geral Set/2026; os 6 links explícitos abrem onde devem; Seguros + recarregar fica em Seguros.
+
+**Falta / próximo passo exato:** merge do PR desta branch na `main` (clique do Saviolli). O gh-pages já está publicado.
+
+---
+
 ## 10/12/2026, Claude, aviso automático de mês novo da SUSEP
 
 **Branch:** `claude/project-thread-5uqd2v`.
@@ -351,3 +366,9 @@ Para retomar:
 ### 10/12/2026 (tarde) - Novo texto do post
 - Feito: modelo_post.md trocado pelo texto do usuário (valores por extenso "bilhões", "alta/queda de X%", "recuou", Quadro Estatístico 23, #VibeCoding em linha própria). Números iguais aos do carrossel (cards não mudaram).
 - Falta: o usuário postar no LinkedIn (manual).
+
+### 10/12/2026 (tarde) - Mercado Geral no carrossel e mapa por UF
+- Feito: carrossel passa a ter 6 cards. Card 1 = Mercado Geral (capa): total 315,2 bi, segmentos, jan a set 2022-2026, mapa do Brasil (malha IBGE) em 5 faixas de participação (até 1%, 1-2%, 2-5%, 5-10%, acima de 10%) em tons claros com siglas finas em preto, regiões e 3 maiores estados. Card 2 = Overview (Seguros, Previdência, Resseguro).
+- Mesma paleta em faixas aplicada ao mapa da aba Regiões do painel (segments.js mapChart) e publicada no gh-pages (sobre o PR 20, sem desfazer).
+- Conferência: total e segmentos batem com a Síntese SUSEP; soma das UFs 315,19 x total 315,20.
+- Falta: usuário postar no LinkedIn (manual). Kit final em Publicacoes\linkedin\2026-09.
