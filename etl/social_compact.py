@@ -56,6 +56,7 @@ def collect_compact(site_dir: Path, period: str) -> dict[str, Any]:
         "market": _load(site_dir, f"market/group_mode-curated__period-{period}.json.gz") or {},
         "pension": _load(site_dir, f"pension/group_mode-curated__period-{period}.json.gz") or {},
         "reinsurance": _load(site_dir, f"reinsurance/group_mode-curated__period-{period}.json.gz") or {},
+        "regions": _load(site_dir, f"regions/period-{period}__segment-mercado.json.gz") or {},
     }
 
 
@@ -141,8 +142,126 @@ COMPACT_CSS = """
 .spark i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin: 0 5px 0 8px; }
 .spark i.k1 { background: #3B2A6E; } .spark i.k2 { background: #C4B5FD; }
 .foot span { white-space: nowrap; }
+.mg-top { display: flex; align-items: baseline; gap: 26px; margin-top: 18px; }
+.mg-v { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 64px; font-weight: 600; color: #F8F7FC; }
+.mg-d { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 26px; color: #DDD6FE; }
+.mg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; margin-top: 18px; }
+.mg-grid h3 { font-size: 21px; letter-spacing: 2.5px; text-transform: uppercase; color: #C4B5FD; margin: 0; }
+.mg-k { font-size: 16px; color: #9C96B0; margin: 4px 0 12px; }
+.hb { margin-bottom: 10px; }
+.hb-l { display: flex; gap: 10px; align-items: baseline; font-size: 19px; color: #CFCADF; }
+.hb-l b { font-family: 'JetBrains Mono', Consolas, monospace; color: #F8F7FC; font-weight: 600; }
+.hb-l em { font-style: normal; margin-left: auto; font-size: 16px; color: #9C96B0;
+  font-family: 'JetBrains Mono', Consolas, monospace; }
+.hb-t { height: 12px; background: #17131F; border-radius: 2px; margin-top: 4px; }
+.hb-t i { display: block; height: 12px; border-radius: 2px; }
+svg .sv { fill: #F8F7FC; font: 600 17px 'JetBrains Mono', Consolas, monospace; }
+svg .sy { fill: #CFCADF; font: 17px Inter, sans-serif; }
+.ufmap { position: relative; margin: 2px auto 0; }
+.uf { position: absolute; width: 44px; height: 44px; border-radius: 4px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1.05; }
+.uf b { font-size: 14px; } .uf span { font-size: 10px; font-family: 'JetBrains Mono', Consolas, monospace; }
 .foot-note { font-size: 18px; color: #9C96B0; line-height: 1.45; margin-top: 18px; }
 """
+
+
+# Página Mercado Geral: mesmos números da aba Mercado Geral (Síntese SUSEP) e da aba Regiões.
+MG_SEGS = [("danos", "Danos", "#7C3AED"), ("pessoas", "Pessoas", "#A78BFA"), ("vgbl", "VGBL", "#C4B5FD"),
+           ("previdencia", "PGBL e tradicional", "#5B21B6"), ("capitalizacao", "Capitalização", "#EDE9FE")]
+UF_TILES = {"RR": (1, 0), "AP": (3, 0), "AM": (1, 1), "PA": (2, 1), "MA": (3, 1), "CE": (4, 1), "RN": (5, 1),
+            "AC": (0, 2), "RO": (1, 2), "TO": (2, 2), "PI": (3, 2), "PE": (4, 2), "PB": (5, 2),
+            "MT": (1, 3), "GO": (2, 3), "BA": (3, 3), "SE": (4, 3), "AL": (5, 3),
+            "MS": (1, 4), "DF": (2, 4), "MG": (3, 4), "ES": (4, 4),
+            "PR": (1, 5), "SP": (2, 5), "RJ": (3, 5), "SC": (1, 6), "RS": (1, 7)}
+
+
+def _hbars(items: list[tuple[str, float, str, str, str]], width: int = 420) -> str:
+    """Barras horizontais: (rótulo, valor, cor, texto do valor, texto à direita)."""
+    top = max((v for _, v, *_ in items), default=0) or 1
+    out = []
+    for label, v, color, vt, extra in items:
+        w = max(4.0, v / top * width)
+        out.append(f'<div class="hb"><div class="hb-l"><span>{label}</span><b>{vt}</b>'
+                   f'<em>{extra}</em></div><div class="hb-t"><i style="width:{w:.0f}px;background:{color}"></i>'
+                   f'</div></div>')
+    return "".join(out)
+
+
+def _stack_years(evo: dict[str, Any]) -> str:
+    years = evo.get("years") or []
+    ytd = evo.get("ytd") or {}
+    tot = ytd.get("total") or []
+    if not years or not tot:
+        return ""
+    w, h, bw = 400, 230, 52
+    top = max(t or 0 for t in tot) or 1
+    step = w / len(years)
+    parts = []
+    for i, yr in enumerate(years):
+        x = i * step + (step - bw) / 2
+        y = h
+        for key, _, color in MG_SEGS:
+            v = (ytd.get(key) or [None] * len(years))[i] or 0
+            bh = v / top * (h - 34)
+            y -= bh
+            parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw}" height="{bh:.1f}" fill="{color}"/>')
+        parts.append(f'<text x="{x + bw / 2:.1f}" y="{y - 8:.1f}" text-anchor="middle" class="sv">'
+                     f'{_bi(tot[i])}</text>')
+        parts.append(f'<text x="{x + bw / 2:.1f}" y="{h + 24}" text-anchor="middle" class="sy">{yr}</text>')
+    return (f'<svg width="{w}" height="{h + 30}" viewBox="0 0 {w} {h + 30}">{"".join(parts)}</svg>')
+
+
+def _uf_map(ufs: list[dict[str, Any]]) -> str:
+    by = {u["uf"]: u for u in ufs}
+    top = max((u.get("share_pct") or 0) for u in ufs) or 1
+    s = 44
+    tiles = []
+    for uf, (c, r) in UF_TILES.items():
+        sh = (by.get(uf) or {}).get("share_pct") or 0
+        t = (sh / top) ** 0.45  # realça as UFs pequenas sem esconder o peso de SP
+        bg = _mix("#241B3D", "#C4B5FD", t)
+        fg = "#100E17" if t > 0.6 else "#F8F7FC"
+        tiles.append(f'<div class="uf" style="left:{c * (s + 4)}px;top:{r * (s + 4)}px;background:{bg};color:{fg}">'
+                     f'<b>{uf}</b><span>{fmt_pct(sh, 1) if sh >= 1 else ""}</span></div>')
+    return f'<div class="ufmap" style="width:{6 * (s + 4)}px;height:{8 * (s + 4)}px">{"".join(tiles)}</div>'
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
+
+
+def build_market_slide(data: dict[str, Any], comp: str, vs: str, src: str, sig: str) -> str | None:
+    from etl.social import _page
+
+    mk = data.get("market") or {}
+    rg = data.get("regions") or {}
+    kp = mk.get("kpis") or {}
+    if not kp.get("total") or not rg.get("regions"):
+        return None
+    tot = kp["total"]
+    mes = _esc(comp.split("/")[0].lower())
+    segs = _hbars([(lbl, (kp.get(key) or {}).get("ytd") or 0, color, _bi((kp.get(key) or {}).get("ytd")),
+                    f"{fmt_pct((kp.get(key) or {}).get('share_ytd_pct'))} &middot; "
+                    f"{fmt_signed_pct((kp.get(key) or {}).get('ytd_yoy_pct'))}")
+                   for key, lbl, color in MG_SEGS], 380)
+    regs = _hbars([(r["region"], r["value"], "#A78BFA", _bi(r["value"]),
+                    f"{fmt_pct(r['share_pct'])} &middot; {fmt_signed_pct(r['yoy_pct'])}")
+                   for r in rg["regions"]], 380)
+    body = (
+        f'<p class="lede">Seguros, previdência e capitalização &middot; acumulado de jan a {mes} de {mk.get("year", "")}</p>'
+        f'<div class="mg-top"><span class="mg-v">{fmt_brl(tot["ytd"])}</span>'
+        f'<span class="mg-d">{fmt_signed_pct(tot.get("ytd_yoy_pct"))} {vs}</span></div>'
+        '<div class="mg-grid">'
+        f'<div><h3>Por segmento</h3><p class="mg-k">R$ bi &middot; participação &middot; variação</p>{segs}</div>'
+        f'<div><h3>Mesmo período, 2022 a {mk.get("year", "")}</h3><p class="mg-k">R$ bi, jan a {mes} de cada ano '
+        f'&middot; cores dos segmentos</p>{_stack_years(mk.get("evolution") or {})}</div>'
+        f'<div><h3>Por região</h3><p class="mg-k">R$ bi &middot; participação &middot; variação</p>{regs}</div>'
+        f'<div><h3>Por estado</h3><p class="mg-k">participação no total</p>{_uf_map(rg.get("ufs") or [])}</div>'
+        '</div>'
+    )
+    return _page(f"Mercado Geral &middot; {_esc(comp)}", "Mercado <em>supervisionado</em>", body, src, sig)
 
 
 def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str, str]]:
@@ -225,6 +344,10 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
     slides.append(("01_overview", _page(f"Dados públicos da SUSEP &middot; {_esc(comp)}",
                                         "Insurance Analytics <em>- Brasil</em>", body, src, sig)))
 
+    mg = build_market_slide(data, comp, vs, src, sig)
+    if mg:
+        slides.append(("02_mercado_geral", mg))
+
     groups = [g for g in ov.get("ranking_groups", []) if g.get("group_name") not in GROUP_PLACEHOLDERS]
 
     # 2. Ranking por emissão
@@ -236,7 +359,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
             'Valores em R$ bilhões.</p>'
             + _table(["#", "Grupo", "Prêmio emitido", "Participação<br>de mercado", f"Variação {vs.replace('vs. ', 'vs ')}",
                       "Índice combinado"], rows))
-    slides.append(("02_ranking_emissao", _page(f"Seguradoras &middot; {_esc(comp)}",
+    slides.append(("03_ranking_emissao", _page(f"Seguradoras &middot; {_esc(comp)}",
                                                "Ranking por <em>emissão</em>", body, src, sig)))
 
     # 3. Ranking por resultado
@@ -253,7 +376,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
                       "Prêmio emitido"], rows)
             + '<p class="foot-note">Lucro da DRE inteira das companhias (nas seguradoras que também têm '
               'previdência, inclui esse resultado). Só grupos com pelo menos 0,5% do prêmio de seguros.</p>')
-    slides.append(("03_ranking_resultado", _page(f"Seguradoras &middot; {_esc(comp)}",
+    slides.append(("04_ranking_resultado", _page(f"Seguradoras &middot; {_esc(comp)}",
                                                  "Ranking por <em>resultado</em>", body, src, sig)))
 
     # 4. Ranking previdência
@@ -267,7 +390,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
             'tradicional). Valores em R$ bilhões.</p>'
             + _table(["#", "Grupo", "Contribuições", "Participação<br>de mercado", f"Variação {vs.replace('vs. ', 'vs ')}",
                       "PMBaC"], rows))
-    slides.append(("04_ranking_previdencia", _page(f"Previdência &middot; {_esc(comp)}",
+    slides.append(("05_ranking_previdencia", _page(f"Previdência &middot; {_esc(comp)}",
                                                    "Ranking da <em>previdência</em>", body, src, sig)))
 
     # 5. Ranking resseguradoras
@@ -280,7 +403,7 @@ def build_compact_slides(data: dict[str, Any], signature: str) -> list[tuple[str
             'brasileiras. Valores em R$ bilhões.</p>'
             + _table(["#", "Ressegurador", "Prêmio recebido", "Participação<br>de mercado",
                       f"Variação {vs.replace('vs. ', 'vs ')}", "Tipo"], rows))
-    slides.append(("05_ranking_resseguro", _page(f"Resseguro &middot; {_esc(comp)}",
+    slides.append(("06_ranking_resseguro", _page(f"Resseguro &middot; {_esc(comp)}",
                                                  "Ranking do <em>resseguro</em>", body, src, sig)))
 
     total = len(slides)

@@ -40,14 +40,14 @@ def test_compact_carousel_has_overview_and_four_rankings(tmp_path: Path) -> None
 
     slides = build_compact_slides(collect_compact(tmp_path, "2026-09"), "assinatura")
     stems = [s for s, _ in slides]
-    assert stems == ["01_overview", "02_ranking_emissao", "03_ranking_resultado",
-                     "04_ranking_previdencia", "05_ranking_resseguro"]
+    assert stems == ["01_overview", "03_ranking_emissao", "04_ranking_resultado",
+                     "05_ranking_previdencia", "06_ranking_resseguro"]
     html = dict(slides)
     assert "Insurance Analytics" in html["01_overview"]
-    assert "GRUPO SEGURADOR NUMERO UM COMPLETO" in html["02_ranking_emissao"]  # nome inteiro
-    assert "OUTROS GRUPOS" not in html["02_ranking_emissao"]
-    assert "GRUPO PEQUENO" not in html["03_ranking_resultado"]  # abaixo de 0,5% do prêmio
-    assert "5/5" in html["05_ranking_resseguro"]
+    assert "GRUPO SEGURADOR NUMERO UM COMPLETO" in html["03_ranking_emissao"]  # nome inteiro
+    assert "OUTROS GRUPOS" not in html["03_ranking_emissao"]
+    assert "GRUPO PEQUENO" not in html["04_ranking_resultado"]  # abaixo de 0,5% do prêmio
+    assert "5/5" in html["06_ranking_resseguro"]
 
     text, unknown = render_post(TEMPLATE_PATH.read_text(encoding="utf-8"),
                                 build_compact_placeholders(collect_compact(tmp_path, "2026-09")))
