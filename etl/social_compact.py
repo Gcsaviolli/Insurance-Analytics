@@ -157,8 +157,7 @@ COMPACT_CSS = """
 .hb-t i { display: block; height: 12px; border-radius: 2px; }
 svg .sv { fill: #F8F7FC; font: 600 17px 'JetBrains Mono', Consolas, monospace; }
 svg .sy { fill: #CFCADF; font: 17px Inter, sans-serif; }
-.ufl { fill: #FFFFFF; font: 600 11px Inter, sans-serif; text-anchor: middle; }
-.ufl.ufs { fill: none; stroke: #120C21; stroke-width: 2.5px; stroke-linejoin: round; }
+.ufl { font: 600 11px Inter, sans-serif; text-anchor: middle; }
 .uflg { display: flex; flex-wrap: nowrap; gap: 10px; font-size: 14px; color: #CFCADF; margin-top: 8px; }
 .uflg i { display: inline-block; width: 12px; height: 11px; border-radius: 2px; margin-right: 4px; }
 .uflg span { white-space: nowrap; }
@@ -223,8 +222,8 @@ UF_BINS = [(0, 1, "até 1%", "#2A1D4A"), (1, 2, "1% a 2%", "#4C2F8F"), (2, 5, "2
            (5, 10, "5% a 10%", "#A78BFA"), (10, 1000, "acima de 10%", "#E9D5FF")]
 
 
-UF_NUDGE = {"DF": (10, -2), "GO": (-14, 6), "SE": (8, 4), "AL": (10, 0), "RN": (10, -2), "PB": (12, 0),
-            "PE": (-6, 2), "ES": (6, 2), "RJ": (6, 4)}
+UF_NUDGE = {"DF": (4, -8), "GO": (-14, 6), "SE": (8, 4), "AL": (10, 0), "RN": (10, -2), "PB": (12, 0),
+            "PE": (-6, 2), "ES": (6, 2), "RJ": (-2, 0)}
 
 
 def _uf_svg(ufs: list[dict[str, Any]], width: int = 440) -> str:
@@ -262,9 +261,10 @@ def _uf_svg(ufs: list[dict[str, Any]], width: int = 440) -> str:
         cx = sum(xy(p)[0] for p in big) / len(big)
         cy = sum(xy(p)[1] for p in big) / len(big)
         dx, dy = UF_NUDGE.get(uf, (0, 0))
-        # Contorno e letra em camadas separadas: no PDF o paint-order não vale e o contorno cobria a letra.
-        pos = f'x="{cx + dx:.1f}" y="{cy + 4 + dy:.1f}"'
-        labels.append(f'<text {pos} class="ufl ufs">{uf}</text><text {pos} class="ufl">{uf}</text>')
+        # Sem contorno na letra: alguns leitores de PDF engrossam o contorno e a sigla fica ilegível.
+        # Letra escura nas faixas claras e branca nas escuras.
+        fg = "#1E1533" if color in ("#A78BFA", "#E9D5FF") else "#FFFFFF"
+        labels.append(f'<text x="{cx + dx:.1f}" y="{cy + 4 + dy:.1f}" class="ufl" fill="{fg}">{uf}</text>')
     legend = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for _, _, t, c in UF_BINS)
     return (f'<svg width="{width}" height="{height:.0f}" viewBox="0 0 {width} {height:.0f}">'
             f'{"".join(paths)}{"".join(labels)}</svg><div class="uflg">{legend}</div>')
