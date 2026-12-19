@@ -9,6 +9,23 @@ Para retomar:
 
 ---
 
+## 19/12/2026, Claude (Dory), atualização mensal de out/2026 (automática)
+
+**Branch:** `claude/atualizacao-2026-10`.
+
+**Feito:**
+- Tarefa diária `check-susep` detectou a competência 202610 (a SUSEP publicou em 14/12; o PC ficou desligado de 12 a 18/12, por isso a detecção saiu em 19/12).
+- `all --force`: base nova baixada e carregada (último mês 202610).
+- Síntese de out/2026 lida no Painel de Inteligência e gravada com `audit/importar_painel_susep.py`. PMBaC/PMBC/outras provisões de out/2026 (VGBL, PGBL, tradicional) lidas nas páginas VGBL: Detalhes e Previdência: Detalhes. Resseguro de out/2026 lido no Boletim Susep de outubro (págs. 21 e 22): cedido líquido 24,57 bi, locais 12,95 bi.
+- A SUSEP revisou jun/2025 (resgates de PGBL 7,629 bi para 7,642 bi): referência regravada com a Síntese de 202506 lida de novo no Painel.
+- `validate --susep`: 586/586. Conferência do carrossel: "Tudo bate com a SUSEP" (resseguro bruto x líquido segue como definição diferente).
+- `site` (27 competências) e `site-publish` feitos; painel público no ar com out/2026.
+- `linkedin`: carrossel.pdf, post.md e conferencia_carrossel.md gravados em Publicacoes\linkedin\2026-10.
+
+**Falta / próximo passo exato:** aval do Saviolli para o post de out/2026 (o post é publicado por ele) e merge deste PR.
+
+---
+
 ## 10/12/2026 (tarde), Claude (Dory), requisitos de máquina no README
 
 **Branch:** `claude/requisitos-maquina`.
