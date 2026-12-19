@@ -9,6 +9,10 @@
     "sinistro": 0.1
   },
   "competencias": {
+    "2026-10": {
+      "premio_danos": 124249275637.0,
+      "premio_total": 193501297431.0
+    },
     "2026-09": {
       "premio_total": 174161418631.19,
       "premio_danos": 111788702581.53,
@@ -102,10 +106,33 @@
     "fonte": "Painel de Inteligência do Mercado de Seguros da SUSEP, páginas VGBL (Detalhes) e Previdência (Detalhes)",
     "url": "https://www2.susep.gov.br/safe/menuestatistica/pims.html",
     "atualizado_pela_susep_em": "2026-11-30",
-    "consultado_em": "2026-12-06",
+    "consultado_em": "2026-12-19",
     "escopo": "Valores acumulados no ano, em reais. Provisões no fim do mês: PMBAC, PMBC e outras provisões.",
     "tolerancia_pct": 0.1,
     "competencias": {
+      "2026-10": {
+        "VGBL": {
+          "contribuicoes": 116702475595.0,
+          "resgates": 108060951485.0,
+          "pmbac": 1570719515869.34,
+          "pmbc": 2472777088.36,
+          "outras": 2505661012.93
+        },
+        "PGBL": {
+          "contribuicoes": 11082548271.0,
+          "resgates": 11839541878.0,
+          "pmbac": 303020324258.33,
+          "pmbc": 10566715815.25,
+          "outras": 596999417.17
+        },
+        "TRAD": {
+          "contribuicoes": 2424029904.0,
+          "resgates": 1873134749.0,
+          "pmbac": 28219964328.96,
+          "pmbc": 18526064311.82,
+          "outras": 6277254989.02
+        }
+      },
       "2026-09": {
         "VGBL": {
           "contribuicoes": 105356166899.11,
@@ -334,15 +361,15 @@
       "2025-06": {
         "VGBL": {
           "contribuicoes": 75165050692.0,
-          "resgates": 66381229694.0
+          "resgates": 66372013434.0
         },
         "PGBL": {
           "contribuicoes": 5614861800.0,
-          "resgates": 7628824424.0
+          "resgates": 7641880409.0
         },
         "TRAD": {
           "contribuicoes": 1478185334.0,
-          "resgates": 1532424383.0
+          "resgates": 1532388149.0
         }
       },
       "2025-05": {
@@ -461,10 +488,10 @@
   },
   "resseguro": {
     "fonte": "Boletim Susep, edições mensais de 2026 (seção Resseguros; o Boletim traz resseguro desde a edição de fevereiro de 2026)",
-    "url": "https://www.gov.br/susep/pt-br/arquivos/arquivos-dados-estatisticos/boletins-susep/2026/boletimsusepsetembro2026v2-1.pdf",
+    "url": "https://www.gov.br/susep/pt-br/arquivos/arquivos-dados-estatisticos/boletins-susep/2026/boletimsusepoutubro2026.pdf",
     "pagina": "Páginas 21 e 22, seção Resseguros",
     "atualizado_pela_susep_em": "2026-11-09",
-    "consultado_em": "2026-12-06",
+    "consultado_em": "2026-12-19",
     "escopo": "O Boletim mede o prêmio cedido pelo lado das seguradoras (seguros de pessoas e danos, sem VGBL), líquido da comissão de resseguro. A base SES só abre as cessões pelo lado das resseguradoras (Ses_cessoes_recebidas), que inclui cessões de todas as cedentes. Por isso as duas medidas são mostradas lado a lado.",
     "tolerancia_pct": 0.1,
     "rotulos": {
@@ -475,6 +502,13 @@
       "aceitos_exterior_ate_agosto": "Aceitos do exterior pelos locais até agosto"
     },
     "competencias": {
+      "2026-10": {
+        "premio_cedido_liquido": 24570000000.0,
+        "cedido_locais_liquido": 12950000000.0,
+        "cedido_estrangeiras_liquido": 11620000000.0,
+        "premio_emitido_seguradoras": 193500000000.0,
+        "_nota": "Boletim Susep out/2026, pags. 21 e 22: admitidas 5,48 bi e eventuais 6,14 bi (arredondado a R$ 10 milhoes). Aceitos do exterior ate setembro: R$ 1,43 bi (1.122,02 mi premios + 304,45 mi retrocessoes)."
+      },
       "2026-09": {
         "premio_cedido_liquido": 22230000000.0,
         "cedido_locais_liquido": 11730000000.0,

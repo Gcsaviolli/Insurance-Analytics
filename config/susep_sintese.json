@@ -2,10 +2,28 @@
   "fonte": "Painel de Inteligência do Mercado de Seguros da SUSEP, página Síntese (receitas por segmento)",
   "url": "https://www2.susep.gov.br/safe/menuestatistica/pims.html",
   "atualizado_pela_susep_em": "2026-11-30",
-  "consultado_em": "2026-12-06",
+  "consultado_em": "2026-12-19",
   "escopo": "Receitas em reais. Danos e Pessoas: prêmio direto mais prêmio emitido em regime de capitalização, sem os ramos de acumulação 0992, 0994 e 1392 (Ses_seguros). VGBL e Previdência (PGBL e tradicional): contribuições (Ses_contrib_benef). Capitalização: receitas de títulos (Ses_dados_cap, coluna receitascap). Danos e Pessoas de 2025-12 vêm da aba Danos e Pessoas do mesmo Painel.",
   "tolerancia_pct": 0.001,
   "competencias": {
+    "2026-10": {
+      "ytd": {
+        "danos": 124249275637.0,
+        "pessoas": 69252021794.0,
+        "vgbl": 116702475595.0,
+        "previdencia": 13506578175.0,
+        "capitalizacao": 26241046034.0,
+        "total": 349951397236.0
+      },
+      "month": {
+        "danos": 12460573055.0,
+        "pessoas": 6879305745.0,
+        "vgbl": 11346308696.0,
+        "previdencia": 1463639002.0,
+        "capitalizacao": 2597944913.0,
+        "total": 34747771412.0
+      }
+    },
     "2026-09": {
       "ytd": {
         "danos": 111788702581.53,
