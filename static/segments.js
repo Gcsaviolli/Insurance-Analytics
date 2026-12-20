@@ -1609,10 +1609,14 @@
     );
   }
 
+  // Siglas dos estados pequenos afastadas, como no carrossel, para não se sobreporem
+  const UF_NUDGE = { DF: [5, -9], GO: [-14, 6], SE: [-4, 2], AL: [-6, 0], RN: [-4, 0], PB: [-8, 0], PE: [-8, 2], ES: [-5, 0], RJ: [-2, 0] };
+
   function mapChart(id, data) {
     const inst = chart(id);
     if (!inst) return;
     const pal = IA().chartPalette();
+    const narrow = inst.getWidth() < 480; // celular: legenda menor para caber numa linha
     inst.setOption(
       {
         backgroundColor: 'transparent',
@@ -1630,19 +1634,23 @@
         // Mesmas faixas de participação do carrossel: SP sozinho tem cerca de 40%, então uma
         // escala contínua deixava o resto do país numa cor só.
         visualMap: {
+          // Legenda em linha embaixo do mapa, da menor para a maior faixa, como no carrossel
           type: 'piecewise',
-          left: 8,
-          bottom: 8,
-          itemWidth: 14,
-          itemHeight: 12,
-          itemGap: 4,
-          textStyle: { color: pal.muted, fontSize: 11 },
+          orient: 'horizontal',
+          left: 'center',
+          bottom: 4,
+          itemWidth: narrow ? 9 : 12,
+          itemHeight: narrow ? 9 : 12,
+          itemGap: narrow ? 6 : 12,
+          itemSymbol: 'roundRect',
+          textGap: narrow ? 3 : 5,
+          textStyle: { color: pal.muted, fontSize: narrow ? 9 : 11 },
           pieces: [
-            { gte: 10, label: L('acima de 10%', 'above 10%'), color: '#8b5cf6' },
-            { gte: 5, lt: 10, label: L('5% a 10%', '5% to 10%'), color: '#a78bfa' },
-            { gte: 2, lt: 5, label: L('2% a 5%', '2% to 5%'), color: '#c4b5fd' },
-            { gte: 1, lt: 2, label: L('1% a 2%', '1% to 2%'), color: '#ddd6fe' },
             { lt: 1, label: L('até 1%', 'up to 1%'), color: '#f3efff' },
+            { gte: 1, lt: 2, label: L('1% a 2%', '1% to 2%'), color: '#ddd6fe' },
+            { gte: 2, lt: 5, label: L('2% a 5%', '2% to 5%'), color: '#c4b5fd' },
+            { gte: 5, lt: 10, label: L('5% a 10%', '5% to 10%'), color: '#a78bfa' },
+            { gte: 10, label: L('acima de 10%', 'above 10%'), color: '#8b5cf6' },
           ],
         },
         series: [
@@ -1651,13 +1659,20 @@
             map: 'BR_UF',
             roam: false,
             nameProperty: 'name',
-            layoutCenter: ['54%', '50%'],
-            layoutSize: '98%',
+            // Mesma projeção do carrossel (etl/social_compact.py): longitude corrigida pelo cosseno
+            // da latitude média do Brasil. O padrão do ECharts (0,75) deixava o mapa espremido.
+            aspectScale: 0.97,
+            layoutCenter: ['50%', '46%'],
+            layoutSize: '88%',
             itemStyle: { borderColor: '#4c2f8f', borderWidth: 0.6 },
             label: { show: true, color: '#000000', fontSize: 10, fontWeight: 400 },
             emphasis: { label: { color: '#000000' }, itemStyle: { areaColor: pal.gold } },
             select: { disabled: true },
-            data: data.ufs.map((u) => ({ name: u.uf, value: num(u.share_pct, 0) || 0 })),
+            data: data.ufs.map((u) => ({
+              name: u.uf,
+              value: num(u.share_pct, 0) || 0,
+              ...(UF_NUDGE[u.uf] ? { label: { offset: UF_NUDGE[u.uf] } } : {}),
+            })),
           },
         ],
       },
