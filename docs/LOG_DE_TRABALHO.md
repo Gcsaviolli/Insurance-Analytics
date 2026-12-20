@@ -9,6 +9,20 @@ Para retomar:
 
 ---
 
+## 20/12/2026, Claude (Dory), mapa do Brasil do painel igual ao do carrossel
+
+**Branch:** `claude/project-thread-afm9hm`.
+
+**Feito:**
+- Aba Mercado Geral > Regiões: o mapa por UF estava espremido porque o ECharts usa por padrão `aspectScale` 0,75. Agora usa 0,97, a mesma projeção do carrossel (`etl/social_compact.py`, longitude corrigida pelo cosseno da latitude média).
+- Legenda em linha embaixo do mapa, da menor para a maior faixa (igual ao carrossel), menor no celular para caber.
+- Siglas dos estados pequenos (DF, GO, SE, AL, RN, PB, PE, ES, RJ) afastadas com os mesmos deslocamentos do carrossel.
+- Conferido em print: PT, EN e celular (390 px).
+
+**Falta / próximo passo exato:** merge do PR e publicação no painel público (basta copiar `dashboard/static/segments.js` para a gh-pages ou rodar `site` + `site-publish`).
+
+---
+
 ## 19/12/2026, Claude (Dory), atualização mensal de out/2026 (automática)
 
 **Branch:** `claude/atualizacao-2026-10`.
